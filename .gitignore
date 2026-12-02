@@ -1,0 +1,15 @@
+data/
+fonts/
+dist/
+build/
+__pycache__/
+*.spec
+icon.ico
+icon.png
+static/fonts/*.woff2
+build_info.py
+BUILD.txt
+vendor/
+update/
+update.old/
+update.new/

@@ -1,0 +1,170 @@
+name: Build Property Archive
+# Runs by itself every time files change, and can also be started by hand (Actions > Build Property Archive > Run workflow).
+# Every version is published on the Releases page with BOTH a Windows and a Mac program and BOTH update files.
+# A version is published only when both builds worked; a half release (Windows only, Mac only) is never made.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build
+  cancel-in-progress: false      # a new push waits; it never cancels the version being built
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Fonts and icon
+        run: |
+          bash tools/get_fonts.sh
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python tools/make_icon.py
+          python tools/stamp.py
+          mkdir -p vendor
+          echo "Microsoft Edge WebView2 Evergreen Bootstrapper, redistributed under Microsoft's WebView2 distribution terms." > vendor/README.txt
+          curl -L --fail -o vendor/MicrosoftEdgeWebview2Setup.exe "https://go.microsoft.com/fwlink/p/?LinkId=2124703" || echo "WebView2 bootstrapper not downloaded"
+          ls -la vendor
+      - name: Build
+        run: python -m PyInstaller --noconfirm --onedir --noconsole --add-data "vendor;vendor" --name PropertyArchive --icon icon.ico --add-data "templates;templates" --add-data "static;static" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all zxingcpp --collect-all certifi --collect-all openpyxl --collect-all webview --hidden-import truststore --hidden-import archive --hidden-import core --hidden-import readers --hidden-import lookup --hidden-import build_info --exclude-module pkg_resources app.py
+      - name: Zip the program folder
+        shell: pwsh
+        run: Compress-Archive -Path dist/PropertyArchive -DestinationPath PropertyArchive-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: PropertyArchive-Windows.zip
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Fonts and icon
+        run: |
+          bash tools/get_fonts.sh
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python tools/make_icon.py
+          python tools/stamp.py
+      - name: Build
+        run: python -m PyInstaller --noconfirm --onedir --windowed --name "Property Archive" --icon icon.png --osx-bundle-identifier com.eigervisuals.propertyarchive --add-data "templates:templates" --add-data "static:static" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all zxingcpp --collect-all certifi --collect-all openpyxl --collect-all webview --hidden-import truststore --hidden-import archive --hidden-import core --hidden-import readers --hidden-import lookup --hidden-import build_info --exclude-module pkg_resources app.py
+      - name: Zip the app
+        run: ditto -c -k --keepParent "dist/Property Archive.app" PropertyArchive-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: PropertyArchive-Mac.zip
+  mac_retry:
+    # GitHub sometimes has no free Apple-chip Mac machine for a long time. Then this second try runs on an Intel Mac.
+    needs: [mac]
+    if: ${{ always() && needs.mac.result != 'success' }}
+    runs-on: macos-15-intel        # Intel Mac: GitHub has more of them free; the app runs on Apple-chip Macs too (Rosetta)
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Fonts and icon
+        run: |
+          bash tools/get_fonts.sh
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python tools/make_icon.py
+          python tools/stamp.py
+      - name: Build
+        run: python -m PyInstaller --noconfirm --onedir --windowed --name "Property Archive" --icon icon.png --osx-bundle-identifier com.eigervisuals.propertyarchive --add-data "templates:templates" --add-data "static:static" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all zxingcpp --collect-all certifi --collect-all openpyxl --collect-all webview --hidden-import truststore --hidden-import archive --hidden-import core --hidden-import readers --hidden-import lookup --hidden-import build_info --exclude-module pkg_resources app.py
+      - name: Zip the app
+        run: ditto -c -k --keepParent "dist/Property Archive.app" PropertyArchive-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: PropertyArchive-Mac.zip
+  publish:
+    needs: [windows, mac, mac_retry]
+    # Published only with a Windows AND a Mac program: from the first Mac try or from the second.
+    if: ${{ always() && needs.windows.result == 'success' && (needs.mac.result == 'success' || needs.mac_retry.result == 'success') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the update package (files to drop into the update folder)
+        run: |
+          bash tools/get_fonts.sh
+          python3 tools/stamp.py
+          mkdir -p pkg
+          cp core.py lookup.py readers.py archive.py BUILD.txt pkg/
+          cp -r templates static pkg/
+          VER=$(grep -oP '^APP_VERSION = "\K[^"]+' archive.py)
+          UPD="PropertyArchive-update-V${VER}.zip"
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          (cd pkg && zip -qr "../$UPD" .)
+          echo "UPD=$UPD" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - name: Publish on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG="v${VER}"
+          FULLW="PropertyArchive-V${VER}-FULL-Windows.zip"
+          FULLM="PropertyArchive-V${VER}-FULL-Mac.zip"
+          UPDW="PropertyArchive-V${VER}-UPDATE-Windows.zip"
+          UPDM="PropertyArchive-V${VER}-UPDATE-Mac.zip"
+          mv out/windows/PropertyArchive-Windows.zip "$FULLW"
+          mv out/mac/PropertyArchive-Mac.zip "$FULLM"
+          cp "$UPD" "$UPDW"
+          mv "$UPD" "$UPDM"
+          for f in "$FULLW" "$FULLM" "$UPDW" "$UPDM"; do        # all four or nothing
+            if [ ! -s "$f" ]; then echo "Missing or empty: $f"; exit 1; fi
+          done
+          unzip -l "$FULLW" | grep -q "PropertyArchive.exe" || { echo "Windows zip has no PropertyArchive.exe"; exit 1; }
+          unzip -l "$FULLM" | grep -q "Property Archive.app/" || { echo "Mac zip has no app"; exit 1; }
+          SECTION=$(awk -v v="## V${VER}" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md)
+          INSTALL=$(printf '%s\n' "$SECTION" | grep -m1 '^Install:' || true)
+          {
+            echo "## Property Archive V${VER}"
+            echo
+            echo "Built $(date -u '+%Y-%m-%d %H:%M') UTC."
+            echo
+            echo "**${INSTALL:-Install: see below}**"
+            echo
+            echo "### Downloads"
+            echo "- **${FULLW}**: the complete program for Windows. For a new computer or a reinstall. Unzip, open the folder, run PropertyArchive.exe."
+            echo "- **${FULLM}**: the complete program for Mac (Apple chip). Unzip; first start: System Settings > Privacy & Security > Open Anyway."
+            echo "- **${UPDW}** and **${UPDM}**: only the changed files, for a computer that already has the program (Windows or Mac). Drag the zip onto the program window, or Settings > Program > Install an update file, then Restart now."
+            echo
+            echo "### What changed"
+            printf '%s\n' "$SECTION" | grep -v '^Install:'
+          } > notes.md
+          cat notes.md
+          gh release delete latest --yes --cleanup-tag || true
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" "$FULLW" "$FULLM" "$UPDW" "$UPDM" \
+            --title "Property Archive V${VER}" --target "${{ github.sha }}" --latest --notes-file notes.md

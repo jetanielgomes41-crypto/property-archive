@@ -1,0 +1,10 @@
+flask
+pypdf
+pypdfium2
+zxing-cpp
+pillow
+openpyxl
+certifi
+truststore
+pyinstaller
+pywebview

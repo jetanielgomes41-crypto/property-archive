@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Property Archive</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2213%22%20fill%3D%22%23000%22%20stroke%3D%22%234D4D4D%22%20stroke-width%3D%222%22/%3E%3Cpath%20d%3D%22M32%2012%2011%2030v3h5v19h12V39h8v13h12V33h5v-3z%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2247%22%20cy%3D%2214%22%20r%3D%227%22%20fill%3D%22%23FF0000%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.5%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/user-fonts.css?v={{ v }}">
+<style>
+@font-face{font-family:'Prosto One';src:url('/static/fonts/ProstoOne-Regular.woff2') format('woff2');font-weight:400}
+@font-face{font-family:'Catamaran';src:url('/static/fonts/Catamaran-Bold.woff2') format('woff2');font-weight:700}
+@font-face{font-family:'Carlito';src:url('/static/fonts/Carlito-Regular.woff2') format('woff2');font-weight:400}
+@font-face{font-family:'Carlito';src:url('/static/fonts/Carlito-Bold.woff2') format('woff2');font-weight:700}
+:root{
+  --red:#FF0000; --black:#000000; --glacier:#B8B8B8; --white:#FFFFFF; --shadow:#4D4D4D;
+  --panel:#0B0B0B; --panel2:#141414; --line:#2A2A2A;
+  --title:'Prosto One', 'Catamaran', sans-serif;
+  --sub:'Catamaran', 'Calibri', 'Carlito', sans-serif;
+  --body:'Calibri', 'Carlito', 'Segoe UI', sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--black);color:var(--white);font-family:var(--body);font-size:15px;line-height:1.3}
+button,input,select,textarea{font-family:var(--body);font-size:15px}
+a{color:var(--white)}
+/* top bar */
+header{display:flex;align-items:center;gap:26px;height:62px;padding:0 22px;border-bottom:1px solid var(--line);background:var(--black);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px;min-width:250px}
+.mark{width:34px;height:34px;flex:none}
+.brand h1{font-family:var(--title);font-weight:400;font-size:21px;letter-spacing:.5px;margin:0;text-transform:uppercase}
+.brand small{display:block;color:var(--glacier);font-size:12px;margin-top:1px;font-family:var(--body)}
+nav{display:flex;gap:4px;flex:1}
+nav button{white-space:nowrap;background:none;border:none;color:var(--glacier);font-family:var(--sub);font-weight:700;font-size:15px;padding:20px 16px 17px;cursor:pointer;border-bottom:3px solid transparent;text-transform:uppercase;letter-spacing:.6px}
+nav button:hover{color:var(--white)}
+nav button.on{color:var(--white);border-bottom-color:var(--red)}
+.badge{display:inline-block;min-width:20px;padding:1px 6px;margin-left:6px;border-radius:10px;background:var(--red);color:var(--white);font-size:12px;text-align:center}
+.badge:empty{display:none}
+header select{width:auto;background:var(--panel2);color:var(--white);border:1px solid var(--line);padding:6px 8px;border-radius:4px}
+/* layout */
+body{display:flex;flex-direction:column}
+header,.banner{flex:none}
+main{flex:1;min-height:0}
+.view{display:none;height:100%}
+.view.on{display:flex}
+.col{overflow:auto}
+h2{font-family:var(--title);font-weight:400;font-size:19px;margin:0 0 14px;text-transform:uppercase;letter-spacing:.4px}
+h3{font-family:var(--sub);font-weight:700;font-size:15px;margin:22px 0 10px;text-transform:uppercase;letter-spacing:.6px;color:var(--white)}
+h3:first-child{margin-top:0}
+.muted{color:var(--glacier)}
+.small{font-size:13px}
+label{display:block;font-family:var(--sub);font-weight:700;font-size:12.5px;color:var(--glacier);margin:11px 0 4px;text-transform:uppercase;letter-spacing:.5px}
+input[type=text],input[type=date],input[type=email],input[type=password],input[type=number],select,textarea{
+  width:100%;background:var(--panel2);color:var(--white);border:1px solid var(--line);border-radius:4px;padding:8px 10px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--red)}
+input.warn{border-color:#a00}
+textarea{resize:vertical;min-height:54px}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.row .narrow{flex:0 0 96px}
+.btn{background:var(--red);color:var(--white);border:none;border-radius:4px;padding:9px 18px;font-family:var(--sub);font-weight:700;font-size:14px;cursor:pointer;text-transform:uppercase;letter-spacing:.6px}
+.btn:hover{filter:brightness(1.12)}
+.btn:disabled{background:var(--shadow);cursor:default;filter:none}
+.btn.ghost{background:none;border:1px solid var(--shadow);color:var(--white)}
+.btn.ghost:hover{border-color:var(--glacier)}
+.btn.small{padding:6px 11px;font-size:12px}
+.btn.link{background:none;border:none;color:var(--glacier);padding:4px 0;text-transform:none;letter-spacing:0;font-family:var(--body);font-weight:400;text-decoration:underline}
+.toggle{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.toggle button{flex:1;background:var(--panel2);border:none;color:var(--glacier);padding:8px;cursor:pointer;font-family:var(--sub);font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.5px}
+.toggle button.on{background:var(--red);color:var(--white)}
+.check{display:flex;align-items:center;gap:8px;margin:12px 0 4px;font-family:var(--body);text-transform:none;font-size:15px;color:var(--white);letter-spacing:0;font-weight:400}
+.check input{accent-color:var(--red);width:16px;height:16px}
+/* inbox */
+#v-inbox{flex-direction:column}
+.dropbar{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line)}
+.dropbar .drop{flex:1;margin:0;display:flex;align-items:center;gap:14px;text-align:left;padding:12px 16px}
+.dropbar .drop b{margin:0}
+.inboxmain{display:flex;flex:1;min-height:0}
+.rowswrap{flex:1;overflow:auto;display:flex;flex-direction:column}
+.rowswrap table td{white-space:normal;vertical-align:top}
+.rowswrap input.in,.rowswrap select.in{padding:6px 8px;font-size:14px}
+.rowswrap input.in.warn{border-color:#c00000}
+tr.ir td{cursor:pointer}
+tr.ir.on td{background:#170000}
+tr.ir.done td{opacity:.45}
+.nm{font-size:13px;word-break:break-all;color:var(--glacier)}
+.newname{font-size:13px;overflow-wrap:anywhere;min-width:140px}
+.rowswrap select.in{min-width:0;text-overflow:ellipsis}
+.needs{color:#ff6b6b;font-size:12px;margin-top:3px}
+.filebar{display:flex;align-items:center;gap:16px;padding:12px 20px;border-top:1px solid var(--line);background:var(--black)}
+.side2{width:430px;border-left:1px solid var(--line);display:flex;flex-direction:column;flex:none}
+.side2 .pv{height:48%;min-height:240px;background:#050505;display:flex}
+.side2 .info{padding:14px 18px 24px;overflow:auto;flex:1}
+.dest{font-size:12.5px;color:var(--glacier);word-break:break-all;margin-top:4px;line-height:1.5}
+.dest b{color:var(--white);font-weight:400}
+#setupOv{position:fixed;left:0;right:0;top:62px;bottom:0;background:rgba(0,0,0,.94);z-index:25;overflow:auto;padding:30px 20px}
+.setupbox{max-width:760px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--red);border-radius:6px;padding:24px 28px}
+.drop{border:1.5px dashed var(--shadow);border-radius:6px;padding:16px 14px;text-align:center;margin-bottom:14px;transition:.15s}
+.drop.over{border-color:var(--red);background:rgba(255,0,0,.06)}
+.drop b{font-family:var(--sub);font-weight:700;text-transform:uppercase;letter-spacing:.5px;font-size:13px;display:block;margin-bottom:6px}
+.drop .path{font-size:12px;color:var(--glacier);word-break:break-all;margin:6px 0 8px}
+.item{padding:10px 12px;border:1px solid var(--line);border-radius:5px;margin-bottom:8px;cursor:pointer;background:var(--panel)}
+.item:hover{border-color:var(--shadow)}
+.item.on{border-color:var(--red)}
+.item .nm{font-size:14px;word-break:break-all}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:3px;margin-top:6px;font-family:var(--sub);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.tag.good{background:#1a1a1a;color:var(--white);border:1px solid var(--shadow)}
+.tag.good::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:1px}
+.tag.check{background:none;color:var(--glacier);border:1px dashed var(--shadow)}
+.pages{width:100%;height:100%;overflow:auto;padding:18px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.pages img{max-width:100%;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.6)}
+.pages img.pageFail{display:none}
+.empty{color:var(--glacier);padding:30px;text-align:center;max-width:360px}
+.fname{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--red);padding:9px 10px;border-radius:4px;font-size:13.5px;word-break:break-all;margin-top:4px}
+.status{font-size:13px;margin-top:5px;color:var(--glacier);min-height:16px}
+.status.bad{color:#ff6b6b}
+.legal{font-size:12.5px;color:var(--glacier);margin-top:4px}
+.actions{display:flex;gap:10px;margin-top:20px;align-items:center}
+.notice{background:var(--panel2);border-left:3px solid var(--red);padding:9px 12px;border-radius:4px;font-size:13.5px;margin:10px 0}
+/* archive */
+#v-archive{flex-direction:column}
+.filters{display:flex;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);align-items:center}
+.filters select,.filters input{width:auto}
+.filters input[type=text]{flex:1;min-width:200px}
+.split{display:flex;flex:1;min-height:0}
+.tablewrap{flex:1;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{position:sticky;top:0;background:var(--black);text-align:left;font-family:var(--sub);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--glacier);padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:9px 12px;border-bottom:1px solid #161616;white-space:nowrap}
+td.wrap{white-space:normal}
+tr.r:hover td{background:#0e0e0e;cursor:pointer}
+tr.r.on td{background:#170000}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.kdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.kdot.expense{background:var(--glacier)}
+.kdot.income{background:var(--red)}
+.side{width:470px;border-left:1px solid var(--line);display:flex;flex-direction:column;flex:none}
+.side .pv{height:46%;min-height:260px;background:#050505;display:flex}
+.side .pv .pages{padding:12px}
+.side .info{padding:16px 18px;overflow:auto;flex:1}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.hist{font-size:13px;color:var(--glacier)}
+.hist div{padding:5px 0;border-bottom:1px solid #161616}
+.foot{padding:10px 20px;border-top:1px solid var(--line);display:flex;gap:16px;align-items:center;font-size:13px;color:var(--glacier)}
+/* export and settings */
+.page{padding:26px 34px;overflow:auto;flex:1}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px 20px;margin-bottom:16px;max-width:880px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 16px}
+.big{font-family:var(--title);font-size:30px;color:var(--white)}
+.comp{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid #1a1a1a}
+.comp .n{flex:1}
+.pathrow{display:flex;gap:8px}
+.pathrow input{flex:1}
+.banner{background:#1a0000;border-bottom:1px solid #400;color:var(--white);padding:9px 22px;font-size:14px;display:flex;align-items:center;gap:14px}
+.banner:empty{display:none}
+.bannerx{background:none;border:1px solid #400;color:var(--white);font-size:20px;line-height:1;width:32px;height:32px;border-radius:4px;cursor:pointer}
+.bannerx:hover{border-color:var(--red);color:var(--red)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--white);color:var(--black);padding:11px 20px;border-radius:5px;font-size:14.5px;display:none;z-index:20;max-width:70%;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.toast.bad{background:var(--red);color:var(--white)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:30}
+.modal .box{background:var(--panel);border:1px solid var(--shadow);border-top:3px solid var(--red);border-radius:6px;padding:22px 24px;max-width:560px;width:90%}
+.modal ul{padding-left:18px;color:var(--glacier);font-size:13.5px;word-break:break-all}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#262626;border-radius:5px}::-webkit-scrollbar-track{background:transparent}
+.ver{color:#FF0000;font-family:'Catamaran',sans-serif;font-weight:700;font-size:.55em;letter-spacing:.06em;vertical-align:middle;margin-left:6px}
+.inboxmain.focus .rowswrap{display:none}
+.inboxmain.focus .side2{width:auto;flex:1;flex-direction:row}
+.inboxmain.focus .side2 .pv{height:auto;flex:1;min-height:0;border-right:1px solid var(--line)}
+.inboxmain.focus .side2 .pv .pages{padding:18px;align-items:safe center}
+.inboxmain.focus .side2 .pv .pages img{flex:none}
+.inboxmain.focus .side2 .info{flex:none;width:470px}
+.inboxmain.focus .side2 .pv .pages img{max-width:none;width:calc(100% * var(--zoom,1))}
+.fvbar{display:flex;gap:8px;align-items:center;margin:-14px -18px 14px;padding:12px 18px;position:sticky;top:-14px;z-index:5;background:#000;border-bottom:1px solid var(--line)}
+.side2{position:relative}
+.pvback{display:none;position:absolute;top:12px;left:12px;z-index:6}
+.inboxmain.focus .pvback{display:inline-block}
+.fvbar .grow{flex:1}
+.fvneeds{color:#FF4040;font-size:13px;margin:4px 0 10px}
+.side2 .pv{cursor:zoom-in}
+.inboxmain.focus .side2 .pv{cursor:default}
+th.sortable{cursor:pointer;user-select:none;white-space:nowrap}
+th.sortable:hover{color:var(--white)}
+th.sortable .arr{margin-left:6px;font-size:10px;color:var(--shadow)}
+th.sortable.on .arr{color:var(--red)}
+.notice.same{border-color:#FF0000;background:#140000}
+tr.ir .dupline{color:#FF4040}
+#v-inbox.fvmode .dropbar, #v-inbox.fvmode .filebar{display:none !important}
+.fvfoot{display:flex;gap:10px;align-items:center;position:sticky;bottom:-14px;margin:18px -18px -14px;padding:12px 18px;background:#000;border-top:1px solid var(--line);z-index:5}
+.inboxmain.focus .side2 .pv .pages{cursor:grab;touch-action:none}
+.inboxmain.focus .side2 .pv .pages.grabbing{cursor:grabbing}
+.inboxmain.focus .side2 .pv .pages img{user-select:none;-webkit-user-drag:none}
+/* properties */
+#v-props{flex-direction:column}
+.side.wide{width:620px}
+.chip{display:inline-block;font-family:var(--sub);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.4px;padding:2px 8px;border-radius:3px;border:1px solid var(--shadow);color:var(--glacier);white-space:nowrap}
+.chip.st-active{border-color:var(--white);color:var(--white)}
+.chip.st-reserved{border-color:var(--red);color:var(--red)}
+.chip.st-closed,.chip.st-withdrawn{opacity:.6}
+.bar{display:inline-block;width:90px;height:6px;background:#222;border-radius:3px;vertical-align:middle;margin-right:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--white)}
+.bar.full i{background:var(--red)}
+.cl td{white-space:normal}
+.cl .st{width:120px}
+.state{font-family:var(--sub);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
+.state.ok{color:var(--white)}
+.state.ok::before{content:"\2713  "}
+.state.soon{color:#FFB000}
+.state.expired,.state.missing{color:#FF4040}
+.state.na,.state.later{color:var(--shadow)}
+.alertline{display:flex;gap:12px;align-items:center;padding:8px 12px;border-bottom:1px solid #1d0000;cursor:pointer}
+.alertline:hover{background:#140000}
+.alerts{border:1px solid #400;border-radius:6px;margin:14px 20px 0;background:#0d0000;max-height:220px;overflow:auto}
+.dotw{display:inline-block;width:9px;height:9px;border-radius:50%;background:#FF4040;margin-right:6px;vertical-align:1px}
+.dotw.soon{background:#FFB000}
+#pvModal{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:40;display:none;flex-direction:column}
+#pvModal .pvtop{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line)}
+#pvModal .pvbody{flex:1;min-height:0;display:flex}
+.modal .box.wide{max-width:820px}
+.propform .grid3>div,.propform .grid2>div{min-width:0}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10 9 29v4h5v21h14V40h8v14h14V33h5v-4z" fill="#FFFFFF"/><rect x="18" y="35" width="7" height="7" rx="1" fill="#B8B8B8"/><rect x="39" y="35" width="7" height="7" rx="1" fill="#B8B8B8"/><circle cx="48" cy="13" r="7.5" fill="#FF0000" stroke="#000" stroke-width="2.5"/></svg><div><h1>Property Archive <span id="verLbl" class="ver"></span></h1><small><span data-t="by">by Eiger Visuals</span><span id="buildLbl"></span></small></div></div>
+  <nav>
+    <button data-v="inbox" class="on"><span data-t="tab_inbox">Inbox</span><span class="badge" id="inboxCount"></span></button>
+    <button data-v="props"><span data-t="tab_props">Properties</span><span class="badge" id="alertCount"></span></button>
+    <button data-v="archive"><span data-t="tab_archive">Archive</span></button>
+    <button data-v="export"><span data-t="tab_export">Export</span></button>
+    <button data-v="settings"><span data-t="tab_settings">Settings</span></button>
+  </nav>
+  <select id="lang"><option value="en">EN</option><option value="pt">PT</option><option value="es">ES</option><option value="fr">FR</option></select>
+</header>
+<div class="banner" id="banner"></div>
+<main>
+  <!-- INBOX -->
+  <section class="view on" id="v-inbox">
+    <div class="dropbar">
+      <div class="drop" id="drop">
+        <div style="flex:1"><b data-t="drop_title">Drop PDFs or scans here</b> <span id="readCount" class="muted small" style="margin-left:8px;color:#FF0000"></span>
+          <div class="muted small"><span data-t="drop_sub">or save them from your scanner app to the inbox folder:</span> <span id="inboxPath"></span></div></div>
+        <button class="btn small" onclick="document.getElementById('picker').click()" data-t="add_files">+ Add files</button>
+        <button class="btn ghost small" id="refreshBtn" onclick="refreshInbox()" data-t="refresh">Refresh</button>
+        <button class="btn ghost small" onclick="openPlace('inbox')" data-t="open_folder">Open folder</button>
+        <input type="file" id="picker" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff" style="display:none">
+      </div>
+    </div>
+    <div class="inboxmain" id="inboxMain">
+      <div class="rowswrap" id="rowsWrap"><div class="empty" style="margin:40px auto" data-t="inbox_empty">The inbox is empty. New files appear here by themselves.</div></div>
+      <div class="side2" id="inSide" style="display:none"><div class="pv" id="inPreview"></div><div class="info" id="inInfo"></div></div>
+    </div>
+    <div class="filebar" id="fileBar" style="display:none"></div>
+  </section>
+
+  <!-- PROPERTIES -->
+  <section class="view" id="v-props">
+    <div class="filters">
+      <select id="pStatus"></select><input type="text" id="pQ">
+      <button class="btn small" id="newPropBtn" onclick="propForm(null)">+ <span data-t="prop_new">New property</span></button>
+    </div>
+    <div id="alertBox"></div>
+    <div class="split">
+      <div class="tablewrap"><table><thead><tr>
+        <th data-t="prop_ref">Reference</th><th data-t="prop_address">Address</th><th data-t="prop_business">Business</th><th data-t="prop_status">Status</th>
+        <th data-t="prop_docs">Documents</th><th></th>
+      </tr></thead><tbody id="propRows"></tbody></table></div>
+      <div class="side wide" id="propSide" style="display:none"><div class="info" id="propInfo"></div></div>
+    </div>
+  </section>
+
+  <!-- ARCHIVE -->
+  <section class="view" id="v-archive">
+    <div class="filters">
+      <select id="fFam"></select><select id="fProp"></select><select id="fCompany"></select><select id="fYear"></select><select id="fMonth"></select><select id="fKind"></select>
+      <input type="text" id="fQ">
+    </div>
+    <div class="split">
+      <div class="tablewrap"><table><thead><tr>
+        <th data-t="col_date">Date</th><th data-t="col_kind">Type</th><th data-t="col_party_prop">Supplier / client</th><th data-t="col_number">Number</th>
+        <th style="text-align:right" data-t="col_total">Total</th><th></th><th data-t="col_cat">Category</th><th data-t="valid_until">Valid until</th><th data-t="col_paid">Paid</th>
+      </tr></thead><tbody id="docRows"></tbody></table></div>
+      <div class="side" id="docSide" style="display:none"><div class="pv" id="docFrame"></div><div class="info" id="docInfo"></div></div>
+    </div>
+    <div class="foot"><span id="docCount"></span><span style="flex:1"></span><button class="btn ghost small" onclick="verify()" data-t="verify">Check the archive</button></div>
+  </section>
+
+  <!-- EXPORT -->
+  <section class="view" id="v-export"><div class="page" id="exportPage"></div></section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="v-settings"><div class="page" id="settingsPage"></div></section>
+</main>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div id="pvModal"><div class="pvtop"><b id="pvTitle" style="flex:1"></b><button class="btn ghost small" id="pvOpen" data-t="open">Open</button><button class="btn small" onclick="closePv()" data-t="close">Close</button></div><div class="pvbody" id="pvBody"></div></div>
+
+<script>
+// Any error on this screen shows a red bar and is written to archive.log next to the program.
+function screenError(msg, where) {
+  try {
+    var b = document.getElementById("banner");
+    if (b) b.innerHTML = "<span>Display error: " + String(msg).replace(/</g, "&lt;") + ". Details are in archive.log in the program folder.</span>";
+    var x = new XMLHttpRequest(); x.open("POST", "/api/clientlog"); x.setRequestHeader("Content-Type", "application/json");
+    x.send(JSON.stringify({msg: String(msg), where: String(where || "") + " | " + navigator.userAgent}));
+  } catch (e) {}
+}
+window.onerror = function (msg, src, line) { screenError(msg, src + ":" + line); };
+window.addEventListener && window.addEventListener("unhandledrejection", function (e) { screenError(e.reason && e.reason.message || e.reason, "promise"); });
+</script>
+<script src="/static/i18n.js?v={{ v }}"></script>
+<script>
+let S = null, L = "en", inbox = [], cur = null, docs = [], curDoc = null, editing = false;
+const $ = id => document.getElementById(id);
+const t = k => (T[L] && T[L][k]) || T.en[k] || k;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function api(url, body, method) {
+  const opt = body === undefined ? {method: method || "GET"} : {method: method || "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)};
+  const r = await fetch(url, opt);
+  let j = {};
+  try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const e = new Error(j.error || "err_generic"); e.data = j; e.status = r.status; throw e; }
+  return j;
+}
+function toast(msg, bad) {
+  const el = $("toast"); el.textContent = msg; el.className = "toast" + (bad ? " bad" : ""); el.style.display = "block";
+  clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", bad ? 6000 : 3200);
+}
+/* ---------------------------------------------------------------- undo (Ctrl+Z)
+   Every change can be undone: fields typed in the inbox, ticks, copies to the same supplier, Discard, filing,
+   and in the archive Edit and Remove. In a text field, Ctrl+Z first undoes the typing itself (Windows' own undo);
+   outside a text field it undoes the last change. */
+const UNDO = [];
+function pushUndo(label, run) {
+  UNDO.push({label, run});
+  if (UNDO.length > 50) UNDO.shift();
+}
+async function undoLast() {
+  const u = UNDO.pop();
+  if (!u) { toast(t("undo_nothing")); return; }
+  try { await u.run(); toast(t("undone") + ": " + u.label); } catch (e) { fail(e); }
+}
+function snapRows(list) {
+  const snap = {};
+  (list || order).forEach(fn => { if (rows[fn]) snap[fn] = {f: JSON.parse(JSON.stringify(rows[fn].f)), checked: rows[fn].checked}; });
+  return snap;
+}
+function restoreRows(snap) {
+  Object.keys(snap).forEach(fn => { const r = rows[fn]; if (!r) return; r.f = snap[fn].f; r.checked = snap[fn].checked; recheck(r); });
+  renderInbox();
+}
+function undoRows(label, list) { const snap = snapRows(list); pushUndo(label, async () => restoreRows(snap)); }
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || (e.key !== "z" && e.key !== "Z")) return;
+  const a = document.activeElement;
+  const typing = a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !/checkbox|radio|button|file/.test(a.type)));
+  if (typing && a.dataset.dirty === "1") return;           // let the field undo its own typing first
+  e.preventDefault();
+  if (typing) a.blur();
+  undoLast();
+});
+/* Field edits in the inbox: the state before the edit is kept when the field gets focus, stored on change. */
+let fieldSnap = null;
+document.addEventListener("focusin", e => {
+  const el = e.target;
+  if (!el.closest || !/INPUT|SELECT|TEXTAREA/.test(el.tagName)) return;
+  el.dataset.dirty = "";
+  const tr = el.closest("tr.ir"), side = el.closest("#inInfo");
+  const fn = tr ? order[+tr.dataset.i] : (side ? selFile : null);
+  fieldSnap = fn && rows[fn] ? {fn, snap: snapRows([fn])} : null;
+});
+document.addEventListener("input", e => { if (e.target.dataset) e.target.dataset.dirty = "1"; });
+document.addEventListener("change", e => {
+  const el = e.target;
+  if (el.dataset) el.dataset.dirty = "";
+  if (!fieldSnap || !el.closest || !(el.closest("tr.ir") || el.closest("#inInfo")) || el.classList.contains("ck")) return;
+  const {fn, snap} = fieldSnap;
+  pushUndo(t("undo_edit") + " " + fn, async () => restoreRows(snap));
+  fieldSnap = {fn, snap: snapRows([fn])};                  // the next change in the same field undoes to here
+});
+
+function fail(e) { toast((t(e.message) || e.message) + (e.data && e.data.detail ? " " + e.data.detail : ""), true); }
+function modal(html) { $("modalBox").innerHTML = html; $("modal").style.display = "flex"; }
+function closeModal() { $("modal").style.display = "none"; }
+function confirmBox(text, okLabel) {
+  return new Promise(res => {
+    modal(`<p>${esc(text)}</p><div class="actions"><button class="btn" id="mOk">${esc(okLabel || "OK")}</button><button class="btn ghost" id="mNo">${t("cancel")}</button></div>`);
+    $("mOk").onclick = () => { closeModal(); res(true); };
+    $("mNo").onclick = () => { closeModal(); res(false); };
+  });
+}
+function fmtMoney(v, c) {
+  if (v === "" || v === null || v === undefined) return "";
+  const n = Number(v); if (isNaN(n)) return esc(v);
+  const loc = {pt: "pt-PT", es: "es-ES", fr: "fr-CH"}[L] || "en-GB";
+  return n.toLocaleString(loc, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+function applyT() {
+  document.documentElement.lang = L;
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
+  $("fQ").placeholder = t("search");
+  $("pQ").placeholder = t("prop_search");
+}
+
+/* ---------------------------------------------------------------- navigation */
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
+function show(v) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  if (v === "archive") { fillFilters(); loadDocs(); }
+  if (v === "props") renderProps();
+  if (v === "export") renderExport();
+  if (v === "settings") renderSettings();
+}
+$("lang").onchange = async () => {
+  L = $("lang").value; S = await api("/api/settings", {ui_lang: L}); applyT(); refreshAll();
+};
+
+let unifyChecked = false;
+async function checkUnify() {          // tell once what was merged at start (same supplier written differently)
+  for (let i = 0; i < 8 && !unifyChecked; i++) {
+    await new Promise(r => setTimeout(r, 2500));
+    let j; try { j = await api("/api/unify/last"); } catch (e) { return; }
+    if (j.merged && j.merged.length) {
+      toast(t("unified").replace("{x}", j.merged.map(m => m.name + " (" + (m.variants.join(", ") || m.tax) + ")").join("; ")));
+      await loadState(); if (typeof loadDocs === "function" && $("v-archive").classList.contains("on")) loadDocs();
+    }
+    if (j.ran) unifyChecked = true;
+  }
+}
+async function loadState() {
+  S = await api("/api/state");
+  if (!S.settings.ui_lang) {          // first start: use the computer's language
+    const sys = (navigator.language || "en").slice(0, 2).toLowerCase();
+    S = await api("/api/settings", {ui_lang: ["pt", "es", "fr"].includes(sys) ? sys : "en"});
+  }
+  L = S.settings.ui_lang || "en"; $("lang").value = L;
+  $("verLbl").textContent = S.version || "";
+  $("buildLbl").textContent = S.build_label ? "  |  " + S.build_label : "";
+  document.title = "Property Archive " + (S.version || "") + (S.build_label ? "  |  " + S.build_label : "");
+  $("inboxPath").textContent = S.inbox;
+  $("alertCount").textContent = (S.alerts || []).length || "";
+  if (S.library_error) { $("banner").innerHTML = `<span>${t("lib_error_title")}: ${esc(S.library)}</span>`; return; }
+  const age = S.backup_age;
+  const total = S.companies.reduce((a, c) => a + c.count, 0);
+  const hidden = S.settings.backup_reminder === false || (S.settings.backup_warn_hidden_until || "") > new Date().toISOString().slice(0, 10);
+  $("banner").innerHTML = (total > 0 && (age === null || age > 7) && !hidden) ?
+    `<span>${t("backup_warn")}</span><button class="btn small" onclick="backup()">${t("backup_warn_btn")}</button>
+     <span style="flex:1"></span><button class="bannerx" title="${t("backup_warn_hide")}" onclick="hideBackupWarn()">&times;</button>` : "";
+}
+async function hideBackupWarn() {
+  const d = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);     // back in 7 days
+  $("banner").innerHTML = "";
+  try { S = await api("/api/settings", {backup_warn_hidden_until: d}); } catch (e) {}
+}
+function refreshAll() {
+  renderInbox();
+  const v = document.querySelector("nav button.on").dataset.v;
+  if (v !== "inbox") show(v);
+}
+
+/* ---------------------------------------------------------------- dates in the chosen format */
+function dateFmt() { return (S && S.settings.date_format) || "DMY"; }
+function fmtD(iso, sep) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return iso || "";
+  const y = iso.slice(0, 4), m = iso.slice(5, 7), d = iso.slice(8, 10), s2 = sep || (dateFmt() === "YMD" ? "-" : "/");
+  return {DMY: [d, m, y], MDY: [m, d, y]}[dateFmt()] ? {DMY: [d, m, y], MDY: [m, d, y]}[dateFmt()].join(s2) : [y, m, d].join(s2);
+}
+function parseD(txt) {
+  const p = String(txt || "").trim().split(/[\/.\-\s]+/).filter(Boolean);
+  if (p.length !== 3) return "";
+  let y, m, d;
+  if (p[0].length === 4) [y, m, d] = p;
+  else if (dateFmt() === "MDY") [m, d, y] = p;
+  else [d, m, y] = p;
+  if (y.length === 2) y = "20" + y;
+  const iso = `${y.padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const dt = new Date(iso + "T12:00:00");
+  return (!isNaN(dt) && dt.toISOString().slice(0, 10) === iso) ? iso : "";
+}
+function datePh() { return t("date_ph_" + dateFmt()); }
+/* Dates are typed as numbers only: the separators appear by themselves (31122026 -> 31/12/2026). A day above 3 or a month
+   above 1 gets its 0 added (4 -> 04/). Works in every date field of the program. */
+function maskDate(raw) {
+  const fmt = dateFmt(), sep = fmt === "YMD" ? "-" : "/";
+  const digits = String(raw).replace(/\D/g, "");
+  const parts = fmt === "YMD" ? [["y", 4], ["m", 2], ["d", 2]] : fmt === "MDY" ? [["m", 2], ["d", 2], ["y", 4]] : [["d", 2], ["m", 2], ["y", 4]];
+  const out = [];
+  let i = 0;
+  for (const [k, len] of parts) {
+    if (i >= digits.length) break;
+    let piece;
+    if (len === 2 && ((k === "d" && +digits[i] > 3) || (k === "m" && +digits[i] > 1))) { piece = "0" + digits[i]; i += 1; }
+    else { piece = digits.slice(i, i + len); i += piece.length; }
+    out.push(piece);
+    if (piece.length < len) return out.join(sep);
+  }
+  let txt = out.join(sep);
+  if (out.length && out.length < 3) txt += sep;               // this part is complete: jump to the next one
+  return txt;
+}
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.tagName !== "INPUT" || !el.placeholder || el.placeholder !== datePh()) return;
+  if (e.inputType && e.inputType.startsWith("delete")) return;          // deleting: leave it as the person wants
+  const v = maskDate(el.value);
+  if (v !== el.value) { el.value = v; el.setSelectionRange(v.length, v.length); el.dispatchEvent(new Event("input", {bubbles: true})); }
+}, true);
+
+/* ---------------------------------------------------------------- setup (first start) */
+let SU = null;
+function needSetup() { return S && !S.library_error && !S.settings.setup_done; }
+function lockNav(on) { document.querySelectorAll("nav button").forEach(b => { b.disabled = on; b.style.opacity = on ? .35 : ""; }); }
+function renderSetup() {
+  let ov = $("setupOv");
+  if (!ov) { ov = document.createElement("div"); ov.id = "setupOv"; document.body.appendChild(ov); }
+  const s = S.settings, c = S.companies[0] || {}, filed = S.companies.some(x => x.count > 0);
+  const defaultNames = ["A minha empresa", "My business", "Mi empresa", "Mon entreprise"];
+  if (!SU) SU = {ui_lang: L, country: c.country || "PT", name: defaultNames.includes(c.name) ? "" : (c.name || ""), tax: c.tax_id || "", date_format: s.date_format || (L === "en" ? "MDY" : "DMY"),
+                 folder_lang: s.folder_lang || L, month_folder: s.month_folder || "number_name", library: S.library};
+  const today = new Date(), iso = today.toISOString().slice(0, 10), y = iso.slice(0, 4), m = iso.slice(5, 7), d = iso.slice(8, 10);
+  const W = {pt: ["Contabilidade", "Fornecedores", "Novembro"], en: ["Accounting", "Suppliers", "November"], es: ["Contabilidad", "Proveedores", "Noviembre"], fr: ["Comptabilité", "Fournisseurs", "Novembre"]};
+  const fw = W[SU.folder_lang] || W.en;
+  ov.innerHTML = `<div class="setupbox">
+    <h2>${t("setup_h")}</h2><p class="muted">${t("setup_intro")}</p>
+    <div class="grid2">
+      <div><label>${t("setup_lang")}</label><select id="su_lang"><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option><option value="fr">Français</option></select></div>
+      <div><label>${t("set_country")}</label><select id="su_country">${["PT", "CH", "EU", "OTHER"].map(x => `<option value="${x}">${t("country_" + x)}</option>`).join("")}</select></div>
+      <div><label>${t("setup_business")} *</label><input type="text" id="su_name" value="${esc(SU.name)}"></div>
+      <div><label>${t("set_company_tax")}</label><input type="text" id="su_tax" value="${esc(SU.tax)}"></div>
+    </div>
+    <label>${t("setup_datefmt")}</label>
+    <div class="toggle" id="su_df">${[["DMY", `${d}/${m}/${y}`], ["MDY", `${m}/${d}/${y}`], ["YMD", `${y}-${m}-${d}`]].map(([k, ex]) =>
+      `<button data-k="${k}" class="${SU.date_format === k ? "on" : ""}">${ex}</button>`).join("")}</div>
+    <div class="muted small" style="margin-top:4px">${t("setup_datefmt_help")}</div>
+    <div class="grid2">
+      <div><label>${t("folder_lang_label")}</label><select id="su_flang" ${filed ? "disabled" : ""}><option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option></select>
+        ${filed ? `<div class="muted small" style="margin-top:4px">${t("setup_locked_folders")}</div>` : ""}</div>
+      <div><label>${t("setup_month")}</label><div class="toggle" id="su_mf">
+        <button data-k="name" class="${SU.month_folder === "name" ? "on" : ""}">${esc(fw[2])}</button>
+        <button data-k="number_name" class="${SU.month_folder === "number_name" ? "on" : ""}">11. ${esc(fw[2])}</button></div></div>
+    </div>
+    <label>${t("set_library")}</label><div class="pathrow"><input type="text" id="su_lib" value="${esc(SU.library)}"><button class="btn ghost small" id="su_pick">${t("choose")}</button></div>
+    <div class="dest" style="margin-top:8px">${(() => { const pw = (S.prop_words_all || {})[SU.folder_lang] || {props: "Imóveis", property: "01 Imóvel"};
+      const tn = ((S.prop_type_names || {})[SU.folder_lang] || {}).caderneta || "Caderneta predial";
+      return `${esc(SU.library)} / <b>${esc(pw.props)}</b> / REF-0123 - Rua da Liberdade 23 / ${esc(pw.property)} / ${esc(tn)}_REF-0123_${esc(SU.date_format === "YMD" ? `${y}-${m}-${d}` : SU.date_format === "MDY" ? `${m}-${d}-${y}` : `${d}-${m}-${y}`)}.pdf<br>`; })()}${esc(SU.library)} / <b>${esc(fw[0])}</b> / ${y} / ${esc(SU.month_folder === "name" ? fw[2] : "11. " + fw[2])}<br>${esc(SU.library)} / <b>${esc(fw[1])}</b> / EDP Comercial SA / ${y} / ${esc(SU.month_folder === "name" ? fw[2] : "11. " + fw[2])}</div>
+    <div class="actions"><button class="btn" id="su_go">${t("setup_save")}</button>${S.settings.setup_done ? `<button class="btn ghost" id="su_cancel">${t("cancel")}</button>` : ""}<span class="status bad" id="su_err"></span></div>
+  </div>`;
+  $("su_lang").value = SU.ui_lang; $("su_country").value = SU.country; $("su_flang").value = SU.folder_lang;
+  const keep = () => { SU.name = $("su_name").value; SU.tax = $("su_tax").value; SU.library = $("su_lib").value; SU.country = $("su_country").value; };
+  $("su_lang").onchange = async () => { keep(); SU.ui_lang = $("su_lang").value; if (!filed) SU.folder_lang = SU.ui_lang; L = SU.ui_lang; $("lang").value = L; applyT(); renderSetup(); };
+  $("su_flang").onchange = () => { keep(); SU.folder_lang = $("su_flang").value; renderSetup(); };
+  document.querySelectorAll("#su_df button").forEach(b => b.onclick = () => { keep(); SU.date_format = b.dataset.k; renderSetup(); });
+  document.querySelectorAll("#su_mf button").forEach(b => b.onclick = () => { keep(); SU.month_folder = b.dataset.k; renderSetup(); });
+  $("su_pick").onclick = async () => { keep(); const r = await api("/api/pick-folder", {start: SU.library}); if (r.path) { SU.library = r.path; renderSetup(); } };
+  if ($("su_cancel")) $("su_cancel").onclick = () => { ov.remove(); SU = null; lockNav(false); };
+  $("su_go").onclick = async () => {
+    keep();
+    if (!SU.name.trim()) { $("su_err").textContent = t("err_company_name"); $("su_name").focus(); return; }
+    try {
+      const body = {ui_lang: SU.ui_lang, date_format: SU.date_format, month_folder: SU.month_folder, library: SU.library, setup_done: true};
+      if (!filed) body.folder_lang = SU.folder_lang;
+      await api("/api/settings", body);
+      await loadState();
+      const cur = {CH: "CHF"}[SU.country] || "EUR";
+      const co = S.companies[0];
+      await api("/api/companies", Object.assign({}, co || {}, {id: co ? co.id : null, name: SU.name.trim(), short: co && co.short !== co.name ? co.short : SU.name.trim(),
+                tax_id: SU.tax.trim(), country: SU.country, currency: co && co.count ? co.currency : cur}));
+      await loadState();
+      ov.remove(); SU = null; lockNav(false); applyT(); rows = {}; order = []; await loadInbox(); renderInbox();
+      if (S.library_error) renderLibError();
+    } catch (e) { $("su_err").textContent = t(e.message); }
+  };
+}
+
+/* ---------------------------------------------------------------- inbox */
+let rows = {}, order = [], selFile = null, lookupQueue = [], lookupBusy = false, filing = false;
+const drop = $("drop");
+["dragenter", "dragover"].forEach(e => document.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => document.addEventListener(e, ev => { ev.preventDefault(); if (e === "drop" || ev.target === document.documentElement) drop.classList.remove("over"); }));
+document.addEventListener("drop", async ev => {
+  drop.classList.remove("over");
+  // A dropped folder (an unzipped update) is read with its sub-folders.
+  const entries = Array.from(ev.dataTransfer.items || []).map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (entries.some(e => e.isDirectory)) {
+    const all = [];
+    for (const e of entries) await walkEntry(e, all);
+    if (all.some(f => /(^|\/)BUILD\.txt$/.test(f.path))) { installUpdate(all); return; }
+    const docs = all.filter(f => /\.(pdf|jpe?g|png|tiff?)$/i.test(f.file.name)).map(f => f.file);
+    if (docs.length) upload(docs);
+    return;
+  }
+  const files = Array.from(ev.dataTransfer.files || []);
+  const zips = files.filter(f => /\.zip$/i.test(f.name));
+  if (zips.length) installUpdate(zips[0]);                 // an UPDATE zip dropped on the window installs itself
+  const rest = files.filter(f => !/\.zip$/i.test(f.name));
+  if (rest.length) upload(rest);
+});
+function walkEntry(entry, out) {
+  return new Promise(res => {
+    if (entry.isFile) entry.file(f => { out.push({path: entry.fullPath.replace(/^\//, ""), file: f}); res(); }, () => res());
+    else if (entry.isDirectory) {
+      const rd = entry.createReader(), kids = [];
+      const more = () => rd.readEntries(async list => {
+        if (!list.length) { for (const k of kids) await walkEntry(k, out); res(); }
+        else { kids.push(...list); more(); }
+      }, () => res());
+      more();
+    } else res();
+  });
+}
+/* file: the UPDATE zip; or a list of files from an unzipped update folder ({path, file} or File with webkitRelativePath) */
+async function installUpdate(file) {
+  const fd = new FormData();
+  if (file instanceof File) fd.append("files", file, file.name);
+  else for (const it of file) {
+    const f = it.file || it, path = it.path || f.webkitRelativePath || f.name;
+    fd.append("files", f, path);
+  }
+  let j = {}, ok = false;
+  try { const r = await fetch("/api/update/install", {method: "POST", body: fd}); j = await r.json(); ok = r.ok; }
+  catch (e) { toast(t("upd_failed"), true); return; }
+  if (!ok) { toast(t(j.error || "upd_failed").replace("{v}", j.version || "") + (j.detail ? " " + j.detail : ""), true); return; }
+  modal(`<h2>${t("upd_done_t")}</h2><p>${esc(t("upd_done").replace("{v}", j.version + " (" + j.build_label + ")"))}</p>
+    <div class="actions">${j.can_restart ? `<button class="btn" id="upd_restart">${t("upd_restart")}</button>` : ""}<button class="btn ghost" onclick="closeModal()">${t("upd_later")}</button></div>`);
+  if ($("upd_restart")) $("upd_restart").onclick = async () => {
+    let ok = true;
+    try { await api("/api/restart", {}); } catch (e) { ok = false; }
+    $("modalBox").innerHTML = ok ? `<p>${t("upd_restarting")}</p>` : `<p>${t("upd_restart_manual")}</p><div class="actions"><button class="btn ghost" onclick="closeModal()">OK</button></div>`;
+    if (ok) setTimeout(() => {          // still here after 15 s: say what to do instead of waiting forever
+      $("modalBox").innerHTML = `<p>${t("upd_restart_manual")}</p><div class="actions"><button class="btn ghost" onclick="closeModal()">OK</button></div>`;
+    }, 15000);
+  };
+}
+$("picker").onchange = () => { upload($("picker").files); $("picker").value = ""; };
+async function upload(files, pid) {
+  const fd = new FormData();
+  for (const f of files) fd.append("files", f);
+  let j = {};
+  try {
+    const r = await fetch("/api/inbox/upload", {method: "POST", body: fd});
+    j = await r.json();
+    if (!r.ok) { toast(t(j.error || "err_upload") + (j.detail ? " " + j.detail : ""), true); return; }
+  } catch (e) { toast(t("err_upload"), true); return; }
+  if (j.refused && j.refused.length) toast(j.refused.join(", ") + ": PDF, JPG, PNG, TIFF", true);
+  if (j.saved && j.saved.length) { if (pid) j.saved.forEach(n => uploadProp[n] = pid); show("inbox"); await loadInbox(); }
+}
+
+/* the same rules as the program uses for file names, to show the new name while typing */
+const BAD = '<>:"/\\|?*', RESERVED = /^(CON|PRN|AUX|NUL|COM\d|LPT\d)$/i;
+function cleanPart(text, rep) {
+  let x = String(text || "").normalize("NFC").replace(/[<>:"\/\\|?*]+(?=\s)/g, "");
+  x = Array.from(x).map(c => (BAD.includes(c) || c.charCodeAt(0) < 32) ? rep : c).join("").replace(/\s+/g, " ");
+  if (rep && rep !== " ") x = x.replace(new RegExp("\\" + rep + "{2,}", "g"), rep);
+  const strip = " ." + (rep || "");
+  while (x && strip.includes(x[0])) x = x.slice(1);
+  while (x && strip.includes(x[x.length - 1])) x = x.slice(0, -1);
+  if (RESERVED.test(x.split(".")[0])) x += "_";
+  return x;
+}
+function buildName(f) {
+  if (f.family === "property") return buildPropName(f);
+  const rep = S.settings.replace_char, pattern = S.settings.name_pattern || "{name}_{number}_{date}";
+  const vals = {date: fmtD(f.doc_date || "", "-"), name: f.party_short || f.party_name || "", number: f.number || "", total: f.total || "", currency: f.currency || "", kind: t(f.kind), category: f.category || ""};
+  let name = pattern.split(/(\{[a-z]+\})/).map(p => { const m = p.match(/^\{([a-z]+)\}$/); return m ? cleanPart(vals[m[1]] || "", rep) : (/^[ _\-.]*$/.test(p) ? p : cleanPart(p, rep)); }).join("");
+  name = name.replace(/(^[_\- ]+|[_\- ]+$)/g, "").replace(/([_\-])[_\- ]*\1+/g, "$1").replace(/ {2,}/g, " ");
+  name = cleanPart(name, rep) || "invoice";
+  return name.slice(0, 140).replace(/[ .]+$/, "") + ".pdf";
+}
+function monthFolder(d) { const w = S.folder_words, m = parseInt(d.slice(5, 7)); return (S.settings.month_folder || "number_name") === "number_name" ? String(m).padStart(2, "0") + ". " + w.months[m - 1] : w.months[m - 1]; }
+function destOf(r) {
+  const f = r.f, w = S.folder_words;
+  if (f.family === "property") {
+    const p = propById(f.property_id);
+    if (!p || !f.doc_type) return null;
+    return [S.prop_words.props + " / " + propFolderName(p) + " / " + S.prop_words[propGroup(f.doc_type)]];
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.doc_date || "")) return null;
+  const c = S.companies.find(x => String(x.id) === String(f.company_id)), first = S.companies.length ? Math.min(...S.companies.map(x => x.id)) : 0;
+  const root = c && c.id !== first ? cleanPart(c.short, " ") + " / " : "";
+  const party = cleanPart(f.party_short || f.party_name || "-", " ");
+  return [root + w.acc + " / " + f.doc_date.slice(0, 4) + " / " + monthFolder(f.doc_date) + " / " + w[f.kind],
+          root + (f.kind === "expense" ? w.suppliers : w.clients) + " / " + party + " / " + f.doc_date.slice(0, 4) + " / " + monthFolder(f.doc_date)];
+}
+function recheck(r) {
+  if (r.item && r.item.reading) { r.need = ["reading"]; return; }
+  const f = r.f, n = [];
+  if (f.family === "property") {
+    if (!propById(f.property_id)) n.push("property");
+    if (!f.doc_type) n.push("doc_type");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.doc_date || "")) n.push("date");
+    if (f.expires && f.doc_date && f.expires < f.doc_date) n.push("expires");
+    if (r.dup && r.status === "duplicate") n.push("dup");
+    r.need = n; return;
+  }
+  if (!(f.party_short || "").trim()) n.push("party");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.doc_date || "")) n.push("date");
+  if (!(f.number || "").trim()) n.push("number");
+  if (f.guessed) n.push("guessed");
+  if (f.cancelled) n.push("cancelled");
+  if (r.dup && r.status === "duplicate") n.push("dup");
+  r.need = n;
+}
+
+let inboxBusy = false, inboxTimer = null, inboxPending = 0;
+/* Sorting: click a column title; click again to reverse. Kept for the next time the program opens. */
+let sortBy = "file", sortDir = 1;
+try { const k = JSON.parse(localStorage.getItem("pa_sort") || "{}"); if (k.by) { sortBy = k.by; sortDir = k.dir || 1; } } catch (e) {}
+function sortValue(fn) {
+  const r = rows[fn]; if (!r) return "";
+  const f = r.f;
+  if (sortBy === "party") return f.family === "property" ? "~" + ((propById(f.property_id) || {}).ref || "").toLowerCase() : (f.party_short || f.party_name || "").toLowerCase();
+  if (sortBy === "number" && f.family === "property") return "~" + propTypeName(f.doc_type).toLowerCase();
+  if (sortBy === "kind") return f.kind || "";
+  if (sortBy === "number") return (f.number || "").toLowerCase();
+  if (sortBy === "date") return f.doc_date || "";
+  return fn.toLowerCase();
+}
+function sortFiles(list) {
+  return list.slice().sort((a, b) => {
+    const x = sortValue(a), y = sortValue(b);
+    if (!x && y) return 1; if (x && !y) return -1;          // empty values always at the end
+    return (x < y ? -1 : x > y ? 1 : a.toLowerCase() < b.toLowerCase() ? -1 : 1) * sortDir;
+  });
+}
+function setSort(by) {
+  if (sortBy === by) sortDir = -sortDir; else { sortBy = by; sortDir = 1; }
+  try { localStorage.setItem("pa_sort", JSON.stringify({by: sortBy, dir: sortDir})); } catch (e) {}
+  order = sortFiles(order); renderInbox();
+}
+function sortTh(by, label) {
+  const on = sortBy === by;
+  return `<th class="sortable${on ? " on" : ""}" onclick="setSort('${by}')">${label}<span class="arr">${on ? (sortDir > 0 ? "&#9650;" : "&#9660;") : "&#8597;"}</span></th>`;
+}
+function scheduleInbox(ms) { clearTimeout(inboxTimer); inboxTimer = setTimeout(loadInbox, ms); }
+async function refreshInbox() {
+  const b = $("refreshBtn"); if (b) b.disabled = true;
+  for (let i = 0; i < 60 && inboxBusy; i++) await new Promise(r => setTimeout(r, 100));
+  forceRead = true;
+  try { await loadInbox(); } finally { forceRead = false; if (b) b.disabled = false; }
+}
+let forceRead = false;
+async function loadInbox() {
+  if (inboxBusy) return;                       // never two requests at once
+  inboxBusy = true;
+  try { await loadInboxNow(); } finally {
+    inboxBusy = false;
+    scheduleInbox(inboxPending ? 700 : 3000);  // fast while files are being read, calm otherwise
+  }
+}
+async function loadInboxNow() {
+  if (S && S.library_error) { renderLibError(); return; }
+  let j;
+  try { j = await api("/api/inbox" + (forceRead ? "?force=1" : "")); } catch (e) { return; }
+  if (j.error === "err_library") { await loadState(); renderLibError(); return; }
+  inboxPending = j.pending || 0;
+  if (editingInbox() && order.length) return;          // try again on the next round, not while someone types
+  const total = j.files.length;
+  const rc = $("readCount");
+  if (rc) rc.textContent = inboxPending ? t("reading_count").replace("{n}", total - inboxPending + 1 > total ? total : total - inboxPending + 1).replace("{t}", total) : "";
+  const seen = new Set();
+  let changed = false;
+  for (const it of j.files) {
+    seen.add(it.file);
+    const old = rows[it.file];
+    if (!old || old.item.modified !== it.modified || (old.item.reading && !it.reading)) {
+      const f = Object.assign({}, it.suggest);
+      f.party_short = f.party_short || f.party_name || "";
+      if (!it.reading && uploadProp[it.file] && f.family === "property" && !f.property_id) { f.property_id = uploadProp[it.file]; f.property_how = "chosen"; }
+      if (!it.reading) delete uploadProp[it.file];
+      rows[it.file] = {item: it, f, need: it.need.slice(), checked: !it.reading && it.need.length === 0, msg: "", bad: false,
+                       status: it.dup ? "duplicate" : "", dup: it.dup || null};
+      if (!it.reading && f.family !== "property" && f.party_tax && !f.known && f.tax_valid !== false && S.settings.online_lookup && (!f.party_name || f.guessed)) queueLookup(it.file);
+      changed = true;
+    }
+  }
+  for (const k of Object.keys(rows)) if (!seen.has(k)) { delete rows[k]; changed = true; }
+  const newOrder = sortFiles(j.files.map(i => i.file));
+  if (newOrder.join("\n") !== order.join("\n")) changed = true;
+  order = newOrder;
+  $("inboxCount").textContent = order.length || "";
+  if (changed && !filing && !editingInbox()) { if (!rows[selFile]) selFile = order[0] || null; renderInbox(); }
+}
+/* Don't redraw the list under the cursor while someone is typing in it. */
+function editingInbox() {
+  const a = document.activeElement;
+  return !!(a && a.closest && (a.closest("#rowsWrap") || a.closest("#inInfo")) && /INPUT|SELECT|TEXTAREA/.test(a.tagName));
+}
+function srcTag(src) {
+  const good = ["at_qr", "es_qr", "swiss_qr", "facturx", "epc_qr"].includes(src);
+  return `<span class="tag ${good ? "good" : "check"}">${t("src_" + (src || "manual"))}</span>`;
+}
+function needText(r) {
+  const n = r.need.filter(x => !(x === "dup" && r.status === "duplicate")).map(x => t("need_" + x));
+  if (r.f && r.f.tax_valid === false) n.push(t("warn_tax"));        // warnings only: they never stop filing
+  if (r.f && r.f.family === "property") {
+    if (r.f.expires && r.f.expires < new Date().toISOString().slice(0, 10)) n.push(t("warn_expired"));
+    return n.join(" · ");
+  }
+  if (r.f && /^\d{4}-\d{2}-\d{2}$/.test(r.f.doc_date || "")) {
+    const d = new Date(r.f.doc_date + "T12:00:00"), now = new Date();
+    if (d - now > 2 * 864e5) n.push(t("warn_future"));
+    else if (now - d > 730 * 864e5) n.push(t("warn_old"));
+  }
+  if (r.f && !r.item.reading && !String(r.f.total || "").trim()) n.push(t("warn_total"));
+  return n.join(" · ");
+}
+function rowHtml(fn, i) {
+  const r = rows[fn], f = r.f, warn = k => r.need.includes(k) ? " warn" : "";
+  const dupInfo = r.dup ? " " + esc([r.dup.party, r.dup.number, fmtD(r.dup.date)].filter(Boolean).join(" | ")) + (r.dup.sent ? " (" + t("dup_sent") + ")" : "") : "";
+  const extra = r.status === "duplicate" ? `<div class="needs dupline"><b>${t("already_filed")}</b>${dupInfo} <button class="btn link" onclick="fileOne(${i}, true)">${t("file_anyway")}</button> <button class="btn link" onclick="discardRow(order[${i}])">${t("discard")}</button></div>` :
+                (r.status === "error" ? `<div class="needs">${esc(r.msg)} <button class="btn link" onclick="rows[order[${i}]].status='';fileOne(${i}, false)">${t("try_again")}</button></div>` : "");
+  return `<tr class="ir ${fn === selFile ? "on" : ""}" data-i="${i}">
+    <td style="width:30px"><input type="checkbox" class="ck" ${r.checked ? "checked" : ""} ${r.item.reading ? "disabled" : ""}></td>
+    <td style="width:170px;min-width:140px"><div class="nm">${esc(fn)}</div>${srcTag(f.source)}</td>
+    <td style="width:128px;min-width:122px"><select class="in kind">${famOptions(f)}</select></td>
+    ${f.family === "property" ? `<td><select class="in prop${warn("property")}">${propOptions(f.property_id, true)}</select></td>
+    <td style="width:180px"><select class="in dtype${warn("doc_type")}">${propTypeOptions(f.doc_type, true)}</select></td>` :
+    `<td><input type="text" class="in party${warn("party")}${warn("guessed")}" list="partyNames" value="${esc(f.party_short)}"></td>
+    <td style="width:150px"><input type="text" class="in number${warn("number")}" value="${esc(f.number)}"></td>`}
+    <td style="width:122px;min-width:116px"><input type="text" class="in date${warn("date")}" placeholder="${datePh()}" value="${esc(fmtD(f.doc_date))}"></td>
+    <td><div class="newname">${r.item.reading ? "" : esc(buildName(f))}</div><div class="needs">${esc(needText(r))}</div>${extra}</td>
+  </tr>`;
+}
+function renderInbox() {
+  if (S.library_error) { renderLibError(); return; }
+  if (fullView && !rows[selFile]) closeFull();
+  const wrap = $("rowsWrap");
+  if (!order.length) {
+    wrap.innerHTML = `<div class="empty" style="margin:40px auto">${t("inbox_empty")}</div>`;
+    $("inSide").style.display = "none"; $("fileBar").style.display = "none"; return;
+  }
+  wrap.innerHTML = `<table><thead><tr><th><input type="checkbox" id="ckAll" title="${t("select_all")}"></th>${sortTh("file", t("col_file"))}${sortTh("kind", t("kind"))}
+    ${sortTh("party", t("col_party_prop"))}${sortTh("number", t("col_number_type"))}${sortTh("date", t("col_date"))}<th>${t("col_new_name")}</th></tr></thead>
+    <tbody>${order.map((fn, i) => rowHtml(fn, i)).join("")}</tbody></table>
+    <p class="muted small" style="padding:4px 12px">${t("inbox_hint")}</p>${partyLists()}`;
+  $("ckAll").checked = order.every(fn => rows[fn].checked);
+  $("ckAll").onchange = () => { undoRows(t("undo_ticks")); order.forEach(fn => rows[fn].checked = !rows[fn].item.reading && $("ckAll").checked); renderInbox(); };
+  wrap.querySelectorAll("tr.ir").forEach(tr => {
+    const fn = order[+tr.dataset.i], r = rows[fn];
+    tr.addEventListener("click", ev => { if (ev.target.closest("input,select,button")) return; selFile = fn; openFull(); });
+    tr.querySelector(".ck").onchange = e => { const sn = snapRows([fn]); sn[fn].checked = !e.target.checked; pushUndo(t("undo_ticks"), async () => restoreRows(sn)); r.checked = e.target.checked; renderFileBar(); };
+    const upd = () => { recheck(r); if (!r.need.length && !r.status && !r.item.reading && !r.checked) { r.checked = true; tr.querySelector(".ck").checked = true; }
+      tr.querySelector(".newname").textContent = buildName(r.f); tr.querySelector(".needs").textContent = needText(r);
+      [["party", "party"], ["number", "number"], ["date", "date"], ["prop", "property"], ["dtype", "doc_type"]].forEach(([c, k]) => { const el = tr.querySelector("." + c); if (el) el.classList.toggle("warn", r.need.includes(k) || (k === "party" && r.need.includes("guessed"))); });
+      if (selFile === fn) renderSide(); renderFileBar(); };
+    tr.querySelector(".kind").onchange = e => { setFamily(r.f, e.target.value); recheck(r); renderInbox(); };
+    const q = c => tr.querySelector("." + c);
+    if (q("party")) {
+      q("party").oninput = e => { r.f.party_short = r.f.party_name = e.target.value; r.f.guessed = false; upd(); };
+      q("party").onchange = e => { if (autofillParty(r.f, "name", e.target.value)) { recheck(r); if (!r.need.length && !r.status) r.checked = true; renderInbox(); } };
+      q("number").oninput = e => { r.f.number = e.target.value; upd(); };
+    }
+    if (q("prop")) {
+      q("prop").onchange = e => { if (e.target.value === "new") { newPropFor(fn); return; } r.f.property_id = +e.target.value || null; r.f.property_how = "chosen"; lastProp = r.f.property_id; upd(); };
+      q("dtype").onchange = e => { r.f.doc_type = e.target.value; autoExpiry(r.f); upd(); };
+    }
+    tr.querySelector(".date").oninput = e => { r.f.doc_date = parseD(e.target.value); autoExpiry(r.f); upd(); };
+    [".party", ".number", ".date", ".kind", ".prop", ".dtype"].forEach(sel => tr.querySelector(sel) && tr.querySelector(sel).addEventListener("focus", () => { if (selFile !== fn) { selFile = fn; wrap.querySelectorAll("tr.ir").forEach(x => x.classList.toggle("on", x === tr)); renderSide(); } }));
+  });
+  renderSide(); renderFileBar();
+}
+function renderFileBar() {
+  const n = order.filter(fn => rows[fn].checked).length, ready = order.filter(fn => !rows[fn].need.length).length;
+  $("fileBar").style.display = "flex";
+  const dups = order.filter(fn => rows[fn].dup && rows[fn].status === "duplicate");
+  $("fileBar").innerHTML = `<span><span class="big" style="font-size:22px">${ready}</span> / ${order.length} ${t("n_ready")}</span>
+    ${dups.length ? `<button class="btn link" id="tickDups">${t("tick_dups").replace("{n}", dups.length)}</button>` : ""}<span style="flex:1"></span>
+    ${n && S.properties && S.properties.length ? `<select id="bulkProp" style="width:auto;max-width:300px"><option value="">${t("bulk_prop")} (${n})</option>${propOptions(null, false)}</select>` : ""}
+    <button class="btn ghost" id="goDiscard" ${n && !filing ? "" : "disabled"}>${t("discard_selected")} (${n})</button>
+    <button class="btn" id="goFile" ${n && !filing ? "" : "disabled"}>${t("file_selected")} (${n})</button>`;
+  if ($("tickDups")) $("tickDups").onclick = () => { undoRows(t("undo_ticks")); order.forEach(fn => rows[fn].checked = dups.includes(fn)); renderInbox(); };
+  $("goDiscard").onclick = () => discardRows(order.filter(fn => rows[fn].checked));
+  if ($("bulkProp")) $("bulkProp").onchange = e => {
+    const pid = +e.target.value; if (!pid) return;
+    const list = order.filter(fn => rows[fn].checked && !rows[fn].item.reading);
+    undoRows(t("bulk_prop"), list);
+    list.forEach(fn => { const f = rows[fn].f; if (f.family === "property") { f.property_id = pid; f.property_how = "chosen"; } else { f.property_id = pid; } recheck(rows[fn]); });
+    lastProp = pid; toast(t("bulk_done").replace("{n}", list.length).replace("{p}", propById(pid).ref)); renderInbox();
+  };
+  $("goFile").onclick = () => fileRows(order.filter(fn => rows[fn].checked && !rows[fn].item.reading), false);
+}
+let shownPreview = "";
+let lastSideFile = null;
+function renderSide() {
+  const r = rows[selFile];
+  if (!r) { $("inSide").style.display = "none"; return; }
+  if (selFile !== lastSideFile) { lastSideFile = selFile; if (fullView && zoom !== 1) setZoom(1); }
+  $("inSide").style.display = "flex";
+  if (shownPreview !== selFile + r.item.modified) {
+    shownPreview = selFile + r.item.modified;
+    showPages($("inPreview"), "file=" + encodeURIComponent(selFile), "/preview/inbox/" + encodeURIComponent(selFile) + "?m=" + r.item.modified);
+  }
+  const f = r.f, d = destOf(r), inc = f.kind === "income";
+  const idx = order.indexOf(selFile), warn = k => r.need.includes(k) ? " warn" : "";
+  if (f.family === "property") { renderPropSide(r, idx); return; }
+  const top = !fullView ? "" : `
+    <div class="fvbar"><button class="btn ghost small" id="fv_back">&larr; ${t("back_inbox")}</button><span class="grow"></span>
+      <button class="btn ghost small" id="fv_zoom">${t("zoom")} ${Math.round(zoom * 100)}%</button>
+      <button class="btn ghost small" id="fv_prev" ${idx > 0 ? "" : "disabled"}>&lsaquo;</button>
+      <span class="muted small">${idx + 1} / ${order.length}</span>
+      <button class="btn ghost small" id="fv_next" ${idx < order.length - 1 ? "" : "disabled"}>&rsaquo;</button></div>
+    <div class="muted small">${esc(selFile)}</div>${srcTag(f.source)}
+    ${r.status === "duplicate" && r.dup ? `<div class="notice same"><b>${t("already_filed")}</b><br>
+      ${esc([r.dup.party, r.dup.number, fmtD(r.dup.date)].filter(Boolean).join(" | "))}${r.dup.sent ? " (" + t("dup_sent") + ")" : ""}
+      <div class="actions" style="margin-top:8px"><button class="btn small" id="fv_discard2" onclick="fvIdx = order.indexOf(selFile); discardRow(selFile)">${t("discard")}</button>
+      <button class="btn ghost small" id="fv_dupfile">${t("file_anyway")}</button></div></div>` : ""}
+    <div class="fvneeds">${esc(needText(r))}</div>
+    <div class="row">
+      <div><label>${t("kind")}</label><select id="f_kind">${famOptions(f)}</select></div>
+      <div><label>${t("doc_type")}</label><select id="f_dt">${docTypeOptions(f.doc_type)}</select></div>
+    </div>
+    <label>${t("col_party")}</label><input type="text" id="f_party" list="partyNames" class="${warn("party")}${warn("guessed")}" value="${esc(f.party_short)}">
+    <div class="row">
+      <div><label>${numberLabel(f.doc_type)}</label><input type="text" id="f_number" class="${warn("number")}" value="${esc(f.number)}"></div>
+      <div><label>${t("doc_date")}</label><input type="text" id="f_date" class="${warn("date")}" placeholder="${datePh()}" value="${esc(fmtD(f.doc_date))}"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="f_ck" ${r.checked ? "checked" : ""} ${r.item.reading ? "disabled" : ""}> ${t("fv_ready")}</label>`;
+  const grp = sameParty(selFile);
+  const grpHtml = !grp.length ? "" : `<div class="notice same">
+      <b>${esc(t("same_party").replace("{n}", grp.length).replace("{p}", f.party_short || f.party_tax))}</b>
+      <div class="actions" style="margin-top:8px;flex-wrap:wrap">
+        <button class="btn ghost small" id="g_copy">${t("same_copy")}</button>
+        <button class="btn ghost small" id="g_tick">${t("same_tick")}</button>
+        <button class="btn small" id="g_file">${t("same_file").replace("{n}", grp.length + 1)}</button>
+      </div></div>`;
+  $("inInfo").innerHTML = top + grpHtml + `
+    ${f.cancelled ? `<div class="notice">${t("cancelled_doc")}</div>` : ""}
+    ${S.companies.length > 1 ? `<label>${t("company")}</label><select id="d_company">${companyOptions(f.company_id)}</select>` : ""}
+    ${fullView ? "" : `<label>${t("doc_type")}</label><select id="d_dt">${docTypeOptions(f.doc_type)}</select>`}
+    <label>${t(inc ? "party_tax_inc" : "party_tax_exp")}</label>
+    <div class="row"><input type="text" id="d_tax" list="partyTaxes" value="${esc(f.party_tax)}"><button class="btn ghost small narrow" id="d_look">${t("lookup")}</button></div>
+    <div class="status ${r.bad ? "bad" : ""}">${esc(r.msg ? t(r.msg) + (r.msgExtra || "") : (f.tax_valid === false ? t("tax_bad") : ""))}</div>
+    ${f.party_legal && f.party_legal !== f.party_short ? `<div class="legal">${esc(t("legal_name") + ": " + f.party_legal)}</div>` : ""}
+    <div class="row">
+      <div><label>${t("total")}</label><input type="text" id="d_total" value="${esc(f.total)}"></div>
+      <div class="narrow"><label>${t("currency")}</label><input type="text" id="d_cur" maxlength="3" value="${esc(f.currency)}"></div>
+      <div><label>${t("vat")}</label><input type="text" id="d_vat" value="${esc(f.vat)}"></div>
+    </div>
+    <label>${t("category")}</label><input type="text" id="d_cat" list="cats" value="${esc(f.category || "")}"><datalist id="cats">${categoryList()}</datalist>
+    <label>${t("inv_property")}</label><select id="d_prop"><option value="">${t("inv_no_property")}</option>${propOptions(f.property_id, false)}</select>
+    <label class="check"><input type="checkbox" id="d_paid" ${f.paid ? "checked" : ""}> ${t("paid")}</label>
+    <label>${t("note")}</label><textarea id="d_note">${esc(f.note || "")}</textarea>
+    <label>${t("dest_title")}</label>
+    <div class="dest">${d ? `<b>${esc(d[0])}</b><br><b>${esc(d[1])}</b><br>${esc(buildName(f))}` : t("need_date")}</div>
+    ${fullView ? `<div class="fvfoot"><button class="btn ghost" id="fv_discard">${t("discard")}</button><span style="flex:1"></span>
+       <button class="btn" id="fv_file" ${filing || r.item.reading ? "disabled" : ""}>${t("file_this")}</button></div>`
+     : `<div class="actions"><button class="btn ghost small" id="d_discard">${t("discard")}</button></div>`}${partyLists()}`;
+  const bind = (id, key, ev) => $(id) && $(id).addEventListener(ev || "input", () => { f[key] = $(id).type === "checkbox" ? $(id).checked : $(id).value; });
+  $("d_cat").onchange = e => {
+    const v = e.target.value.trim(), k = plainTxt(v);
+    const hit = [...catCache, ...(S.categories || []), ...(Array.isArray(t("cat_presets")) ? t("cat_presets") : [])].find(c => plainTxt(c) === k);
+    if (hit && hit !== v) { e.target.value = hit; f.category = hit; }
+  };
+  $("d_prop").onchange = e => { f.property_id = +e.target.value || null; };
+  bind("d_total", "total"); bind("d_cur", "currency"); bind("d_vat", "vat"); bind("d_cat", "category"); bind("d_paid", "paid", "change"); bind("d_note", "note");
+  if ($("d_company")) $("d_company").onchange = () => { f.company_id = $("d_company").value; renderInbox(); };
+  $("d_tax").onchange = () => {
+    f.party_tax = $("d_tax").value; f.tax_valid = undefined;
+    if (autofillParty(f, "tax", f.party_tax)) { recheck(r); renderInbox(); return; }      // known: no need to look it up
+    recheck(r); lookupRow(selFile, true);
+  };
+  if ($("d_dt")) $("d_dt").onchange = e => { f.doc_type = e.target.value; };
+  $("d_look").onclick = () => { f.party_tax = $("d_tax").value; lookupRow(selFile, true); };
+  if ($("d_discard")) $("d_discard").onclick = () => discardRow(selFile);
+  if (grp.length) {
+    const all = [selFile].concat(grp);
+    $("g_copy").onclick = () => {        // category, paid and VAT treatment are usually the same for one supplier
+      undoRows(t("same_copy"), grp);
+      grp.forEach(fn => { const o = rows[fn].f; o.category = f.category || o.category; o.paid = f.paid; o.kind = f.kind; o.company_id = f.company_id; });
+      toast(t("same_copied").replace("{n}", grp.length)); renderInbox();
+    };
+    $("g_tick").onclick = () => { undoRows(t("undo_ticks"), all); all.forEach(fn => { if (!rows[fn].item.reading) rows[fn].checked = true; }); renderInbox(); };
+    $("g_file").onclick = async () => {
+      // Same supplier: what you confirmed on this invoice (name, tax number, company, type) counts for all of them,
+      // so a name read from the text on the others no longer holds them back. Only a missing date or number does.
+      const before = snapRows(all);
+      f.guessed = false; recheck(r);                     // clicking "File all" confirms this supplier's name
+      grp.forEach(fn => {
+        const o = rows[fn].f;
+        Object.assign(o, {party_short: f.party_short, party_name: f.party_name || f.party_short, party_tax: f.party_tax || o.party_tax,
+                          tax_valid: f.tax_valid, guessed: false, kind: f.kind, company_id: f.company_id, category: o.category || f.category});
+        recheck(rows[fn]);
+      });
+      const ready = all.filter(fn => !rows[fn].item.reading && !rows[fn].need.filter(n => n !== "dup").length && rows[fn].status !== "duplicate");
+      const wait = all.length - ready.length;
+      if (!ready.length) { restoreRows(before); toast(t("same_none_ready"), true); return; }
+      if (!await confirmBox(t("same_file_q").replace("{n}", ready.length) + (wait ? " " + t("same_wait").replace("{n}", wait) : ""), t("file_selected"))) { restoreRows(before); return; }
+      fvIdx = order.indexOf(selFile);
+      await fileRows(ready, false);
+    };
+  }
+  $("inPreview").onclick = () => { if (!fullView) openFull(); };
+  if (!fullView) return;
+  const upd = () => { recheck(r); if (!r.need.length && !r.status && !r.item.reading) r.checked = true;
+    $("inInfo").querySelector(".fvneeds").textContent = needText(r);
+    [["f_party", "party"], ["f_number", "number"], ["f_date", "date"]].forEach(([id, k]) => $(id).classList.toggle("warn", r.need.includes(k) || (k === "party" && r.need.includes("guessed"))));
+    $("f_ck").checked = r.checked;
+    const dd = destOf(r), box = $("inInfo").querySelector(".dest");
+    if (box) box.innerHTML = dd ? `<b>${esc(dd[0])}</b><br><b>${esc(dd[1])}</b><br>${esc(buildName(f))}` : t("need_date");
+    renderFileBar(); };
+  $("f_kind").onchange = e => { setFamily(f, e.target.value); recheck(r); renderSide(); renderFileBar(); };
+  $("f_party").oninput = e => { f.party_short = f.party_name = e.target.value; f.guessed = false; upd(); };
+  $("f_party").onchange = e => { if (autofillParty(f, "name", e.target.value)) { recheck(r); renderSide(); } };
+  $("f_dt").onchange = e => { f.doc_type = e.target.value; renderSide(); };
+  $("f_number").oninput = e => { f.number = e.target.value; upd(); };
+  $("f_date").oninput = e => { f.doc_date = parseD(e.target.value); upd(); };
+  $("f_ck").onchange = e => { r.checked = e.target.checked; renderFileBar(); };
+  $("fv_back").onclick = closeFull;
+  $("fv_prev").onclick = () => stepFull(-1);
+  $("fv_next").onclick = () => stepFull(1);
+  $("fv_zoom").onclick = () => setZoom(zoom >= 2 ? 1 : (zoom < 1 ? 1 : zoom + 0.5));
+  fvIdx = idx;
+  if ($("fv_file")) $("fv_file").onclick = fileThis;
+  if ($("fv_discard")) $("fv_discard").onclick = () => { fvIdx = order.indexOf(selFile); discardRow(selFile); };
+  if ($("fv_dupfile")) $("fv_dupfile").onclick = fileThis;
+}
+/* Other invoices in the inbox from the same supplier or client: same tax number, or the same name. */
+function partyKey(f) {
+  if (f.family === "property") return "";
+  const tax = (f.party_tax || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+  return tax ? "T" + tax : ((f.party_short || "").trim() ? "N" + f.party_short.trim().toLowerCase() : "");
+}
+function sameParty(fn) {
+  const r = rows[fn]; if (!r || r.item.reading) return [];
+  const k = partyKey(r.f); if (!k) return [];
+  return order.filter(x => x !== fn && rows[x] && !rows[x].item.reading && partyKey(rows[x].f) === k);
+}
+/* Full view: the invoice large on the left, every field on the right, Back returns to the list where you were. */
+let fullView = false, zoom = 1, listScroll = 0, fvIdx = 0;
+/* The invoice that comes after the one just filed or discarded (in the full view: the next one in the list). */
+function nextAfter() { return fullView ? (order[Math.min(fvIdx, order.length - 1)] || null) : (order[0] || null); }
+function openFull() {
+  if (!rows[selFile]) return;
+  listScroll = $("rowsWrap").scrollTop;
+  fullView = true; $("inboxMain").classList.add("focus"); $("v-inbox").classList.add("fvmode");
+  setZoom(zoom);
+  renderSide();
+}
+function closeFull() {
+  fullView = false; $("inboxMain").classList.remove("focus"); $("v-inbox").classList.remove("fvmode");
+  renderInbox(); $("rowsWrap").scrollTop = listScroll;
+}
+/* File or discard the invoice open in the full view, then the next one opens. */
+async function fileThis() {
+  const r = rows[selFile]; if (!r || filing) return;
+  if (r.item.reading) { toast(t("need_reading"), true); return; }
+  const blocking = r.need.filter(n => n !== "dup");
+  if (blocking.length && !await confirmBox(t("fv_file_anyway_q").replace("{x}", needText(r)), t("file_this"))) return;
+  if (r.status === "duplicate" && !await confirmBox(t("fv_dup_q"), t("file_anyway"))) return;
+  fvIdx = order.indexOf(selFile);
+  await fileRows([selFile], r.status === "duplicate");
+}
+/* ---- zoom: pinch on the trackpad or touch screen, Ctrl + mouse wheel, the Zoom button; drag with the mouse to move */
+function setZoom(z, cx, cy) {
+  const pv = $("inPreview"), sc = pv.querySelector(".pages");
+  z = Math.max(0.5, Math.min(5, z));
+  if (sc && cx !== undefined) {
+    const r = sc.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+    const px = (sc.scrollLeft + x) / zoom, py = (sc.scrollTop + y) / zoom;
+    pv.style.setProperty("--zoom", z); zoom = z;
+    sc.scrollLeft = px * z - x; sc.scrollTop = py * z - y;
+  } else { pv.style.setProperty("--zoom", z); zoom = z; }
+  if ($("fv_zoom")) $("fv_zoom").textContent = t("zoom") + " " + Math.round(zoom * 100) + "%";
+}
+(function zoomGestures() {
+  const pv = () => $("inPreview");
+  document.addEventListener("wheel", e => {
+    if (!fullView || !e.ctrlKey || !e.target.closest || !e.target.closest("#inPreview")) return;
+    e.preventDefault();                                   // pinch on a trackpad arrives as Ctrl + wheel
+    const k = Math.abs(e.deltaY) >= 50 ? 0.002 : 0.01;    // a mouse wheel notch (~100) vs. small trackpad pinch steps
+    setZoom(zoom * Math.exp(-Math.max(-150, Math.min(150, e.deltaY)) * k), e.clientX, e.clientY);
+  }, {passive: false});
+  let drag = null;
+  const pts = new Map();
+  let pinch = null;
+  document.addEventListener("pointerdown", e => {
+    if (!fullView || !e.target.closest || !e.target.closest("#inPreview .pages")) return;
+    const sc = pv().querySelector(".pages");
+    pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), z: zoom}; drag = null;
+    } else if (e.button === 0) {
+      drag = {x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop};
+      sc.classList.add("grabbing");
+    }
+  });
+  document.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    const sc = pv().querySelector(".pages"); if (!sc) return;
+    if (pinch && pts.size >= 2) {
+      const [a, b] = [...pts.values()];
+      setZoom(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / (pinch.d || 1), (a.x + b.x) / 2, (a.y + b.y) / 2);
+    } else if (drag) {
+      sc.scrollLeft = drag.l - (e.clientX - drag.x); sc.scrollTop = drag.t - (e.clientY - drag.y);
+    }
+  });
+  const up = e => {
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = null;
+    if (!pts.size) { drag = null; const sc = pv() && pv().querySelector(".pages"); if (sc) sc.classList.remove("grabbing"); }
+  };
+  document.addEventListener("pointerup", up);
+  document.addEventListener("pointercancel", up);
+})();
+function stepFull(d) {
+  const i = order.indexOf(selFile) + d;
+  if (i < 0 || i >= order.length) return;
+  selFile = order[i]; renderSide();
+}
+document.addEventListener("keydown", e => {
+  if (!fullView) return;
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); const a = document.activeElement; if (a && a.blur) a.blur(); setTimeout(fileThis, 0); return; }
+  if (e.key === "Enter" && !e.shiftKey && document.activeElement && document.activeElement.closest && document.activeElement.closest("#inInfo")
+      && /INPUT|SELECT/.test(document.activeElement.tagName) && document.activeElement.type !== "checkbox") {
+    e.preventDefault();
+    const all = [...$("inInfo").querySelectorAll("input:not([type=checkbox]):not([disabled]), select, textarea")];
+    const i = all.indexOf(document.activeElement);
+    if (i >= 0 && all[i + 1]) all[i + 1].focus();
+    return;
+  }
+  if (e.key === "Escape") { closeFull(); return; }
+  if (/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || "")) return;
+  if (e.key === "ArrowRight") stepFull(1);
+  if (e.key === "ArrowLeft") stepFull(-1);
+});
+function queueLookup(fn) { if (!lookupQueue.includes(fn)) lookupQueue.push(fn); runLookups(); }
+async function runLookups() {
+  if (lookupBusy) return;
+  lookupBusy = true;
+  while (lookupQueue.length) { const fn = lookupQueue.shift(); if (rows[fn]) await lookupRow(fn, false); }
+  lookupBusy = false;
+}
+async function lookupRow(fn, refresh) {
+  const r = rows[fn]; if (!r) return;
+  const f = r.f, c = S.companies.find(x => String(x.id) === String(f.company_id));
+  r.msg = "looking"; r.msgExtra = ""; r.bad = false; if (selFile === fn) renderSide();
+  try {
+    const j = await api("/api/lookup?tax=" + encodeURIComponent(f.party_tax) + "&country=" + (c ? c.country : "PT") + (refresh ? "&refresh=1" : ""));
+    if (!rows[fn]) return;
+    f.party_tax = j.tax.display; f.party_legal = j.name; f.party_short = f.party_name = j.short; f.guessed = false; f.tax_valid = true;
+    r.msg = j.source === "saved" ? "from_saved" : "from_src"; r.msgExtra = j.source === "saved" ? "" : " " + j.source;
+  } catch (e) { if (!rows[fn]) return; r.msg = e.message; r.bad = true; if (e.data && e.data.tax) f.tax_valid = e.message === "err_tax_check" ? false : f.tax_valid; }
+  recheck(r);
+  if (!r.need.length && !r.status) r.checked = true;
+  if (!filing) renderInbox();
+}
+function fieldsOf(r) { return Object.assign({}, r.f, {party_name: r.f.party_short, party_short: r.f.party_short}); }
+async function fileRows(files, force) {
+  if (!files.length || filing) return;
+  filing = true; renderFileBar();
+  let j;
+  try { j = await api("/api/inbox/file-many", {items: files.map(fn => ({file: fn, fields: fieldsOf(rows[fn]), force}))}); }
+  catch (e) { filing = false; fail(e); renderFileBar(); return; }
+  let ok = 0, dup = 0, bad = 0;
+  const filedIds = j.results.filter(x => x.status === "ok" && x.id).map(x => x.id);
+  if (filedIds.length) pushUndo(t("undo_filing").replace("{n}", filedIds.length), async () => {
+    for (const id of filedIds) await api("/api/docs/" + id + "/unfile", {});
+    await loadState(); await loadInbox();
+  });
+  for (const res of j.results) {
+    const r = rows[res.file];
+    if (res.status === "ok") { ok++; delete rows[res.file]; }
+    else if (r && res.status === "duplicate") { dup++; r.status = "duplicate"; r.checked = false; }
+    else if (r) { bad++; r.status = "error"; r.msg = t(res.error) + (res.detail ? " " + res.detail : ""); r.checked = false; }
+  }
+  order = order.filter(fn => rows[fn]);
+  filing = false;
+  toast([ok ? ok + " " + t("filed_n") + " (" + t("undo_hint") + ")" : "", dup ? dup + " " + t("dup_n") : "", bad ? bad + " " + t("err_n") : ""].filter(Boolean).join(" · "), bad > 0);
+  if (!rows[selFile]) selFile = nextAfter();
+  await loadState(); renderInbox(); loadInbox();
+}
+function fileOne(i, force) { fileRows([order[i]], force); }
+async function discardRows(files) {
+  if (!files.length || filing) return;
+  if (!await confirmBox(t("discard_many_q").replace("{n}", files.length), t("discard"))) return;
+  filing = true; renderFileBar();
+  let ok = 0; const done = [];
+  for (const fn of files) {
+    try { const x = await api("/api/inbox/discard", {file: fn}); done.push(x); delete rows[fn]; ok++; } catch (e) {}
+  }
+  if (done.length) pushUndo(t("discard") + " (" + done.length + ")", async () => {
+    for (const x of done) await api("/api/inbox/restore", {removed: x.removed, file: x.file});
+    await loadInbox();
+  });
+  filing = false;
+  order = order.filter(fn => rows[fn]);
+  if (!rows[selFile]) selFile = nextAfter();
+  if (fullView && !rows[selFile]) closeFull();
+  toast(ok + " " + t("discarded_n"));
+  renderInbox(); loadInbox();
+}
+async function discardRow(fn) {
+  try { const x = await api("/api/inbox/discard", {file: fn});
+    pushUndo(t("discard") + " " + fn, async () => { await api("/api/inbox/restore", {removed: x.removed, file: x.file}); await loadInbox(); });
+    toast(t("discarded_one").replace("{f}", fn));
+    delete rows[fn]; order = order.filter(x => x !== fn); if (!rows[selFile]) selFile = nextAfter(); renderInbox(); }
+  catch (e) { fail(e); }
+}
+function renderLibError() {
+  $("inSide").style.display = "none"; $("fileBar").style.display = "none";
+  $("rowsWrap").innerHTML = `<div class="card" style="margin:30px auto;max-width:640px;border-color:var(--red)">
+    <h2>${t("lib_error_title")}</h2><div class="fname">${esc(S.library)}</div><p class="muted small">${esc(S.library_error || "")}</p>
+    <p>${t("lib_error_body")}</p><button class="btn" onclick="chooseLibrary()">${t("choose_folder")}</button></div>`;
+}
+async function chooseLibrary() {
+  const r = await api("/api/pick-folder", {start: ""});
+  if (!r.path) return;
+  try { S = await api("/api/settings", {library: r.path, inbox: ""}); } catch (e) { fail(e); return; }
+  await loadState();
+  if (S.library_error) { renderLibError(); toast(t("err_library"), true); return; }
+  $("inboxPath").textContent = S.inbox; rows = {}; order = []; await loadInbox(); renderInbox();
+}
+async function openPlace(place) { try { await api("/api/open", {place}); } catch (e) { fail(e); } }
+let catCache = [];
+/* Suppliers and clients already met: typing a known name fills its tax number (and the reverse), and an empty
+   category gets the one used last time for them. */
+function partyLists() {
+  const P = S.parties || [];
+  return `<datalist id="partyNames">${P.map(p => `<option value="${esc(p.name)}">${esc(p.tax || "")}</option>`).join("")}</datalist>
+          <datalist id="partyTaxes">${P.filter(p => p.tax).map(p => `<option value="${esc(p.tax)}">${esc(p.name)}</option>`).join("")}</datalist>`;
+}
+function plainTxt(x) { return String(x || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+function normTax(x) { return String(x || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase().replace(/^(PT|CHE)/, ""); }
+function findParty(by, val) {
+  const P = S.parties || [], v = String(val || "").trim();
+  if (!v) return null;
+  if (by === "tax") { const n = normTax(v); return P.find(p => p.tax && normTax(p.tax) === n) || null; }
+  const k = plainTxt(v).replace(/[^\w\s]/g, " ").replace(/\s+/g, " ").trim();
+  return P.find(p => plainTxt(p.name).replace(/[^\w\s]/g, " ").replace(/\s+/g, " ").trim() === k) || null;
+}
+/* fills f from a known party; returns true when something changed */
+function autofillParty(f, by, val) {
+  const p = findParty(by, val);
+  if (!p) return false;
+  let ch = false;
+  if (by === "name" && p.tax && !f.party_tax) { f.party_tax = p.tax; f.tax_valid = undefined; ch = true; }
+  if (by === "tax" && (!f.party_short || f.guessed)) { f.party_short = f.party_name = p.name; f.guessed = false; ch = true; }
+  if (p.category && !f.category) { f.category = p.category; ch = true; }
+  return ch;
+}
+function docTypeOptions(sel) {
+  return (S.doc_types || ["invoice"]).map(x => `<option value="${x}" ${x === (sel || "invoice") ? "selected" : ""}>${t("dt_" + x)}</option>`).join("");
+}
+function numberLabel(dt) {
+  return ["invoice", "invoice_receipt", "simplified", "credit_note", "debit_note", "sale_slip", undefined, ""].includes(dt) ? t("number") : t("number_doc");
+}
+function categoryList() {
+  const all = catCache.slice();
+  (S.categories || []).forEach(c => { if (!all.includes(c)) all.push(c); });
+  const pre = t("cat_presets");
+  if (Array.isArray(pre)) pre.forEach(c => { if (!all.includes(c)) all.push(c); });
+  return all.map(c => `<option value="${esc(c)}">`).join("");
+}
+function companyOptions(sel) {
+  return S.companies.map(c => `<option value="${c.id}" ${String(c.id) === String(sel) ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+}
+async function showPages(box, query, base) {
+  box.innerHTML = `<div class="pages"></div>`;
+  let n = 1;
+  try { n = (await api("/api/pages?" + query)).pages || 1; } catch (e) {}
+  box.firstChild.innerHTML = Array.from({length: Math.min(n, 12)}, (_, k) => `<img data-src="${base}${base.includes("?") ? "&" : "?"}page=${k}" onerror="pageRetry(this)">`).join("");
+  box.firstChild.querySelectorAll("img").forEach(im => { im.src = im.dataset.src; });
+}
+/* A page that fails (file still being written, or busy) is asked for again, up to 4 times. */
+function pageRetry(im) {
+  const n = +(im.dataset.tries || 0);
+  if (n >= 4 || !im.isConnected) { im.classList.add("pageFail"); return; }
+  im.dataset.tries = n + 1;
+  setTimeout(() => { if (im.isConnected) im.src = im.dataset.src + "&r=" + Date.now(); }, 400 * (n + 1));
+}
+
+/* ---------------------------------------------------------------- properties: helpers used everywhere */
+let uploadProp = {}, lastProp = null;
+function propById(id) { return (S.properties || []).find(p => String(p.id) === String(id)) || null; }
+function propLabel(p) { return p ? p.ref + (p.address ? " - " + p.address : "") : ""; }
+function propTypeName(k, lang) { const N = S.prop_type_names || {}; return ((N[lang || L] || N.en || {})[k]) || k || ""; }
+function propGroup(k) { const x = (S.prop_types || []).find(a => a[0] === k); return x ? x[1] : "other"; }
+function propValidity(k) { const x = (S.prop_types || []).find(a => a[0] === k); return x ? x[2] : 0; }
+function folderLang() { return S.settings.folder_lang || S.settings.ui_lang || "pt"; }
+function propFolderName(p) {
+  const ref = cleanPart(p.ref || "", " "), addr = cleanPart(p.address || "", " ");
+  return cleanPart((addr ? ref + " - " + addr : ref).slice(0, 60), " ") || "Property " + p.id;
+}
+function famOptions(f) {
+  const v = f.family === "property" ? "property" : f.kind;
+  return [["property", t("fam_property_short")], ["expense", t("expense")], ["income", t("income")]]
+    .map(([k, l]) => `<option value="${k}" ${v === k ? "selected" : ""}>${esc(l)}</option>`).join("");
+}
+/* Switching a row between property document and invoice keeps what was read for each. */
+function setFamily(f, v) {
+  if (v === "property") {
+    if (f.family !== "property") { f.inv_type_guess = f.doc_type || f.inv_type_guess; f.doc_type = f.prop_type_guess || ""; }
+    f.family = "property"; autoExpiry(f);
+  } else {
+    if (f.family === "property") { f.prop_type_guess = f.doc_type || f.prop_type_guess; f.doc_type = f.inv_type_guess || "invoice"; }
+    f.family = "invoice"; f.kind = v;
+  }
+}
+function propOptions(sel, withNew) {
+  const P = (S.properties || []).slice().sort((a, b) => (["closed", "withdrawn"].includes(a.status) - ["closed", "withdrawn"].includes(b.status)) || a.ref.localeCompare(b.ref, undefined, {numeric: true}));
+  return (withNew ? `<option value="">${t("choose_property")}</option>` : "") +
+    P.map(p => `<option value="${p.id}" ${String(p.id) === String(sel) ? "selected" : ""}>${esc(propLabel(p))}${["closed", "withdrawn"].includes(p.status) ? " (" + esc(t("pst_" + p.status)) + ")" : ""}</option>`).join("") +
+    (withNew ? `<option value="new">+ ${t("prop_new")}</option>` : "");
+}
+function propTypeOptions(sel, withEmpty) {
+  const groups = S.prop_groups || [];
+  return (withEmpty ? `<option value="">${t("choose_type")}</option>` : "") + groups.map(g => `<optgroup label="${esc(t("pg_" + g))}">` +
+    (S.prop_types || []).filter(x => x[1] === g).map(x => `<option value="${x[0]}" ${x[0] === sel ? "selected" : ""}>${esc(propTypeName(x[0]))}</option>`).join("") + `</optgroup>`).join("");
+}
+function addMonths(iso, n) {
+  const y = +iso.slice(0, 4), m = +iso.slice(5, 7) - 1 + n, d = +iso.slice(8, 10);
+  const yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12, last = new Date(yy, mm + 1, 0).getDate();
+  return `${yy}-${String(mm + 1).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+}
+/* "Valid until" proposed from the kind of document and its date, as long as nobody typed one. */
+function autoExpiry(f) {
+  if (f.family !== "property") return;
+  if (f.expires && !f.expires_auto) return;
+  const m = propValidity(f.doc_type);
+  if (m && /^\d{4}-\d{2}-\d{2}$/.test(f.doc_date || "")) { f.expires = addMonths(f.doc_date, m); f.expires_auto = true; }
+  else if (f.expires_auto) { f.expires = ""; f.expires_auto = false; }
+}
+function buildPropName(f) {
+  const p = propById(f.property_id), rep = S.settings.replace_char, pattern = S.settings.prop_name_pattern || "{type}_{ref}_{date}";
+  const vals = {type: f.doc_type ? propTypeName(f.doc_type, folderLang()) : "", ref: p ? p.ref : "", date: fmtD(f.doc_date || "", "-"),
+                number: f.number || "", address: p ? p.address || "" : "", issuer: f.party_short || ""};
+  let name = pattern.split(/(\{[a-z]+\})/).map(x => { const m = x.match(/^\{([a-z]+)\}$/); return m ? cleanPart(vals[m[1]] || "", rep) : (/^[ _\-.]*$/.test(x) ? x : cleanPart(x, rep)); }).join("");
+  name = name.replace(/(^[_\- ]+|[_\- ]+$)/g, "").replace(/([_\-])[_\- ]*\1+/g, "$1").replace(/ {2,}/g, " ");
+  return (cleanPart(name, rep) || "document").slice(0, 140).replace(/[ .]+$/, "") + ".pdf";
+}
+function stateLabel(c) {
+  const left = c.left;
+  if (c.state === "soon") return t("cl_soon").replace("{n}", left);
+  if (c.state === "expired") return t("cl_expired").replace("{n}", -left);
+  return t("cl_" + c.state);
+}
+
+/* ---- inbox: the side panel (and full view) of a property document */
+function renderPropSide(r, idx) {
+  const f = r.f, warn = k => r.need.includes(k) ? " warn" : "", d = destOf(r);
+  const how = f.property_id && f.property_how && f.property_how !== "chosen" ? `<div class="muted small" style="margin-top:4px">${t("found_by_" + f.property_how)}</div>` : "";
+  const top = !fullView ? "" : `
+    <div class="fvbar"><button class="btn ghost small" id="fv_back">&larr; ${t("back_inbox")}</button><span class="grow"></span>
+      <button class="btn ghost small" id="fv_zoom">${t("zoom")} ${Math.round(zoom * 100)}%</button>
+      <button class="btn ghost small" id="fv_prev" ${idx > 0 ? "" : "disabled"}>&lsaquo;</button>
+      <span class="muted small">${idx + 1} / ${order.length}</span>
+      <button class="btn ghost small" id="fv_next" ${idx < order.length - 1 ? "" : "disabled"}>&rsaquo;</button></div>
+    <div class="muted small">${esc(selFile)}</div>${srcTag(f.source)}
+    ${r.status === "duplicate" && r.dup ? `<div class="notice same"><b>${t("already_filed")}</b><br>${esc([r.dup.party, fmtD(r.dup.date)].filter(Boolean).join(" | "))}
+      <div class="actions" style="margin-top:8px"><button class="btn small" onclick="fvIdx = order.indexOf(selFile); discardRow(selFile)">${t("discard")}</button>
+      <button class="btn ghost small" id="fv_dupfile">${t("file_anyway")}</button></div></div>` : ""}
+    <div class="fvneeds">${esc(needText(r))}</div>`;
+  $("inInfo").innerHTML = top + `
+    <label>${t("kind")}</label><select id="p_fam">${famOptions(f)}</select>
+    <label>${t("property")}</label>
+    <div class="row"><select id="p_prop" class="${warn("property")}">${propOptions(f.property_id, true)}</select></div>${how}
+    <label>${t("prop_doc_type")}</label><select id="p_type" class="${warn("doc_type")}">${propTypeOptions(f.doc_type, true)}</select>
+    <div class="row">
+      <div><label>${t("issue_date")}</label><input type="text" id="p_date" class="${warn("date")}" placeholder="${datePh()}" value="${esc(fmtD(f.doc_date))}"></div>
+      <div><label>${t("valid_until")}</label><input type="text" id="p_exp" class="${warn("expires")}" placeholder="${datePh()}" value="${esc(fmtD(f.expires || ""))}"></div>
+    </div>
+    <div class="muted small" id="p_exphelp" style="margin-top:4px">${f.expires_auto ? esc(t("exp_auto").replace("{n}", propValidity(f.doc_type))) : (f.expires ? "" : esc(t("exp_none")))}</div>
+    <div class="row">
+      <div><label>${t("doc_number_opt")}</label><input type="text" id="p_num" value="${esc(f.number || "")}"></div>
+      <div><label>${t("issuer_opt")}</label><input type="text" id="p_iss" value="${esc(f.party_short || "")}"></div>
+    </div>
+    <label>${t("note")}</label><textarea id="p_note">${esc(f.note || "")}</textarea>
+    ${fullView ? `<label class="check"><input type="checkbox" id="f_ck" ${r.checked ? "checked" : ""} ${r.item.reading ? "disabled" : ""}> ${t("fv_ready")}</label>` : ""}
+    <label>${t("dest_title")}</label>
+    <div class="dest">${d ? `<b>${esc(d[0])}</b><br>${esc(buildName(f))}` : t("need_prop_dest")}</div>
+    ${fullView ? `<div class="fvfoot"><button class="btn ghost" id="fv_discard">${t("discard")}</button><span style="flex:1"></span>
+       <button class="btn" id="fv_file" ${filing || r.item.reading ? "disabled" : ""}>${t("file_this")}</button></div>`
+     : `<div class="actions"><button class="btn ghost small" id="d_discard">${t("discard")}</button></div>`}`;
+  const refresh = () => {                        // keep the list row, the warnings and the destination up to date
+    recheck(r); if (!r.need.length && !r.status && !r.item.reading) r.checked = true;
+    if (fullView) {
+      $("inInfo").querySelector(".fvneeds").textContent = needText(r);
+      if ($("f_ck")) $("f_ck").checked = r.checked;
+      const dd = destOf(r), box = $("inInfo").querySelector(".dest");
+      box.innerHTML = dd ? `<b>${esc(dd[0])}</b><br>${esc(buildName(f))}` : t("need_prop_dest");
+      [["p_prop", "property"], ["p_type", "doc_type"], ["p_date", "date"], ["p_exp", "expires"]].forEach(([id, k]) => $(id).classList.toggle("warn", r.need.includes(k)));
+      renderFileBar();
+    } else { const a = document.activeElement && document.activeElement.id; renderInbox(); if (a && $(a)) $(a).focus(); }
+  };
+  $("p_fam").onchange = e => { setFamily(f, e.target.value); recheck(r); renderInbox(); };
+  $("p_prop").onchange = e => { if (e.target.value === "new") { newPropFor(selFile); return; } f.property_id = +e.target.value || null; f.property_how = "chosen"; lastProp = f.property_id; refresh(); };
+  $("p_type").onchange = e => { f.doc_type = e.target.value; autoExpiry(f); $("p_exp").value = fmtD(f.expires || ""); refresh(); renderPropHelp(f); };
+  $("p_date").oninput = e => { f.doc_date = parseD(e.target.value); autoExpiry(f); $("p_exp").value = fmtD(f.expires || ""); renderPropHelp(f); };
+  $("p_date").onchange = refresh;
+  $("p_exp").oninput = e => { const v = e.target.value.trim(); f.expires = v ? parseD(v) : ""; f.expires_auto = false; renderPropHelp(f); };
+  $("p_exp").onchange = refresh;
+  $("p_num").oninput = e => { f.number = e.target.value; };
+  $("p_iss").oninput = e => { f.party_short = f.party_name = e.target.value; };
+  $("p_note").oninput = e => { f.note = e.target.value; };
+  ["p_num", "p_iss"].forEach(id => $(id).onchange = () => { if (fullView) refresh(); else { const dd = $("inInfo").querySelector(".dest"); if (dd && destOf(r)) dd.innerHTML = `<b>${esc(destOf(r)[0])}</b><br>${esc(buildName(f))}`; const tr = $("rowsWrap").querySelector(`tr.ir[data-i="${order.indexOf(selFile)}"] .newname`); if (tr) tr.textContent = buildName(f); } });
+  $("inPreview").onclick = () => { if (!fullView) openFull(); };
+  if ($("d_discard")) $("d_discard").onclick = () => discardRow(selFile);
+  if (!fullView) return;
+  $("f_ck").onchange = e => { r.checked = e.target.checked; renderFileBar(); };
+  $("fv_back").onclick = closeFull;
+  $("fv_prev").onclick = () => stepFull(-1);
+  $("fv_next").onclick = () => stepFull(1);
+  $("fv_zoom").onclick = () => setZoom(zoom >= 2 ? 1 : (zoom < 1 ? 1 : zoom + 0.5));
+  fvIdx = idx;
+  $("fv_file").onclick = fileThis;
+  $("fv_discard").onclick = () => { fvIdx = order.indexOf(selFile); discardRow(selFile); };
+  if ($("fv_dupfile")) $("fv_dupfile").onclick = fileThis;
+}
+function renderPropHelp(f) {
+  const h = $("p_exphelp"); if (!h) return;
+  h.textContent = f.expires_auto ? t("exp_auto").replace("{n}", propValidity(f.doc_type)) : (f.expires ? "" : t("exp_none"));
+}
+/* A new property from the inbox: what the reader found (article, registry number) is filled in, and every other
+   document in the inbox with the same article or registry number gets the new property too. */
+async function newPropFor(fn) {
+  const r = rows[fn], f = r ? r.f : {};
+  const pid = await propForm({artigo: f.artigo || "", descricao: f.descricao || ""}, true);
+  if (!pid) { renderInbox(); return; }
+  const same = x => x && ((f.artigo && x.artigo === f.artigo) || (f.descricao && x.descricao === f.descricao));
+  order.forEach(k => { const o = rows[k] && rows[k].f; if (o && (k === fn || (o.family === "property" && !o.property_id && same(o)))) { o.property_id = pid; o.property_how = "chosen"; recheck(rows[k]); } });
+  lastProp = pid; renderInbox();
+}
+
+/* ---------------------------------------------------------------- properties tab */
+let curProp = null, propData = null;
+function renderProps() {
+  const st = $("pStatus"), keep = st.value || "open";
+  st.innerHTML = `<option value="open">${t("pst_open")}</option><option value="">${t("pst_all")}</option>` +
+    (S.prop_statuses || []).map(x => `<option value="${x}">${t("pst_" + x)}</option>`).join("");
+  st.value = keep;
+  const q = plainTxt($("pQ").value);
+  const list = (S.properties || []).filter(p => (keep === "" || (keep === "open" ? ["prospect", "active", "reserved"].includes(p.status) : p.status === keep)) &&
+    (!q || plainTxt([p.ref, p.address, p.place, p.owner_name, p.artigo].join(" ")).includes(q)));
+  const al = S.alerts || [];
+  $("alertBox").innerHTML = al.length ? `<div class="alerts">${al.map(a => `<div class="alertline" onclick="pickProp(${a.property_id})">
+      <span class="dotw ${a.state}"></span><b>${esc(a.ref)}</b><span class="muted">${esc(a.address || "")}</span><span style="flex:1"></span>
+      <span>${esc(propTypeName(a.doc_type))}</span><span class="state ${a.state}">${esc(stateLabel(a))}</span><span class="muted small">${esc(fmtD(a.expires))}</span></div>`).join("")}</div>` : "";
+  $("propRows").innerHTML = list.length ? list.map(p => {
+    const sm = p.summary || {}, pct = sm.needed ? Math.round(100 * sm.done / sm.needed) : 100;
+    const warnTxt = [sm.expired ? `<span class="state expired">${sm.expired} ${t("cl_expired_n")}</span>` : "", sm.soon ? `<span class="state soon">${sm.soon} ${t("cl_soon_n")}</span>` : ""].filter(Boolean).join(" ");
+    return `<tr class="r ${curProp === p.id ? "on" : ""}" onclick="pickProp(${p.id})">
+      <td><b>${esc(p.ref)}</b></td><td class="wrap">${esc(p.address || "")}${p.place ? `<div class="muted small">${esc(p.place)}</div>` : ""}</td>
+      <td>${t("biz_" + p.business)}</td><td><span class="chip st-${p.status}">${t("pst_" + p.status)}</span></td>
+      <td><span class="bar ${pct >= 100 ? "full" : ""}"><i style="width:${pct}%"></i></span>${sm.done}/${sm.needed}</td><td>${warnTxt}</td></tr>`;
+  }).join("") : `<tr><td colspan="6" class="muted" style="padding:24px 12px">${(S.properties || []).length ? t("prop_none_filter") : t("prop_none")}</td></tr>`;
+  if (curProp && propById(curProp)) loadProp(curProp); else { curProp = null; $("propSide").style.display = "none"; }
+}
+$("pStatus").onchange = renderProps;
+$("pQ").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(renderProps, 200); };
+function pickProp(id) { curProp = id; show("props"); }
+async function loadProp(id) {
+  try { propData = await api("/api/properties/" + id); } catch (e) { fail(e); return; }
+  document.querySelectorAll("#propRows tr.r").forEach(tr => tr.classList.toggle("on", tr.getAttribute("onclick") === `pickProp(${id})`));
+  $("propSide").style.display = "flex";
+  renderPropInfo();
+}
+function renderPropInfo() {
+  const {property: p, docs, invoices, checklist: cl, totals, summary: sm} = propData;
+  const byId = Object.fromEntries(docs.map(d => [d.id, d]));
+  const inList = new Set(cl.map(c => c.type));
+  const extra = docs.filter(d => !inList.has(d.doc_type));
+  const older = docs.filter(d => inList.has(d.doc_type) && !cl.some(c => c.doc && c.doc.id === d.id));
+  const docLine = d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(propTypeName(d.doc_type))}</td><td>${esc(fmtD(d.doc_date))}</td>
+      <td>${d.expires ? esc(fmtD(d.expires)) : ""}</td><td class="muted small wrap">${esc(d.note || d.number || "")}</td></tr>`;
+  $("propInfo").innerHTML = `
+    <div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1">
+      <h2 style="margin-bottom:4px">${esc(p.ref)}</h2><div>${esc(p.address || "")}${p.place ? ", " + esc(p.place) : ""}</div>
+      <div class="muted small" style="margin-top:4px">${t("biz_" + p.business)}${p.typology ? " | " + esc(p.typology) : ""}${p.price ? " | " + fmtMoney(p.price) + " EUR" : ""}
+        ${p.artigo ? " | " + t("prop_artigo_s") + " " + esc(p.artigo) : ""}${p.descricao ? " | " + t("prop_descricao_s") + " " + esc(p.descricao) : ""}</div>
+      ${p.owner_name ? `<div class="muted small">${t("prop_owner")}: ${esc(p.owner_name)}${p.owner_tax ? " (" + esc(p.owner_tax) + ")" : ""}</div>` : ""}
+      </div><span class="chip st-${p.status}">${t("pst_" + p.status)}</span></div>
+    ${p.note ? `<div class="notice">${esc(p.note)}</div>` : ""}
+    <div class="btns">
+      <button class="btn small" onclick="addDocsFor(${p.id})">+ ${t("prop_add_docs")}</button>
+      <button class="btn ghost small" onclick="propForm(propData.property)">${t("edit")}</button>
+      <button class="btn ghost small" onclick="api('/api/properties/${p.id}/open', {}).catch(fail)">${t("show_folder")}</button>
+      <button class="btn ghost small" onclick="dossier(${p.id})">${t("prop_dossier")}</button>
+    </div>
+    <h3>${t("prop_checklist")} <span class="muted" style="text-transform:none;letter-spacing:0">${sm.done}/${sm.needed}</span></h3>
+    <table class="cl"><tbody>${cl.map(c => {
+      const d = c.doc ? byId[c.doc.id] : null;
+      return `<tr><td class="st"><span class="state ${c.state}">${esc(stateLabel(c))}</span></td>
+        <td>${d ? `<a href="#" onclick="previewDoc(${d.id});return false">${esc(propTypeName(c.type))}</a>` : esc(propTypeName(c.type))}${c.count > 1 ? ` <span class="muted small">(${c.count})</span>` : ""}</td>
+        <td class="muted small">${d ? esc(fmtD(d.doc_date)) : ""}${d && d.expires ? " &rarr; " + esc(fmtD(d.expires)) : ""}</td>
+        <td style="text-align:right">${!d ? `<button class="btn link" onclick="toggleNa(${p.id}, '${c.type}', ${c.state !== "na"})">${c.state === "na" ? t("cl_applies") : t("cl_set_na")}</button>` : ""}</td></tr>`;
+    }).join("")}</tbody></table>
+    ${extra.length ? `<h3>${t("prop_other_docs")}</h3><table><tbody>${extra.map(docLine).join("")}</tbody></table>` : ""}
+    ${older.length ? `<h3>${t("prop_older_docs")}</h3><table><tbody>${older.map(docLine).join("")}</tbody></table>` : ""}
+    <h3>${t("prop_invoices")}</h3>
+    ${invoices.length ? `<table><tbody>${invoices.map(d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(fmtD(d.doc_date))}</td><td><span class="kdot ${d.kind}"></span>${t(d.kind)}</td>
+        <td class="wrap">${esc(d.party_name)}</td><td class="num">${fmtMoney(d.total)} ${esc(d.currency)}</td></tr>`).join("")}</tbody></table>
+        <p class="muted small">${totals.map(x => `${t(x.kind)}: ${fmtMoney(x.sum)} ${esc(x.currency)}`).join(" &nbsp;|&nbsp; ")}</p>` : `<p class="muted small">${t("prop_no_invoices")}</p>`}
+    ${!docs.length && !invoices.length ? `<div class="actions"><button class="btn link" onclick="delProp(${p.id})">${t("prop_delete")}</button></div>` : ""}`;
+}
+async function toggleNa(pid, type, na) {
+  try { await api("/api/properties/" + pid + "/na", {type, na}); await loadState(); renderProps(); } catch (e) { fail(e); }
+}
+function addDocsFor(pid) {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.multiple = true; inp.accept = ".pdf,.jpg,.jpeg,.png,.tif,.tiff";
+  inp.onchange = () => { if (inp.files.length) upload(inp.files, pid); };
+  inp.click();
+}
+async function dossier(pid) {
+  try {
+    const r = await api("/api/properties/" + pid + "/dossier", {lang: L});
+    modal(`<h2>${t("prop_dossier_done")}</h2><div class="fname">${esc(r.path)}</div><p class="muted small">${esc(t("prop_dossier_help").replace("{n}", r.count))}</p>
+      ${r.missing.length ? `<div class="notice">${esc(t("verify_missing"))}: ${esc(r.missing.join(", "))}</div>` : ""}
+      <div class="actions"><button class="btn" id="dz_show">${t("show_folder")}</button><button class="btn ghost" onclick="closeModal()">OK</button></div>`);
+    $("dz_show").onclick = () => api("/api/open", {path: r.path, reveal: true}).catch(fail);
+  } catch (e) { fail(e); }
+}
+async function delProp(pid) {
+  if (!await confirmBox(t("prop_delete_q"), t("prop_delete"))) return;
+  try { await api("/api/properties/" + pid, undefined, "DELETE"); curProp = null; await loadState(); renderProps(); } catch (e) { fail(e); }
+}
+/* New or changed property. Resolves with the property id, or null when cancelled. */
+function propForm(p, fromInbox) {
+  p = Object.assign({business: "sale", status: "active"}, p || {});
+  return new Promise(res => {
+    const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+    modal(`<div class="propform"><h2>${p.id ? t("prop_edit") : t("prop_new")}</h2>
+      <div class="grid2">
+        <div><label>${t("prop_ref")} *</label><input type="text" id="pf_ref" value="${esc(p.ref || "")}" placeholder="${esc(t("prop_ref_ph"))}"></div>
+        <div><label>${t("prop_typology")}</label><input type="text" id="pf_typ" value="${esc(p.typology || "")}" placeholder="${esc(t("prop_typology_ph"))}"></div>
+      </div>
+      <label>${t("prop_address")}</label><input type="text" id="pf_addr" value="${esc(p.address || "")}">
+      <div class="grid3">
+        <div><label>${t("prop_place")}</label><input type="text" id="pf_place" value="${esc(p.place || "")}"></div>
+        <div><label>${t("prop_business")}</label>${sel("pf_biz", [["sale", t("biz_sale")], ["rent", t("biz_rent")]], p.business)}</div>
+        <div><label>${t("prop_status")}</label>${sel("pf_st", (S.prop_statuses || []).map(x => [x, t("pst_" + x)]), p.status)}</div>
+        <div><label>${t("prop_artigo")}</label><input type="text" id="pf_art" value="${esc(p.artigo || "")}"></div>
+        <div><label>${t("prop_descricao")}</label><input type="text" id="pf_desc" value="${esc(p.descricao || "")}"></div>
+        <div><label>${t("prop_price")}</label><input type="text" id="pf_price" value="${esc(p.price || "")}"></div>
+        <div><label>${t("prop_owner")}</label><input type="text" id="pf_own" value="${esc(p.owner_name || "")}"></div>
+        <div><label>${t("prop_owner_tax")}</label><input type="text" id="pf_otax" value="${esc(p.owner_tax || "")}"></div>
+      </div>
+      <label>${t("note")}</label><textarea id="pf_note">${esc(p.note || "")}</textarea>
+      <p class="muted small">${t("prop_form_help")}</p>
+      <div class="actions"><button class="btn" id="pf_save">${t("save")}</button><button class="btn ghost" id="pf_no">${t("cancel")}</button><span class="status bad" id="pf_err"></span></div></div>`);
+    $("modalBox").classList.add("wide");
+    const close = v => { $("modalBox").classList.remove("wide"); closeModal(); res(v); };
+    $("pf_no").onclick = () => close(null);
+    $("pf_ref").focus();
+    $("pf_save").onclick = async () => {
+      const body = {id: p.id || null, ref: $("pf_ref").value, typology: $("pf_typ").value, address: $("pf_addr").value, place: $("pf_place").value,
+        business: $("pf_biz").value, status: $("pf_st").value, artigo: $("pf_art").value, descricao: $("pf_desc").value, price: $("pf_price").value,
+        owner_name: $("pf_own").value, owner_tax: $("pf_otax").value, note: $("pf_note").value};
+      if (!body.ref.trim()) { $("pf_err").textContent = t("err_prop_ref"); $("pf_ref").focus(); return; }
+      try {
+        const j = await api("/api/properties", body);
+        S = j; await loadState();
+        if (j.warn) toast(t(j.warn).replace("{n}", j.failed), true); else toast(t("saved"));
+        close(j.saved_id);
+        if (!fromInbox) { curProp = j.saved_id; if ($("v-props").classList.contains("on")) renderProps(); else show("props"); }
+        renderInbox();
+      } catch (e) { $("pf_err").textContent = t(e.message); }
+    };
+  });
+}
+/* A document shown large over everything (from a property or the archive), with Open in the system viewer. */
+function previewDoc(id) {
+  const d = (propData && [...propData.docs, ...propData.invoices].find(x => x.id === id)) || docs.find(x => x.id === id) || {};
+  $("pvTitle").textContent = d.family === "property" ? propTypeName(d.doc_type) + "  |  " + fmtD(d.doc_date) : [d.party_name, d.number, fmtD(d.doc_date)].filter(Boolean).join("  |  ");
+  $("pvModal").style.display = "flex";
+  showPages($("pvBody"), "doc=" + id, "/preview/doc/" + id + "?u=" + encodeURIComponent(d.updated_at || Date.now()));
+  $("pvOpen").onclick = () => api("/api/open", {doc: id}).catch(fail);
+}
+function closePv() { $("pvModal").style.display = "none"; $("pvBody").innerHTML = ""; }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("pvModal").style.display === "flex") closePv(); });
+
+/* ---------------------------------------------------------------- archive */
+function fillFilters() {
+  const keep = id => $(id).value;
+  const fc = keep("fCompany"), fy = keep("fYear"), fm = keep("fMonth"), fk = keep("fKind"), ff = keep("fFam"), fp = keep("fProp");
+  $("fFam").innerHTML = `<option value="">${t("arch_all_fam")}</option><option value="property" ${ff === "property" ? "selected" : ""}>${t("fam_property_pl")}</option><option value="invoice" ${ff === "invoice" ? "selected" : ""}>${t("fam_invoice_pl")}</option>`;
+  $("fProp").innerHTML = `<option value="">${t("arch_all_props")}</option>` + propOptions(fp, false);
+  $("fCompany").innerHTML = `<option value="">${t("arch_all_comp")}</option>` + companyOptions(fc);
+  $("fCompany").style.display = S.companies.length > 1 ? "" : "none";
+  $("fYear").innerHTML = `<option value="">${t("arch_all_years")}</option>` + S.years.map(y => `<option ${y === fy ? "selected" : ""}>${y}</option>`).join("");
+  $("fMonth").innerHTML = `<option value="">${t("arch_all_months")}</option>` + t("months").map((m, i) => `<option value="${i + 1}" ${String(i + 1) === fm ? "selected" : ""}>${m}</option>`).join("");
+  $("fKind").innerHTML = `<option value="">${t(ff === "invoice" ? "arch_all_kinds" : "arch_all_types")}</option>` + (ff !== "property" ? `<option value="expense" ${fk === "expense" ? "selected" : ""}>${t("expense")}</option><option value="income" ${fk === "income" ? "selected" : ""}>${t("income")}</option>` : "") +
+    (ff !== "invoice" ? (S.prop_types || []).map(x => `<option value="${x[0]}" ${fk === x[0] ? "selected" : ""}>${esc(propTypeName(x[0]))}</option>`).join("") : "");
+}
+["fCompany", "fYear", "fMonth", "fKind", "fProp"].forEach(id => $(id).onchange = loadDocs);
+$("fFam").onchange = () => { fillFilters(); loadDocs(); };
+let qTimer; $("fQ").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(loadDocs, 250); };
+async function loadDocs() {
+  const q = new URLSearchParams({company: $("fCompany").value, year: $("fYear").value, month: $("fMonth").value, kind: $("fKind").value, q: $("fQ").value,
+                                 family: $("fFam").value, property: $("fProp").value});
+  docs = await api("/api/docs?" + q);
+  docs.forEach(d => { if (d.category && !catCache.includes(d.category)) catCache.push(d.category); });
+  $("docRows").innerHTML = docs.length ? docs.map(d => `
+    <tr class="r ${curDoc && curDoc.id === d.id ? "on" : ""}" onclick="pickDoc(${d.id})">
+      <td>${esc(fmtD(d.doc_date))}</td>${d.family === "property" ? `<td><span class="kdot" style="background:var(--white)"></span>${esc(propTypeName(d.doc_type))}</td>
+      <td class="wrap">${esc(d.prop_ref || "")} <span class="muted">${esc(d.prop_address || "")}</span></td>` :
+      `<td><span class="kdot ${d.kind}"></span>${t(d.kind)}</td><td class="wrap">${esc(d.party_name)}${d.prop_ref ? ` <span class="muted small">(${esc(d.prop_ref)})</span>` : ""}</td>`}
+      <td>${esc(d.number)}</td><td class="num">${fmtMoney(d.total)}</td><td class="muted">${esc(d.currency)}</td><td>${esc(d.category)}</td>
+      <td>${d.expires ? `<span class="${d.expires < new Date().toISOString().slice(0, 10) ? "state expired" : ""}">${esc(fmtD(d.expires))}</span>` : ""}</td><td>${d.paid ? "&#10003;" : ""}</td>
+    </tr>`).join("") : `<tr><td colspan="9" class="muted" style="padding:24px 12px">${t("no_docs")}</td></tr>`;
+  const sums = {};
+  docs.forEach(d => { if (d.total && d.family !== "property") { const k = t(d.kind) + " " + (d.currency || ""); const v = Math.abs(Number(d.total)) * (d.doc_type === "credit_note" ? -1 : 1) * (Number(d.total) < 0 && d.doc_type !== "credit_note" ? -1 : 1); sums[k] = (sums[k] || 0) + v; } });
+  $("docCount").textContent = docs.length + " " + t(docs.length === 1 ? "doc1" : "docs") + (Object.keys(sums).length ? "   |   " + Object.entries(sums).map(([k, v]) => k + " " + fmtMoney(v)).join("   ") : "");
+  if (curDoc && !docs.find(d => d.id === curDoc.id)) { curDoc = null; $("docSide").style.display = "none"; }
+}
+async function pickDoc(id) {
+  curDoc = docs.find(d => d.id === id); editing = false;
+  document.querySelectorAll("tr.r").forEach(r => r.classList.remove("on"));
+  event && event.currentTarget && event.currentTarget.classList && event.currentTarget.classList.add("on");
+  $("docSide").style.display = "flex";
+  showPages($("docFrame"), "doc=" + id, "/preview/doc/" + id + "?u=" + encodeURIComponent(curDoc.updated_at));
+  renderDocInfo();
+}
+async function renderDocInfo() {
+  const d = curDoc, box = $("docInfo");
+  if (d.family === "property") { renderPropDocInfo(); return; }
+  if (!editing) {
+    const c = S.companies.find(x => x.id === d.company_id);
+    box.innerHTML = `
+      <h2 style="margin-bottom:6px">${esc(d.party_name)}</h2>
+      <div class="muted small">${esc(c ? c.name : "")} | ${t(d.kind)} | ${t("dt_" + (d.doc_type || "invoice"))} | ${esc(d.party_tax || "")}</div>
+      ${d.prop_ref ? `<div class="small" style="margin-top:4px"><a href="#" onclick="pickProp(${d.property_id});return false">${esc(d.prop_ref)} ${esc(d.prop_address || "")}</a></div>` : ""}
+      <div class="grid2" style="margin-top:8px">
+        <div><label>${t("doc_date")}</label>${esc(fmtD(d.doc_date))}</div><div><label>${numberLabel(d.doc_type)}</label>${esc(d.number) || "&nbsp;"}</div>
+        <div><label>${t("total")}</label>${fmtMoney(d.total)} ${esc(d.currency)}</div><div><label>${t("vat")}</label>${esc(d.vat) || "&nbsp;"}</div>
+        <div><label>${t("category")}</label>${esc(d.category) || "&nbsp;"}</div><div><label>${t("paid")}</label>${d.paid ? "&#10003;" : "&ndash;"}</div>
+      </div>
+      ${d.note ? `<label>${t("note")}</label><div>${esc(d.note)}</div>` : ""}
+      ${d.sent_at ? `<div class="notice" style="margin-top:10px">${esc(t("sent_on").replace("{d}", fmtD(d.sent_at.slice(0, 10))))}</div>` : ""}
+      <label>${t("file_name")}</label><div class="fname">${d.rel_path ? esc(d.rel_path) + (d.rel_path2 ? "<br>" : "") : ""}${esc(d.rel_path2 || "")}</div>
+      <div class="btns">
+        <button class="btn small" onclick="docAct('open')">${t("open")}</button>
+        <button class="btn ghost small" onclick="docAct('reveal')">${t("show_folder")}</button>
+        <button class="btn ghost small" onclick="saveCopy()">${t("save_copy")}</button>
+        <button class="btn ghost small" onclick="editing=true;renderDocInfo()">${t("edit")}</button>
+        <button class="btn ghost small" onclick="removeDoc()">${t("remove")}</button>
+      </div>
+      <h3>${t("history")}</h3><div class="hist" id="hist"></div>`;
+    const h = await api("/api/docs/" + d.id + "/history");
+    $("hist").innerHTML = h.map(x => `<div>${esc(x.ts.replace("T", " "))} &nbsp; ${t("h_" + x.action) || esc(x.action)}${x.action === "edited" ? histDetail(x.detail) : ""}</div>`).join("");
+  } else {
+    box.innerHTML = `
+      <h2>${t("edit")}</h2>
+      <label>${t("company")}</label><select id="e_company">${companyOptions(d.company_id)}</select>
+      <label>${t("kind")}</label><div class="toggle"><button id="e_exp" class="${d.kind === "expense" ? "on" : ""}">${t("expense")}</button><button id="e_inc" class="${d.kind === "income" ? "on" : ""}">${t("income")}</button></div>
+      <label>${t("doc_type")}</label><select id="e_dt">${docTypeOptions(d.doc_type)}</select>
+      <label>${t("party_tax_exp")}</label><input type="text" id="e_tax" list="partyTaxes" value="${esc(d.party_tax)}">
+      <label>${t("short_name")}</label><input type="text" id="e_name" list="partyNames" value="${esc(d.party_name)}">${partyLists()}
+      <div class="row"><div><label>${t("doc_date")}</label><input type="text" id="e_date" placeholder="${datePh()}" value="${esc(fmtD(d.doc_date))}"></div><div><label>${numberLabel(d.doc_type)}</label><input type="text" id="e_number" value="${esc(d.number)}"></div></div>
+      <div class="row"><div><label>${t("total")}</label><input type="text" id="e_total" value="${esc(d.total)}"></div><div class="narrow"><label>${t("currency")}</label><input type="text" id="e_cur" maxlength="3" value="${esc(d.currency)}"></div><div><label>${t("vat")}</label><input type="text" id="e_vat" value="${esc(d.vat)}"></div></div>
+      <label>${t("category")}</label><input type="text" id="e_cat" list="cats2" value="${esc(d.category)}"><datalist id="cats2">${categoryList()}</datalist>
+      <label>${t("inv_property")}</label><select id="e_prop"><option value="">${t("inv_no_property")}</option>${propOptions(d.property_id, false)}</select>
+      <label class="check"><input type="checkbox" id="e_paid" ${d.paid ? "checked" : ""}> ${t("paid")}</label>
+      <label>${t("note")}</label><textarea id="e_note">${esc(d.note)}</textarea>
+      <div class="actions"><button class="btn" id="e_save">${t("save")}</button><button class="btn ghost" onclick="editing=false;renderDocInfo()">${t("cancel")}</button></div>`;
+    let kind = d.kind;
+    $("e_name").onchange = () => { const p = findParty("name", $("e_name").value); if (p && p.tax && !$("e_tax").value) $("e_tax").value = p.tax; if (p && p.category && !$("e_cat").value) $("e_cat").value = p.category; };
+    $("e_tax").onchange = () => { const p = findParty("tax", $("e_tax").value); if (p && !$("e_name").value) $("e_name").value = p.name; };
+    $("e_exp").onclick = () => { kind = "expense"; $("e_exp").classList.add("on"); $("e_inc").classList.remove("on"); };
+    $("e_inc").onclick = () => { kind = "income"; $("e_inc").classList.add("on"); $("e_exp").classList.remove("on"); };
+    $("e_save").onclick = async () => {
+      const before = {company_id: d.company_id, kind: d.kind, party_tax: d.party_tax, party_name: d.party_name, doc_date: d.doc_date, number: d.number,
+                      total: d.total, currency: d.currency, vat: d.vat, category: d.category, paid: !!d.paid, note: d.note, doc_type: d.doc_type || "invoice", property_id: d.property_id || null};
+      try {
+        await api("/api/docs/" + d.id, {company_id: $("e_company").value, kind, party_tax: $("e_tax").value, party_name: $("e_name").value, doc_date: parseD($("e_date").value),
+          number: $("e_number").value, doc_type: $("e_dt").value, total: $("e_total").value, currency: $("e_cur").value, vat: $("e_vat").value, category: $("e_cat").value,
+          paid: $("e_paid").checked, note: $("e_note").value, property_id: +$("e_prop").value || null});
+        pushUndo(t("undo_edit") + " " + (d.party_name || ""), async () => { await api("/api/docs/" + d.id, before); await loadState(); await loadDocs(); });
+        toast(t("saved")); editing = false; await loadState(); await loadDocs();
+        curDoc = docs.find(x => x.id === d.id) || curDoc; if (curDoc) { showPages($("docFrame"), "doc=" + d.id, "/preview/doc/" + d.id + "?u=" + Date.now()); renderDocInfo(); }
+      } catch (e) { fail(e); }
+    };
+  }
+}
+function renderPropDocInfo() {
+  const d = curDoc, box = $("docInfo");
+  const histLoad = async () => { const h = await api("/api/docs/" + d.id + "/history");
+    $("hist").innerHTML = h.map(x => `<div>${esc(x.ts.replace("T", " "))} &nbsp; ${t("h_" + x.action) || esc(x.action)}${x.action === "edited" ? histDetail(x.detail) : ""}</div>`).join(""); };
+  if (!editing) {
+    box.innerHTML = `
+      <h2 style="margin-bottom:6px">${esc(propTypeName(d.doc_type))}</h2>
+      <div class="small"><a href="#" onclick="pickProp(${d.property_id});return false">${esc(d.prop_ref || "")} ${esc(d.prop_address || "")}</a></div>
+      <div class="grid2" style="margin-top:8px">
+        <div><label>${t("issue_date")}</label>${esc(fmtD(d.doc_date))}</div><div><label>${t("valid_until")}</label>${d.expires ? esc(fmtD(d.expires)) : "&ndash;"}</div>
+        <div><label>${t("doc_number_opt")}</label>${esc(d.number) || "&nbsp;"}</div><div><label>${t("issuer_opt")}</label>${esc(d.party_name) || "&nbsp;"}</div>
+      </div>
+      ${d.note ? `<label>${t("note")}</label><div>${esc(d.note)}</div>` : ""}
+      <label>${t("file_name")}</label><div class="fname">${esc(d.rel_path)}</div>
+      <div class="btns">
+        <button class="btn small" onclick="docAct('open')">${t("open")}</button>
+        <button class="btn ghost small" onclick="docAct('reveal')">${t("show_folder")}</button>
+        <button class="btn ghost small" onclick="saveCopy()">${t("save_copy")}</button>
+        <button class="btn ghost small" onclick="editing=true;renderDocInfo()">${t("edit")}</button>
+        <button class="btn ghost small" onclick="removeDoc()">${t("remove")}</button>
+      </div>
+      <h3>${t("history")}</h3><div class="hist" id="hist"></div>`;
+    histLoad();
+    return;
+  }
+  let expAuto = false;
+  box.innerHTML = `
+    <h2>${t("edit")}</h2>
+    <label>${t("property")}</label><select id="e_prop">${propOptions(d.property_id, false)}</select>
+    <label>${t("prop_doc_type")}</label><select id="e_type">${propTypeOptions(d.doc_type, false)}</select>
+    <div class="row"><div><label>${t("issue_date")}</label><input type="text" id="e_date" placeholder="${datePh()}" value="${esc(fmtD(d.doc_date))}"></div>
+      <div><label>${t("valid_until")}</label><input type="text" id="e_exp" placeholder="${datePh()}" value="${esc(fmtD(d.expires || ""))}"></div></div>
+    <div class="row"><div><label>${t("doc_number_opt")}</label><input type="text" id="e_number" value="${esc(d.number)}"></div>
+      <div><label>${t("issuer_opt")}</label><input type="text" id="e_iss" value="${esc(d.party_name)}"></div></div>
+    <label>${t("note")}</label><textarea id="e_note">${esc(d.note)}</textarea>
+    <div class="actions"><button class="btn" id="e_save">${t("save")}</button><button class="btn ghost" onclick="editing=false;renderDocInfo()">${t("cancel")}</button></div>`;
+  $("e_save").onclick = async () => {
+    const before = {property_id: d.property_id, doc_type: d.doc_type, doc_date: d.doc_date, expires: d.expires || "", number: d.number, party_name: d.party_name, note: d.note};
+    const ev = $("e_exp").value.trim();
+    const body = {property_id: +$("e_prop").value, doc_type: $("e_type").value, doc_date: parseD($("e_date").value), expires: ev ? (parseD(ev) || "x") : "",
+                  number: $("e_number").value, party_name: $("e_iss").value, note: $("e_note").value};
+    try {
+      await api("/api/docs/" + d.id, body);
+      pushUndo(t("undo_edit") + " " + propTypeName(d.doc_type), async () => { await api("/api/docs/" + d.id, before); await loadState(); await loadDocs(); });
+      toast(t("saved")); editing = false; await loadState(); await loadDocs();
+      curDoc = docs.find(x => x.id === d.id) || curDoc; if (curDoc) { showPages($("docFrame"), "doc=" + d.id, "/preview/doc/" + d.id + "?u=" + Date.now()); renderDocInfo(); }
+    } catch (e) { fail(e); }
+  };
+}
+function histDetail(js) {
+  try { const o = JSON.parse(js); return ": " + esc(Object.keys(o).join(", ")); } catch (e) { return ""; }
+}
+async function docAct(kind) { try { await api("/api/open", {doc: curDoc.id, reveal: kind === "reveal"}); } catch (e) { fail(e); } }
+async function saveCopy() {
+  try { const r = await api("/api/docs/" + curDoc.id + "/save-copy", {}); if (r.path) toast(t("copy_saved") + " " + r.path); } catch (e) { fail(e); }
+}
+async function removeDoc() {
+  if (!await confirmBox(t("remove_q"), t("remove"))) return;
+  const id = curDoc.id, nm = curDoc.family === "property" ? propTypeName(curDoc.doc_type) : curDoc.party_name;
+  try { await api("/api/docs/" + curDoc.id + "/remove", {});
+    pushUndo(t("remove") + " " + (nm || ""), async () => { await api("/api/docs/" + id + "/restore", {}); await loadState(); await loadDocs(); });
+    curDoc = null; $("docSide").style.display = "none"; await loadState(); loadDocs(); } catch (e) { fail(e); }
+}
+async function verify() {
+  const r = await api("/api/verify", {});
+  let html = `<h2>${t("verify")}</h2><p><span class="big">${r.ok}</span> &nbsp;${t("verify_ok").toLowerCase()}</p>`;
+  if (r.changed.length) html += `<h3>${t("verify_bad")}</h3><ul>${r.changed.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  if (r.missing.length) html += `<h3>${t("verify_missing")}</h3><ul>${r.missing.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  modal(html + `<div class="actions"><button class="btn" onclick="closeModal()">OK</button></div>`);
+}
+
+/* ---------------------------------------------------------------- export */
+let EX = null;
+function renderExport() {
+  const now = new Date();
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  if (!EX) EX = {company: S.companies[0] ? S.companies[0].id : "", mode: "month", year: prev.getFullYear(), month: prev.getMonth() + 1, quarter: Math.floor(prev.getMonth() / 3) + 1,
+                 from: "", to: "", kind: "", lang: L, unsent: true, clear: true};
+  try { const o = JSON.parse(localStorage.getItem("pa_export") || "{}"); if ("unsent" in o) { EX.unsent = o.unsent; EX.clear = o.clear; } } catch (e) {}
+  const years = Array.from(new Set([now.getFullYear(), now.getFullYear() - 1, ...S.years.map(Number)])).sort((a, b) => b - a);
+  const modes = ["month", "quarter", "year", "custom"];
+  $("exportPage").innerHTML = `
+    <div class="card">
+      <h2>${t("exp_title")}</h2>
+      <div class="grid2">
+        <div><label>${t("company")}</label><select id="x_company">${companyOptions(EX.company)}</select></div>
+        <div><label>${t("exp_kind")}</label><select id="x_kind"><option value="">${t("arch_all_kinds")}</option><option value="expense" ${EX.kind === "expense" ? "selected" : ""}>${t("expense")}</option><option value="income" ${EX.kind === "income" ? "selected" : ""}>${t("income")}</option></select></div>
+      </div>
+      <label>${t("exp_period")}</label>
+      <div class="toggle" style="max-width:520px">${modes.map(m => `<button data-m="${m}" class="${EX.mode === m ? "on" : ""}">${t("p_" + m)}</button>`).join("")}</div>
+      <div class="grid3" id="x_when"></div>
+      <div class="grid3"><div><label>${t("exp_lang")}</label><select id="x_lang"><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option><option value="fr">Français</option></select></div></div>
+      <label class="check" style="margin-top:14px"><input type="checkbox" id="x_unsent" ${EX.unsent ? "checked" : ""}> ${t("exp_unsent")}</label>
+      <label class="check"><input type="checkbox" id="x_clear" ${EX.clear ? "checked" : ""}> ${t("exp_clear")}</label>
+      <p class="muted small" style="margin:2px 0 0 30px">${t("exp_clear_help")}</p>
+      <p id="x_prev" class="muted" style="margin-top:18px"></p>
+      <div class="actions"><button class="btn" id="x_go">${t("exp_make")}</button></div>
+      <p class="muted small">${t("exp_inside")}</p>
+      <p class="muted small">${t("exp_props_note")}</p>
+    </div>
+    <div class="card" id="x_done" style="display:none"></div>`;
+  $("x_lang").value = EX.lang;
+  const yearSel = `<div><label>${t("year")}</label><select id="x_year">${years.map(y => `<option ${y == EX.year ? "selected" : ""}>${y}</option>`).join("")}</select></div>`;
+  const w = {
+    month: yearSel + `<div><label>${t("month")}</label><select id="x_month">${t("months").map((m, i) => `<option value="${i + 1}" ${i + 1 == EX.month ? "selected" : ""}>${m}</option>`).join("")}</select></div>`,
+    quarter: yearSel + `<div><label>${t("quarter")}</label><select id="x_quarter">${[1, 2, 3, 4].map(q => `<option value="${q}" ${q == EX.quarter ? "selected" : ""}>Q${q}</option>`).join("")}</select></div>`,
+    year: yearSel,
+    custom: `<div><label>${t("from")}</label><input type="text" id="x_from" placeholder="${datePh()}" value="${fmtD(EX.from)}"></div><div><label>${t("to")}</label><input type="text" id="x_to" placeholder="${datePh()}" value="${fmtD(EX.to)}"></div>`
+  };
+  $("x_when").innerHTML = w[EX.mode];
+  document.querySelectorAll("#exportPage .toggle button").forEach(b => b.onclick = () => { EX.mode = b.dataset.m; renderExport(); });
+  ["x_company", "x_kind", "x_year", "x_month", "x_quarter", "x_from", "x_to", "x_lang"].forEach(id => { if ($(id)) $(id).onchange = () => {
+    EX.company = $("x_company").value; EX.kind = $("x_kind").value; EX.lang = $("x_lang").value;
+    if ($("x_year")) EX.year = $("x_year").value; if ($("x_month")) EX.month = $("x_month").value; if ($("x_quarter")) EX.quarter = $("x_quarter").value;
+    if ($("x_from")) EX.from = parseD($("x_from").value); if ($("x_to")) EX.to = parseD($("x_to").value);
+    exportPreview(); }; });
+  ["x_unsent", "x_clear"].forEach(id => $(id).onchange = () => {
+    EX.unsent = $("x_unsent").checked; EX.clear = $("x_clear").checked;
+    try { localStorage.setItem("pa_export", JSON.stringify({unsent: EX.unsent, clear: EX.clear})); } catch (e) {}
+    exportPreview(); });
+  $("x_go").onclick = makeZip;
+  exportPreview();
+}
+function period() {
+  const p2 = n => String(n).padStart(2, "0");
+  const last = (y, m) => new Date(y, m, 0).getDate();
+  const y = Number(EX.year);
+  const M = (T[EX.lang] || T.en).months;
+  if (EX.mode === "month") return [`${y}-${p2(EX.month)}-01`, `${y}-${p2(EX.month)}-${last(y, EX.month)}`, `${M[EX.month - 1]} ${y}`, `${y}-${p2(EX.month)}`];
+  if (EX.mode === "quarter") { const a = (EX.quarter - 1) * 3 + 1, b = a + 2; return [`${y}-${p2(a)}-01`, `${y}-${p2(b)}-${last(y, b)}`, `Q${EX.quarter} ${y}`, `${y} Q${EX.quarter}`]; }
+  if (EX.mode === "year") return [`${y}-01-01`, `${y}-12-31`, String(y), String(y)];
+  return [EX.from, EX.to, `${fmtD(EX.from)} / ${fmtD(EX.to)}`, ""];
+}
+async function exportPreview() {
+  const [a, b] = period();
+  if (!a || !b || !EX.company) { $("x_prev").textContent = ""; return; }
+  const r = await api("/api/export/preview", {company: EX.company, from: a, to: b, kind: EX.kind, unsent_only: EX.unsent});
+  $("x_prev").innerHTML = `<span class="big">${r.count}</span> &nbsp;${t("exp_found")}` +
+    (r.totals && r.totals.length ? "<br>" + r.totals.map(x => `${t(x.kind)}: ${fmtMoney(x.sum)} ${esc(x.currency)}`).join(" &nbsp;|&nbsp; ") : "") +
+    (r.waiting ? `<div class="notice same" style="margin-top:12px">${esc(t("exp_waiting").replace("{n}", r.waiting))}</div>` : "");
+}
+async function makeZip() {
+  const [a, b, label, fileLabel] = period();
+  try {
+    const r = await api("/api/export", {company: EX.company, from: a, to: b, kind: EX.kind, lang: EX.lang, label: fileLabel,
+                                        unsent_only: EX.unsent, clear_after: EX.clear});
+    const box = $("x_done"); box.style.display = "block";
+    const T2 = T[EX.lang] || T.en;
+    const subject = `${T2.mail_subject} ${label} | ${S.companies.find(c => String(c.id) === String(EX.company)).name}`;
+    const body = T2.mail_body.replace("{period}", label).replace("{count}", r.count);
+    box.innerHTML = `<h2>${t("exp_done")}</h2><div class="fname">${esc(r.path)}</div>
+      ${r.cleared ? `<p>${esc(t("exp_cleared").replace("{n}", r.cleared))}</p>` : ""}
+      <div class="btns"><button class="btn small" id="z_show">${t("show_folder")}</button>
+      <button class="btn ghost small" id="z_mail">${t("exp_mail")}${r.accountant ? ": " + esc(r.accountant) : ""}</button></div>
+      <p class="muted small">${t("exp_mail_note")}</p>`;
+    $("z_show").onclick = () => api("/api/open", {path: r.path, reveal: true}).catch(fail);
+    $("z_mail").onclick = () => { api("/api/mail", {to: r.email, subject, body}); api("/api/open", {path: r.path, reveal: true}).catch(() => {}); };
+  } catch (e) { fail(e); }
+}
+
+/* ---------------------------------------------------------------- settings */
+let editCompany = null;
+function renderSettings() {
+  const s = S.settings;
+  const countries = ["PT", "CH", "EU", "OTHER"];
+  const compForm = c => `
+    <div class="card" style="background:var(--panel2)">
+      <div class="grid2">
+        <div><label>${t("set_company_name")} *</label><input type="text" id="c_name" value="${esc(c.name || "")}"></div>
+        <div><label>${t("set_company_short")}</label><input type="text" id="c_short" value="${esc(c.short || "")}" placeholder="${esc(c.name || "")}"></div>
+        <div><label>${t("set_company_tax")}</label><input type="text" id="c_tax" value="${esc(c.tax_id || "")}"></div>
+        <div><label>${t("set_country")}</label><select id="c_country">${countries.map(x => `<option value="${x}" ${c.country === x ? "selected" : ""}>${t("country_" + x)}</option>`).join("")}</select></div>
+        <div><label>${t("set_currency")}</label><input type="text" id="c_cur" maxlength="3" value="${esc(c.currency || "EUR")}"></div>
+        <div></div>
+        <div><label>${t("set_acc_name")}</label><input type="text" id="c_acc" value="${esc(c.accountant_name || "")}"></div>
+        <div><label>${t("set_acc_email")}</label><input type="email" id="c_mail" value="${esc(c.accountant_email || "")}"></div>
+      </div>
+      <div class="actions"><button class="btn" id="c_save">${t("save")}</button><button class="btn ghost" id="c_cancel">${t("cancel")}</button></div>
+    </div>`;
+  const folder = (key, label, place) => `
+    <label>${t(label)}</label><div class="pathrow"><input type="text" id="s_${key}" value="${esc(s[key] || "")}" placeholder="${esc(key === "library" ? S.library : key === "inbox" ? S.inbox : key === "export_dir" ? S.export_dir : "")}">
+    <button class="btn ghost small" onclick="chooseFolder('${key}')">${t("choose")}</button>${place ? `<button class="btn ghost small" onclick="openPlace('${place}')">${t("open")}</button>` : ""}</div>`;
+  $("settingsPage").innerHTML = `
+    ${!S.companies.length ? `<div class="card" style="border-color:var(--red)"><h2>${t("setup_title")}</h2><p class="muted">${t("setup_help")}</p></div>` : ""}
+    <div class="card"><h2>${t("setup_h")}</h2>
+      <p class="muted small">${t("setup_datefmt")}: <b>${esc(fmtD(new Date().toISOString().slice(0, 10)))}</b> &nbsp;|&nbsp; ${t("folder_lang_label")}: <b>${esc((S.folder_words || {}).acc || "")}</b> &nbsp;|&nbsp; ${t("setup_month")}: <b>${esc(monthFolder(new Date().toISOString().slice(0, 10)))}</b></p>
+      <button class="btn ghost small" onclick="lockNav(true); renderSetup()">${t("setup_again")}</button></div>
+    <div class="card"><h2>${t("set_companies")}</h2>
+      ${S.companies.map(c => `<div class="comp"><div class="n"><b>${esc(c.name)}</b><div class="muted small">${esc(c.tax_id || "")} ${c.tax_id ? "|" : ""} ${t("country_" + c.country)} | ${esc(c.currency)} | ${c.count} ${t(c.count === 1 ? "doc1" : "docs")}</div></div>
+        <button class="btn ghost small" onclick="editCo(${c.id})">${t("edit")}</button>${c.count ? "" : `<button class="btn link" onclick="delCo(${c.id})">${t("delete")}</button>`}</div>`).join("")}
+      <div id="coForm">${editCompany ? compForm(editCompany) : `<div class="actions"><button class="btn" onclick="editCo(0)">+ ${t("set_add_company")}</button></div>`}</div>
+    </div>
+    <div class="card"><h2>${t("set_folders")}</h2>
+      ${folder("library", "set_library", "library")}${folder("inbox", "set_inbox", "inbox")}${folder("export_dir", "set_export", "export")}${folder("backup_dir", "set_backup", s.backup_dir ? "backup" : "")}
+      <div class="actions"><button class="btn" onclick="saveFolders()">${t("save")}</button></div>
+    </div>
+    <div class="card"><h2>${t("set_names")}</h2>
+      <label>${t("set_pattern")}</label><input type="text" id="s_pattern" value="${esc(s.name_pattern)}"><div class="muted small" style="margin-top:4px">${esc(t("set_pattern_help"))}</div>
+      <label>${esc(t("set_replace"))}</label>
+      <select id="s_rep" style="max-width:260px"><option value=" ">${t("sp_space")}</option><option value="-">${t("sp_dash")}</option><option value="_">${t("sp_under")}</option></select>
+      <label>${t("folder_lang_label")}</label>
+      <select id="s_flang" style="max-width:260px"><option value="pt">Português (Contabilidade, Fornecedores)</option><option value="en">English (Accounting, Suppliers)</option><option value="es">Español (Contabilidad, Proveedores)</option><option value="fr">Français (Comptabilité, Fournisseurs)</option></select>
+      <div class="muted small" style="margin-top:4px">${t("folder_lang_help")}</div>
+      <label>${t("example")}</label><div class="fname" id="s_example"></div>
+      <div class="actions"><button class="btn" onclick="saveNames()">${t("save")}</button></div>
+    </div>
+    <div class="card"><h2>${t("set_props")}</h2>
+      <div class="grid2">
+        <div><label>${t("set_alert_days")}</label><input type="number" id="s_alert" min="0" max="365" value="${esc(s.alert_days || 30)}"></div>
+        <div><label>${t("set_prop_pattern")}</label><input type="text" id="s_ppat" value="${esc(s.prop_name_pattern || "{type}_{ref}_{date}")}"></div>
+      </div>
+      <div class="muted small" style="margin-top:4px">${esc(t("set_prop_pattern_help"))}</div>
+      <label>${t("example")}</label><div class="fname" id="s_pexample"></div>
+      <h3>${t("set_checklists")}</h3><p class="muted small">${t("set_checklists_help")}</p>
+      <div class="grid2">${["sale", "rent"].map(b => `<div><label>${t("biz_" + b)}</label>${(S.prop_types || []).map(x =>
+        `<label class="check" style="margin:4px 0"><input type="checkbox" class="clk" data-b="${b}" value="${x[0]}" ${(S.checklists[b] || []).includes(x[0]) ? "checked" : ""}> ${esc(propTypeName(x[0]))}${x[2] ? ` <span class="muted small">(${x[2]} ${t("months_short")})</span>` : ""}</label>`).join("")}
+        <button class="btn link" onclick="resetChecklist('${b}')">${t("set_checklist_default")}</button></div>`).join("")}</div>
+      <div class="actions"><button class="btn" onclick="saveProps()">${t("save")}</button></div>
+    </div>
+    <div class="card"><h2>${t("set_online")}</h2>
+      <label class="check"><input type="checkbox" id="s_online" ${s.online_lookup ? "checked" : ""}> ${t("set_online_on")}</label>
+      <label>${t("set_nifpt")}</label><input type="password" id="s_nifpt" value="${esc(s.nifpt_key)}">
+      <div class="actions"><button class="btn" onclick="saveLookup()">${t("save")}</button></div>
+    </div>
+    <div class="card"><h2>${t("set_backup_t")}</h2>
+      <p class="muted">${t("backup_last")}: ${s.last_backup ? esc(s.last_backup.replace("T", " ")) : t("backup_never")}</p>
+      <div class="actions"><button class="btn" onclick="backup()">${t("backup_now")}</button></div>
+      <label class="check"><input type="checkbox" id="s_bkrem" ${s.backup_reminder !== false ? "checked" : ""} onchange="api('/api/settings', {backup_reminder: this.checked}).then(x => { S = x; loadState(); })"> ${t("backup_reminder")}</label>
+      <h3>${t("set_check")}</h3><p class="muted small">${t("set_check_help")}</p><button class="btn ghost" onclick="verify()">${t("verify")}</button>
+    </div>
+    <div class="card"><h2>${t("set_program")}</h2>
+      <p>${t("prog_in_use")}: <b>${esc(S.version || "")}</b> <span class="muted">(${esc(S.build_label || "-")})</span></p>
+      <p class="muted small">${t("prog_build")}: ${esc(fmtBuild(S.program && S.program.build))}</p>
+      <p class="muted small">${progUpdateLine()}</p>
+      <p class="muted small">${t("prog_update_help")}</p>
+      <p class="muted small">${t("prog_location")}: ${esc(S.data_dir)}</p>
+      <div class="actions" style="flex-wrap:wrap">
+        <button class="btn small" onclick="$('updPicker').click()">${t("upd_install_btn")}</button>
+        <button class="btn ghost small" onclick="$('updFolder').click()">${t("upd_folder_btn")}</button>
+      </div>
+      <p class="muted small">${t("upd_pick_help")}</p>
+      <input type="file" id="updPicker" accept=".zip,application/zip,application/x-zip-compressed" style="display:none" onchange="if (this.files[0]) installUpdate(this.files[0]); this.value = ''">
+      <input type="file" id="updFolder" webkitdirectory directory multiple style="display:none" onchange="if (this.files.length) installUpdate(Array.from(this.files)); this.value = ''">
+      ${S.can_install && !S.installed ? `<button class="btn small" onclick="installNow()">${t("install_btn")}</button><div class="muted small" style="margin-top:6px">${esc(S.install_target)}</div>` : ""}
+    </div>
+    <div class="card"><h2>${t("set_fonts")}</h2><p class="muted small">${t("set_fonts_help")}</p><button class="btn ghost small" onclick="openPlace('fonts')">${t("open_folder")}</button>
+      <h3>${t("set_about")}</h3><div class="muted small">${esc(S.data_dir)}</div></div>`;
+  $("s_rep").value = s.replace_char;
+  $("s_flang").value = s.folder_lang || s.ui_lang || "en";
+  ["s_pattern", "s_rep", "s_flang"].forEach(id => $(id).addEventListener(id === "s_pattern" ? "input" : "change", exampleName));
+  exampleName();
+  const pex = () => { const keep = S.settings.prop_name_pattern; S.settings.prop_name_pattern = $("s_ppat").value;
+    const p0 = (S.properties || [])[0] || {ref: "REF-0123", address: "Rua da Liberdade 23"};
+    const old = S.properties; S.properties = [Object.assign({}, p0, {id: -1})];
+    $("s_pexample").textContent = S.prop_words.props + " / " + propFolderName(p0) + " / " + S.prop_words.property + " / " +
+      buildPropName({family: "property", property_id: -1, doc_type: "certidao_permanente", doc_date: new Date().toISOString().slice(0, 10), number: "PP-1234"});
+    S.properties = old; S.settings.prop_name_pattern = keep; };
+  $("s_ppat").oninput = pex; pex();
+  if (editCompany) {
+    $("c_save").onclick = async () => {
+      try {
+        S = await api("/api/companies", {id: editCompany.id || null, name: $("c_name").value, short: $("c_short").value, tax_id: $("c_tax").value,
+          country: $("c_country").value, currency: $("c_cur").value || "EUR", accountant_name: $("c_acc").value, accountant_email: $("c_mail").value});
+        editCompany = null; toast(t("saved")); await loadState(); renderSettings(); renderInbox(); loadInbox();
+      } catch (e) { fail(e); }
+    };
+    $("c_cancel").onclick = () => { editCompany = null; renderSettings(); };
+    $("c_name").focus();
+  }
+}
+function fmtBuild(b) {
+  return b && /^\d{8}-\d{6}$/.test(b) ? `${b.slice(0, 4)}-${b.slice(4, 6)}-${b.slice(6, 8)} ${b.slice(9, 11)}:${b.slice(11, 13)} UTC` : (b || "-");
+}
+function progUpdateLine() {
+  const p = S.program || {};
+  if (p.active) return t("prog_update_active") + " " + fmtBuild(p.update);
+  if (p.note === "older") return t("prog_update_old");
+  if (p.note === "broken") return t("prog_update_broken");
+  if (p.note === "no_build_file") return t("prog_update_nobuild");
+  return t("prog_update_none");
+}
+async function installNow() {
+  if (!await confirmBox(t("install_q"), t("install_btn"))) return;
+  try { await api("/api/install", {}); toast(t("install_done")); } catch (e) { fail(e); }
+}
+function editCo(id) { editCompany = id ? Object.assign({}, S.companies.find(c => c.id === id)) : {country: "PT", currency: "EUR"}; renderSettings(); }
+async function delCo(id) { if (!await confirmBox(t("delete") + "?", t("delete"))) return; try { S = await api("/api/companies/" + id, undefined, "DELETE"); await loadState(); renderSettings(); } catch (e) { fail(e); } }
+async function chooseFolder(key) {
+  const r = await api("/api/pick-folder", {start: $("s_" + key).value});
+  if (r.path) $("s_" + key).value = r.path;
+}
+async function saveFolders() {
+  try { await api("/api/settings", {library: $("s_library").value, inbox: $("s_inbox").value, export_dir: $("s_export_dir").value, backup_dir: $("s_backup_dir").value});
+    toast(t("saved")); await loadState(); renderSettings(); $("inboxPath").textContent = S.inbox; loadInbox(); } catch (e) { fail(e); }
+}
+async function exampleName() {
+  const j = await api("/api/name-preview", {pattern: $("s_pattern").value, replace_char: $("s_rep").value});
+  const W = {pt: ["Contabilidade", "Despesas", "Fornecedores", "11 Novembro"], en: ["Accounting", "Expenses", "Suppliers", "11 November"],
+             es: ["Contabilidad", "Gastos", "Proveedores", "11 Noviembre"], fr: ["Comptabilité", "Dépenses", "Fournisseurs", "11 Novembre"]}[$("s_flang").value];
+  $("s_example").innerHTML = `<span class="muted">${esc(W[0])} / 2026 / ${esc(W[3])} / ${esc(W[1])} /</span> ${esc(j.name)}<br>` +
+                             `<span class="muted">${esc(W[2])} / EDP Comercial SA / 2026 / ${esc(W[3])} /</span> ${esc(j.name)}`;
+}
+async function saveNames() {
+  try { await api("/api/settings", {name_pattern: $("s_pattern").value, replace_char: $("s_rep").value, folder_lang: $("s_flang").value}); toast(t("saved")); await loadState(); renderInbox(); }
+  catch (e) { fail(e); }
+}
+function resetChecklist(b) {
+  const def = (S.default_checklists || {})[b] || [];
+  document.querySelectorAll(`.clk[data-b="${b}"]`).forEach(c => c.checked = def.includes(c.value));
+}
+async function saveProps() {
+  const list = b => [...document.querySelectorAll(`.clk[data-b="${b}"]`)].filter(c => c.checked).map(c => c.value);
+  try { await api("/api/settings", {alert_days: +$("s_alert").value || 0, prop_name_pattern: $("s_ppat").value, checklist_sale: list("sale"), checklist_rent: list("rent")});
+    toast(t("saved")); await loadState(); renderSettings(); } catch (e) { fail(e); }
+}
+async function saveLookup() {
+  try { await api("/api/settings", {online_lookup: $("s_online").checked, nifpt_key: $("s_nifpt").value.trim()}); toast(t("saved")); await loadState(); }
+  catch (e) { fail(e); }
+}
+async function backup() {
+  try { const r = await api("/api/backup", {}); toast(`${t("backup_done")}: ${r.copied} ${t("files_copied")}`); await loadState(); if (document.querySelector("#v-settings.on")) renderSettings(); }
+  catch (e) { if (e.message === "err_no_backup_dir") { show("settings"); setTimeout(() => $("s_backup_dir") && $("s_backup_dir").focus(), 50); } fail(e); }
+}
+$("modal").onclick = e => { if (e.target === $("modal")) closeModal(); };
+
+/* ---------------------------------------------------------------- start */
+(async () => {
+  try { await loadState(); } catch (e) { screenError("Could not load the program state: " + (e.message || e), "start"); }
+  applyT();
+  if (needSetup()) { lockNav(true); renderSetup(); }
+  await loadInbox();
+  renderInbox();
+  checkUnify();
+})();
+</script>
+</body>
+</html>
