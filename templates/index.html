@@ -220,6 +220,8 @@ tr.ir .dupline{color:#FF4040}
 #pvModal .pvstage .pvin{margin:0 auto;padding:18px 70px;display:flex;flex-direction:column;align-items:center;gap:14px;min-height:100%;justify-content:center;box-sizing:border-box}
 #pvModal .pvstage img{width:100%;height:auto;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.6);user-select:none;-webkit-user-drag:none}
 #pvModal .pvstage.photo img{background:none;box-shadow:none}
+#pvModal #pvIn .pages{height:auto;overflow:visible;padding:0;width:100%;gap:14px}
+#pvModal #pvIn .pages img{width:100%;max-width:none}
 #pvModal .pvnav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:90px;border:none;border-radius:6px;background:rgba(20,20,20,.75);color:#fff;font-size:44px;cursor:pointer;z-index:2}
 #pvModal .pvnav:hover{background:var(--red)}
 #pvModal .pvnav.prev{left:10px}#pvModal .pvnav.next{right:10px}
@@ -248,8 +250,17 @@ tr.ir .dupline{color:#FF4040}
 .qth.sel{border-color:var(--red);background:#1a0000}
 .qth.ready .ql{color:#00B050}
 .qth.reading{opacity:.5}
+/* a page is shown whole: as tall as the space allows, never wider than it */
+.qpv .pages img,.spvbox .pages img,.side .pv .pages img,.side2 .pv .pages img{max-height:100%;width:auto;max-width:100%;flex:none;object-fit:contain}
+.qpv .pages,.spvbox .pages,.side .pv .pages,.side2 .pv .pages{padding:10px}
+.inboxmain.focus .side2 .pv.fitpage .pages img{width:auto!important;max-width:100%!important;max-height:100%}
+.tsearch{position:relative}
+.tsearch input{font-size:15px;padding:10px 12px}
+.tsug{position:absolute;left:0;right:0;top:100%;z-index:5;background:#111;border:1px solid var(--shadow);border-radius:0 0 6px 6px;max-height:300px;overflow:auto}
+.tsug .ts{padding:8px 12px;cursor:pointer}
+.tsug .ts.on,.tsug .ts:hover{background:#2a0000}
 .qfoot{display:flex;gap:8px;margin-top:14px;align-items:center;flex-wrap:wrap;position:sticky;bottom:0;background:var(--black,#000);padding:10px 0;border-top:1px solid var(--line);z-index:2}
-.step .sn.warn{background:#FFB000;border-color:#FFB000;color:#000}
+.step .sn.warn,.step.past .sn.warn,.step.now .sn.warn{background:#FFB000;border-color:#FFB000;color:#000}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 20px 10px}
 .chips button{background:#111;border:1px solid var(--shadow);color:var(--glacier);border-radius:14px;padding:4px 12px;font-size:12.5px;cursor:pointer}
 .chips button.on{background:var(--white);color:#000;border-color:var(--white)}
@@ -333,7 +344,7 @@ tr.ir .dupline{color:#FF4040}
 /* V2.1 review screen */
 #v-sort{flex-direction:column}
 .sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,46%);gap:16px;align-items:start}
-.sleft{position:sticky;top:0;height:calc(100vh - 190px);display:flex;flex-direction:column;overflow:hidden}
+.sleft{position:sticky;top:0;height:calc(100vh / var(--uiz, 1) - 190px);display:flex;flex-direction:column;overflow:hidden}
 .sleft .sthumbs{flex:none;max-height:50%;overflow:auto;padding:2px;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
 .spv{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
 .spv .spvh{display:flex;gap:10px;align-items:baseline;font-size:13px;margin-bottom:6px}
@@ -575,6 +586,32 @@ document.addEventListener("change", e => {
   fieldSnap = {fn, snap: snapRows([fn])};                  // the next change in the same field undoes to here
 });
 
+/* The size of everything follows the screen: smaller on a small laptop, larger on a big monitor ("auto"),
+   or the size chosen in Settings. Ctrl + and Ctrl - change it, Ctrl 0 goes back to automatic. */
+function uiScale() {
+  const v = S && S.settings ? S.settings.ui_scale : "auto";
+  if (v && v !== "auto" && !isNaN(+v)) return Math.min(1.6, Math.max(0.6, +v));
+  const z = Math.min(window.innerWidth / 1440, window.innerHeight / 860);
+  return Math.round(Math.min(1.3, Math.max(0.75, z)) * 20) / 20;
+}
+function applyScale() {
+  const z = uiScale();
+  document.body.style.zoom = z;
+  document.body.style.height = (100 / z) + "vh";
+  document.body.style.width = (100 / z) + "vw";
+  document.documentElement.style.setProperty("--uiz", z);
+}
+window.addEventListener("resize", () => { clearTimeout(window._rz); window._rz = setTimeout(applyScale, 120); });
+async function setScale(v) {
+  try { S = await api("/api/settings", {ui_scale: v}); } catch (e) {}
+  applyScale(); toast(t("ui_size") + ": " + (v === "auto" ? t("ui_size_auto") + " (" + Math.round(uiScale() * 100) + "%)" : Math.round(v * 100) + "%"));
+}
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  if (e.key === "+" || e.key === "=") { e.preventDefault(); setScale(Math.round((uiScale() + 0.1) * 10) / 10); }
+  else if (e.key === "-") { e.preventDefault(); setScale(Math.round((uiScale() - 0.1) * 10) / 10); }
+  else if (e.key === "0") { e.preventDefault(); setScale("auto"); }
+});
 function fail(e) { toast((t(e.message) || e.message) + (e.data && e.data.detail ? " " + e.data.detail : ""), true); }
 function modal(html) { $("modalBox").innerHTML = html; $("modal").style.display = "flex"; }
 function closeModal() { $("modal").style.display = "none"; }
@@ -644,6 +681,7 @@ async function loadState() {
     S = await api("/api/settings", {ui_lang: ["pt", "es", "fr"].includes(sys) ? sys : "en"});
   }
   L = S.settings.ui_lang || "en"; $("lang").value = L;
+  applyScale();
   $("verLbl").textContent = S.version || "";
   $("buildLbl").textContent = S.build_label ? "  |  " + S.build_label : "";
   document.title = "Property Archive " + (S.version || "") + (S.build_label ? "  |  " + S.build_label : "");
@@ -1376,6 +1414,7 @@ function setZoom(z, cx, cy) {
     pv.style.setProperty("--zoom", z); zoom = z;
     sc.scrollLeft = px * z - x; sc.scrollTop = py * z - y;
   } else { pv.style.setProperty("--zoom", z); zoom = z; }
+  pv.classList.toggle("fitpage", z === 1);
   if ($("fv_zoom")) $("fv_zoom").textContent = t("zoom") + " " + Math.round(zoom * 100) + "%";
 }
 (function zoomGestures() {
@@ -2384,7 +2423,9 @@ function pvShow() {
   $("pvBody").innerHTML = `<div class="pvstage ${photo ? "photo" : ""}" id="pvStage"><div class="pvin" id="pvIn"></div></div>`;
   const u = encodeURIComponent(d.updated_at || d.filed_at || "");
   if (photo) $("pvIn").innerHTML = `<img src="/doc-file/${d.id}?u=${u}" alt="">`;
-  else { showPages($("pvIn"), "doc=" + d.id, "/preview/doc/" + d.id + "?u=" + u); }
+  else { showPages($("pvIn"), "doc=" + d.id, "/preview/doc/" + d.id + "?u=" + u).then(() => {
+    const im = $("pvIn") && $("pvIn").querySelector("img");
+    if (im) im.addEventListener("load", () => pvZoom(PV.zoom, true), {once: true}); }); }
   pvZoom(1, true);
   pvBind();
   // the next photo loads while this one is looked at
@@ -2396,7 +2437,7 @@ function pvZoom(z, reset, cx, cy) {
   PV.zoom = Math.min(6, Math.max(1, z));
   const fit = Math.min(st.clientWidth, pvIsImage(PV.list[PV.i]) ? st.clientWidth : 1000);
   // fit: a page fills the height (photo) or a comfortable reading width (document); zoom multiplies it
-  const base = pvIsImage(PV.list[PV.i]) ? Math.min(st.clientWidth, (st.clientHeight - 36) * pvRatio()) : Math.min(fit, 900);
+  const base = Math.min(st.clientWidth - 140, (st.clientHeight - 36) * pvRatio());
   inn.style.width = Math.round(base * PV.zoom + 140) + "px";
   st.classList.toggle("zoomed", PV.zoom > 1);
   $("pvZl").textContent = Math.round(PV.zoom * 100) + "%";
@@ -2405,10 +2446,11 @@ function pvZoom(z, reset, cx, cy) {
     st.scrollLeft = (st.scrollLeft + cx) * k - cx; st.scrollTop = (st.scrollTop + cy) * k - cy;
   }
 }
-function pvRatio() { const im = $("pvIn") && $("pvIn").querySelector("img"); return im && im.naturalHeight ? im.naturalWidth / im.naturalHeight : 1.5; }
+function pvRatio() { const im = $("pvIn") && $("pvIn").querySelector("img"); return im && im.naturalHeight ? im.naturalWidth / im.naturalHeight : (pvIsImage(PV.list[PV.i]) ? 1.5 : 0.707); }
 function pvBind() {
   const st = $("pvStage");
-  const im = st.querySelector("img"); if (im && pvIsImage(PV.list[PV.i])) im.onload = () => pvZoom(PV.zoom, true);
+  const fix = () => { const im = st.querySelector("img"); if (im) { if (im.complete && im.naturalHeight) pvZoom(PV.zoom, true); else im.addEventListener("load", () => pvZoom(PV.zoom, true), {once: true}); } };
+  fix(); setTimeout(fix, 300);
   st.addEventListener("wheel", e => {
     if (!e.ctrlKey) return;                 // trackpad pinch arrives as Ctrl + wheel
     e.preventDefault();
@@ -2604,7 +2646,7 @@ document.addEventListener("keydown", e => {
   sortSel = new Set(); renderSort();
 });
 /* ---- TO IDENTIFY: one screen for every file the program did not file by itself */
-let qFilter = "", qCur = null, qSel = new Set(), qLast = null;
+let qFilter = "", qCur = null, qSel = new Set(), qLast = null, qShowAll = false;
 function queueFiles(filter) {
   return Object.keys(rows).filter(fn => {
     const pid = String(rows[fn].f.property_id || uploadProp[fn] || "");
@@ -2658,7 +2700,11 @@ function renderQueue() {
         <h3>${t("process")}</h3>
         <select id="qProp" class="${pid ? "" : "warn"}">${!pid && many ? `<option value="">${t("choose_property")}</option>` : ""}${propOptions(pid, true)}</select>
         <h3>${t("queue_what")}</h3>
-        <div class="qtypes">${common.map(tbtn).join("")}</div>${groups}
+        <div class="tsearch"><input type="text" id="qType" autocomplete="off" placeholder="${esc(t("type_search_ph"))}" value="${esc(dt ? propTypeName(dt) : "")}">
+          <div class="tsug" id="qSug" style="display:none"></div></div>
+        <div class="qtypes" style="margin-top:8px">${common.map(tbtn).join("")}</div>
+        <button class="btn link" id="qAllTypes" style="margin-top:6px">${qShowAll ? t("types_hide") : t("types_all")}</button>
+        ${qShowAll ? groups : ""}
         ${dt === "despesa" && !many ? `<div class="grid3" style="margin-top:10px">
             <div><label>${t("exp_amount")} (€)</label><input type="text" id="qAmt" value="${esc(f.total || "")}"></div>
             <div><label>${t("exp_cat")}</label><select id="qCat">${(S.exp_cats || []).map(k => `<option value="${k}" ${f.exp_cat === k ? "selected" : ""}>${esc(cats[k] || k)}</option>`).join("")}</select></div>
@@ -2691,6 +2737,8 @@ function renderQueue() {
     undoRows(t("orph_undo"), tg); tg.forEach(fn => setProp(fn, +v || null)); renderQueue();
   };
   $("queuePage").querySelectorAll(".qtypes button").forEach(b => b.onclick = () => { undoRows(t("bulk_type"), tg); tg.forEach(fn => setDocType(fn, b.dataset.k)); renderQueue(); });
+  $("qAllTypes").onclick = () => { qShowAll = !qShowAll; renderQueue(); };
+  typeSearch($("qType"), $("qSug"), p, async k => { undoRows(t("bulk_type"), tg); tg.forEach(fn => setDocType(fn, k)); renderQueue(); });
   const bindF = (id, fn2) => $(id) && ($(id).onchange = fn2);
   bindF("qAmt", e => { f.total = e.target.value; });
   bindF("qCat", e => { f.exp_cat = e.target.value; });
@@ -2709,6 +2757,53 @@ function renderQueue() {
     qLast = fn; renderQueue();
   });
   const cur = $("qStrip").querySelector(".qth.cur"); if (cur) cur.scrollIntoView({block: "nearest", inline: "center"});
+}
+/* Type the kind of document: matching kinds appear as you type (in any of the words of their name), arrows and Enter
+   choose. A kind that does not exist yet can be saved for this business, and is then offered like the others. */
+function typeSearch(inp, box, p, pick) {
+  let hits = [], hi = 0;
+  const all = () => (S.prop_types || []).map(x => x[0]);
+  const draw = () => {
+    const q = plainTxt(inp.value.trim());
+    if (!q) { box.style.display = "none"; return; }
+    const words = q.split(/\s+/);
+    hits = all().filter(k => { const n = plainTxt(propTypeName(k)); return words.every(w => n.includes(w)); })
+      .sort((a, b) => plainTxt(propTypeName(a)).indexOf(words[0]) - plainTxt(propTypeName(b)).indexOf(words[0])).slice(0, 8);
+    const exact = hits.some(k => plainTxt(propTypeName(k)) === q);
+    const items = hits.map(k => ({k, html: `${esc(propTypeName(k))} <span class="muted small">${esc(stageName(p ? typeStage(k, p) : ptype(k)[1]) || "")}</span>`}));
+    if (!exact) items.push({k: "__new", html: `<b>+ ${esc(t("type_new").replace("{x}", inp.value.trim()))}</b>`});
+    hi = Math.min(hi, items.length - 1);
+    box.innerHTML = items.map((it, i) => `<div class="ts ${i === hi ? "on" : ""}" data-k="${it.k}">${it.html}</div>`).join("");
+    box.style.display = "";
+    box.querySelectorAll(".ts").forEach(el => el.onmousedown = ev => { ev.preventDefault(); choose(el.dataset.k); });
+  };
+  const choose = async k => {
+    box.style.display = "none";
+    if (k === "__new") {
+      const name = inp.value.trim(); if (!name) return;
+      const stage = await new Promise(res => {
+        const st = p ? stagesOf(p) : ["angariacao", "mediacao", "preparacao", "comercializacao", "reserva", "escritura", "arrendamento", "fecho"];
+        modal(`<h2>${esc(t("type_new_h"))}</h2><p><b>${esc(name)}</b></p><label>${t("type_new_stage")}</label>
+          <select id="tnStage"><option value="">${t("type_any_stage")}</option>${st.map(x => `<option value="${x}">${esc(stageName(x))}</option>`).join("")}</select>
+          <p class="muted small">${t("type_new_help")}</p>
+          <div class="actions"><button class="btn" id="tnOk">${t("save")}</button><button class="btn ghost" id="tnNo">${t("cancel")}</button></div>`);
+        $("tnOk").onclick = () => { const v = $("tnStage").value; closeModal(); res(v); };
+        $("tnNo").onclick = () => { closeModal(); res(null); };
+      });
+      if (stage === null) return;
+      try { const r = await api("/api/types", {name, stage}); S = Object.assign(S, r.state); toast(t("type_saved").replace("{x}", name)); pick(r.key); } catch (e) { fail(e); }
+      return;
+    }
+    pick(k);
+  };
+  inp.oninput = () => { hi = 0; draw(); };
+  inp.onfocus = () => { inp.select(); };
+  inp.onblur = () => setTimeout(() => { box.style.display = "none"; }, 150);
+  inp.onkeydown = e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); hi = Math.max(0, hi + (e.key === "ArrowDown" ? 1 : -1)); draw(); }
+    else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); const el = box.querySelectorAll(".ts")[hi]; if (el && box.style.display !== "none") choose(el.dataset.k); }
+    else if (e.key === "Escape") { box.style.display = "none"; }
+  };
 }
 async function qFileNow() {
   const tg = qTargets().filter(fn => !rows[fn].item.reading && !rows[fn].need.length);
@@ -3205,6 +3300,10 @@ function renderSettings() {
       <label class="check"><input type="checkbox" id="s_auto" ${s.auto_file !== false ? "checked" : ""}> ${t("set_auto_file")}</label>
       <div class="muted small">${t("set_auto_file_help")}</div>
       <div class="small" style="margin-top:8px">${t("set_ocr")}: <b style="color:${S.ocr === "ok" ? "#00B050" : "#FF4040"}">${S.ocr === "ok" ? t("set_ocr_ok") : t("set_ocr_no") + " (" + esc(S.ocr || "") + ")"}</b></div>
+      <h3 style="margin-top:16px">${t("ui_size")}</h3>
+      <select id="s_scale" style="max-width:260px"><option value="auto">${t("ui_size_auto")} (${Math.round(uiScale() * 100)}%)</option>
+        ${[0.8, 0.9, 1, 1.1, 1.25, 1.4].map(v => `<option value="${v}" ${String(s.ui_scale) === String(v) ? "selected" : ""}>${Math.round(v * 100)}%</option>`).join("")}</select>
+      <div class="muted small">${t("ui_size_help")}</div>
       <h3 style="margin-top:16px">Invoice Archive</h3>
       <label>${t("set_ia_inbox")}</label><div class="pathrow"><input type="text" id="s_ia_inbox" value="${esc(s.ia_inbox || "")}" placeholder="${esc(S.ia_inbox || t("set_ia_none"))}">
         <button class="btn ghost small" onclick="chooseFolder('ia_inbox')">${t("choose")}</button></div>
@@ -3212,6 +3311,10 @@ function renderSettings() {
       <label class="check" style="margin-top:8px"><input type="checkbox" id="s_ia_auto" ${s.ia_auto ? "checked" : ""}> ${t("set_ia_auto")}</label>
       <div class="actions"><button class="btn" onclick="saveFiling()">${t("save")}</button></div>
     </div>
+    <div class="card"><h2>${t("set_custom_types")}</h2>
+      ${(s.custom_types || []).length ? (s.custom_types || []).map(c => `<div class="person"><div><b>${esc(c.name)}</b> <span class="muted small">${esc(c.stage ? stageName(c.stage) : t("type_any_stage"))}</span></div>
+        <button class="btn link" onclick="removeType('${c.key}')">&times;</button></div>`).join("") : `<p class="muted small">${t("set_custom_none")}</p>`}
+      <div class="muted small" style="margin-top:6px">${t("set_custom_help")}</div></div>
     <div class="card"><h2>${t("set_props")}</h2>
       <div class="grid3">
         <div><label>${t("set_alert_days")}</label><input type="number" id="s_alert" min="0" max="365" value="${esc(s.alert_days || 30)}"></div>
@@ -3319,8 +3422,11 @@ async function resetStages() {
   if (!await confirmBox(t("set_stages_default_q"), t("set_stages_default"))) return;
   try { await api("/api/settings", {stage_docs: null, stage_tasks: null}); toast(t("saved")); await loadState(); renderSettings(); } catch (e) { fail(e); }
 }
+async function removeType(key) {
+  try { S = await api("/api/types/" + key, undefined, "DELETE"); toast(t("saved")); renderSettings(); } catch (e) { fail(e); }
+}
 async function saveFiling() {
-  try { await api("/api/settings", {auto_file: $("s_auto").checked, ia_inbox: $("s_ia_inbox").value.trim(), ia_auto: $("s_ia_auto").checked});
+  try { await api("/api/settings", {auto_file: $("s_auto").checked, ia_inbox: $("s_ia_inbox").value.trim(), ia_auto: $("s_ia_auto").checked, ui_scale: $("s_scale").value});
         toast(t("saved")); await loadState(); renderSettings(); } catch (e) { fail(e); }
 }
 async function saveProps() {

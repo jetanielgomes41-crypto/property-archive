@@ -105,6 +105,8 @@ DEFAULT_SETTINGS = {
     "month_folders_v": 2,            # Property Archive starts with numbered month folders, nothing to move
     "prop_name_pattern": "{type}_{ref}_{date}",
     "auto_file": True,               # V3: a document the program is sure about is filed at once
+    "custom_types": [],              # kinds of document added by the user: [{"key": "c_...", "name": "...", "stage": ""}]
+    "ui_scale": "auto",              # size of the screen: "auto" or a number (0.8 .. 1.4)
     "ia_inbox": "",                  # Invoice Archive's inbox (empty: found by itself)
     "ia_auto": False,                # copy every expense receipt to Invoice Archive when it is filed
     "alert_days": 30,                # a document that expires within this many days is shown as "expires soon"
@@ -3083,3 +3085,65 @@ def learn_numbers(con, p, f):
             con.execute(f"UPDATE properties SET {k}=?, updated=? WHERE id=?", (v, now(), p["id"]))
             plog(con, p["id"], "learned", {k: v})
             p[k] = v
+
+
+
+# ---------------------------------------------------------------- kinds of document added by the user
+def register_custom_types(s=None):
+    """Adds the user's own kinds of document to the lists every part of the program uses (in place, so every
+    reference sees them). Called at start and whenever the list changes."""
+    s = s or get_settings()
+    for lst in (PROP_TYPES,):
+        lst[:] = [x for x in lst if not x[0].startswith("c_")]
+    PROP_TYPE_KEYS[:] = [x for x in PROP_TYPE_KEYS if not x.startswith("c_")]
+    CHECK_KEYS[:] = [x for x in CHECK_KEYS if not x.startswith("c_")]
+    for names in PROP_TYPE_NAMES.values():
+        for k in [k for k in names if k.startswith("c_")]:
+            del names[k]
+    other = next(i for i, x in enumerate(PROP_TYPES) if x[0] == "prop_other")
+    for c in s.get("custom_types") or []:
+        k, name, stage = c.get("key"), str(c.get("name") or "").strip(), c.get("stage") or ""
+        if not (k and k.startswith("c_") and name):
+            continue
+        PROP_TYPES.insert(other, (k, stage if stage in ALL_STAGES else "", 0, ""))
+        other += 1
+        PROP_TYPE_KEYS.append(k)
+        CHECK_KEYS.append(k)
+        for names in PROP_TYPE_NAMES.values():
+            names[k] = name
+        PROP_HOME[k] = stage if stage in ALL_STAGES else ""
+        PROP_VALIDITY[k] = 0
+        PROP_SPECIAL[k] = ""
+
+
+def add_custom_type(name, stage=""):
+    name = re.sub(r"\s+", " ", str(name or "")).strip()[:60]
+    if not name:
+        raise ValueError("err_type_name")
+    s = get_settings()
+    for k in PROP_TYPE_KEYS:                      # an existing kind with that name: use it
+        if plain(prop_type_name(k, s.get("ui_lang") or "pt")) == plain(name):
+            return k
+    key = "c_" + (re.sub(r"[^a-z0-9]+", "_", plain(name)).strip("_")[:30] or "doc")
+    keys = {c.get("key") for c in s.get("custom_types") or []}
+    base, n = key, 2
+    while key in keys:
+        key, n = f"{base}_{n}", n + 1
+    s["custom_types"] = (s.get("custom_types") or []) + [{"key": key, "name": name, "stage": stage if stage in ALL_STAGES else ""}]
+    save_settings(s)
+    register_custom_types(s)
+    return key
+
+
+def remove_custom_type(key):
+    s = get_settings()
+    con = db(s)
+    try:
+        used = con.execute("SELECT COUNT(*) FROM documents WHERE doc_type=? AND removed=0", (key,)).fetchone()[0]
+    finally:
+        con.close()
+    if used:
+        raise ValueError("err_type_used")
+    s["custom_types"] = [c for c in s.get("custom_types") or [] if c.get("key") != key]
+    save_settings(s)
+    register_custom_types(s)

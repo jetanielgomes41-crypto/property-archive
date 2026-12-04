@@ -1017,3 +1017,32 @@ Object.assign(T.pt, {set_ocr: "Leitura de digitalizações", set_ocr_ok: "ativa"
 Object.assign(T.en, {set_ocr: "Reading scans", set_ocr_ok: "on", set_ocr_no: "not available on this computer"});
 Object.assign(T.fr, {set_ocr: "Lecture des scans", set_ocr_ok: "active", set_ocr_no: "indisponible sur cet ordinateur"});
 Object.assign(T.es, {set_ocr: "Lectura de escaneos", set_ocr_ok: "activa", set_ocr_no: "no disponible en este ordenador"});
+/* V3.0.2 */
+Object.assign(T.pt, {type_search_ph: "Escreva o documento: certidão, cpcv, planta...", types_all: "Ver todos os tipos", types_hide: "Esconder a lista",
+  type_new: "Guardar \"{x}\" como novo tipo de documento", type_new_h: "Novo tipo de documento", type_new_stage: "Em que etapa costuma aparecer?",
+  type_any_stage: "Na etapa em que o processo estiver", type_new_help: "Fica disponível para todos os processos. Pode apagá-lo em Definições enquanto não tiver documentos.",
+  type_saved: "Novo tipo guardado: {x}", set_custom_types: "Tipos de documento próprios", set_custom_none: "Ainda não criou nenhum.",
+  set_custom_help: "Crie-os em Por identificar: escreva o nome e escolha \"Guardar como novo tipo\".", ui_size: "Tamanho no ecrã", ui_size_auto: "Automático",
+  ui_size_help: "Automático segue o tamanho da janela. Ctrl + e Ctrl - mudam o tamanho, Ctrl 0 volta ao automático.",
+  err_type_name: "Escreva o nome do documento.", err_type_used: "Este tipo tem documentos arquivados e não pode ser apagado."});
+Object.assign(T.en, {type_search_ph: "Type the document: certidão, cpcv, floor plan...", types_all: "See every kind", types_hide: "Hide the list",
+  type_new: "Save \"{x}\" as a new kind of document", type_new_h: "New kind of document", type_new_stage: "In which stage does it usually come?",
+  type_any_stage: "In whatever stage the process is", type_new_help: "It becomes available for every process. You can delete it in Settings while it has no documents.",
+  type_saved: "New kind saved: {x}", set_custom_types: "Your own kinds of document", set_custom_none: "None yet.",
+  set_custom_help: "Make them in To identify: type the name and choose \"Save as a new kind\".", ui_size: "Size on screen", ui_size_auto: "Automatic",
+  ui_size_help: "Automatic follows the size of the window. Ctrl + and Ctrl - change the size, Ctrl 0 goes back to automatic.",
+  err_type_name: "Type the name of the document.", err_type_used: "This kind has filed documents and cannot be deleted."});
+Object.assign(T.fr, {type_search_ph: "Tapez le document : certidão, cpcv, plan...", types_all: "Voir tous les types", types_hide: "Masquer la liste",
+  type_new: "Enregistrer « {x} » comme nouveau type de document", type_new_h: "Nouveau type de document", type_new_stage: "À quelle étape arrive-t-il d'habitude ?",
+  type_any_stage: "À l'étape où se trouve le dossier", type_new_help: "Il devient disponible pour tous les dossiers. Vous pouvez le supprimer dans Réglages tant qu'il n'a pas de documents.",
+  type_saved: "Nouveau type enregistré : {x}", set_custom_types: "Vos propres types de document", set_custom_none: "Aucun pour l'instant.",
+  set_custom_help: "Créez-les dans À identifier : tapez le nom et choisissez « Enregistrer comme nouveau type ».", ui_size: "Taille à l'écran", ui_size_auto: "Automatique",
+  ui_size_help: "Automatique suit la taille de la fenêtre. Ctrl + et Ctrl - changent la taille, Ctrl 0 revient à l'automatique.",
+  err_type_name: "Tapez le nom du document.", err_type_used: "Ce type a des documents classés et ne peut pas être supprimé."});
+Object.assign(T.es, {type_search_ph: "Escriba el documento: certidão, cpcv, plano...", types_all: "Ver todos los tipos", types_hide: "Ocultar la lista",
+  type_new: "Guardar \"{x}\" como nuevo tipo de documento", type_new_h: "Nuevo tipo de documento", type_new_stage: "¿En qué etapa suele aparecer?",
+  type_any_stage: "En la etapa en que esté el proceso", type_new_help: "Queda disponible para todos los procesos. Puede borrarlo en Ajustes mientras no tenga documentos.",
+  type_saved: "Nuevo tipo guardado: {x}", set_custom_types: "Tipos de documento propios", set_custom_none: "Aún no ha creado ninguno.",
+  set_custom_help: "Créelos en Por identificar: escriba el nombre y elija \"Guardar como nuevo tipo\".", ui_size: "Tamaño en pantalla", ui_size_auto: "Automático",
+  ui_size_help: "Automático sigue el tamaño de la ventana. Ctrl + y Ctrl - cambian el tamaño, Ctrl 0 vuelve al automático.",
+  err_type_name: "Escriba el nombre del documento.", err_type_used: "Este tipo tiene documentos archivados y no se puede borrar."});

@@ -62,7 +62,7 @@ app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "3.0.1"
+APP_VERSION = "3.0.2"
 read_cache = {}
 uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
@@ -1317,6 +1317,25 @@ def property_detail(pid):
 
 
 # ---------------------------------------------------------------- expenses
+@app.route("/api/types", methods=["POST"])
+def types_add():
+    b = request.get_json() or {}
+    try:
+        k = core.add_custom_type(b.get("name"), b.get("stage") or "")
+    except ValueError as e:
+        return err(str(e))
+    return jsonify(key=k, state=state())
+
+
+@app.route("/api/types/<key>", methods=["DELETE"])
+def types_remove(key):
+    try:
+        core.remove_custom_type(key)
+    except ValueError as e:
+        return err(str(e))
+    return jsonify(state())
+
+
 @app.route("/api/expenses", methods=["POST"])
 def expense_save():
     try:
@@ -1926,6 +1945,10 @@ def serve(port):
         except Exception as e:
             print("search index failed:", repr(e), flush=True)
     threading.Thread(target=_index, daemon=True).start()
+    try:
+        core.register_custom_types()
+    except Exception as e:
+        print("custom types:", repr(e), flush=True)
     import logging
     import importlib.metadata as md
     try:                                   # Werkzeug 3.1.9 asks for its own version at start; a build without the

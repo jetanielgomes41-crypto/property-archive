@@ -4,6 +4,14 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V3.0.2
+Install: update file (drop it onto the window) or full download. Coming from V2: full download
+- To identify: type the kind of document and pick it from the suggestions (arrows and Enter); one or several selected files at once
+- A kind that does not exist yet: "Save as a new kind of document", with the stage it belongs to; it is then offered everywhere (Settings lists them, and deletes one with no documents)
+- Documents open whole, fitted to the window, in the viewer, in To identify and in the large view; zoom only when you want it
+- The program follows the size of the screen (smaller on a laptop, larger on a big monitor); Settings > Size on screen, or Ctrl + / Ctrl - / Ctrl 0
+- A passed stage with missing documents shows its number in amber
+
 ## V3.0.1
 Install: update file (drop it onto the window) or full download. Coming from V2: full download
 - Settings > Filing shows whether reading scans works on this computer
