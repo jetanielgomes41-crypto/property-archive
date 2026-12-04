@@ -429,6 +429,37 @@ def big_photo(filename):
         return False
 
 
+CAMERA_NAMES = re.compile(r"^(img|dsc|dscn|dscf|pxl|p\d{7}|gopr|dji|photo|foto|whatsapp image|image|imagem|screenshot_\d|_mg)", re.I)
+SCAN_NAMES = re.compile(r"scan|digitaliz|documento|\bdoc\b|\bcc\b|cartao|cart[aã]o|passaporte|\bbi\b|identifica|recibo|contrato|declara", re.I)
+
+
+def looks_like_paper(filename):
+    """A scanned or photographed page is mostly white paper with little colour; a photo of a house is not."""
+    try:
+        from PIL import Image
+        with Image.open(os.path.join(core.inbox_dir(), filename)) as im:
+            hsv = im.convert("RGB").resize((96, 96)).convert("HSV")
+            px = list(hsv.getdata())
+        paper = sum(1 for h, sat, v in px if v > 210 and sat < 32)
+        return paper / len(px) > 0.45
+    except Exception:
+        return False
+
+
+def image_is_photo(filename):
+    """An image with no text on it is a photo of the property, unless its name or its look says it is a scanned page
+    (an ID card, a receipt): those stay for a human to say what they are."""
+    ext = os.path.splitext(filename)[1].lower()
+    name = os.path.splitext(os.path.basename(filename))[0]
+    if ext in (".tif", ".tiff"):                       # scanners write TIF, cameras don't
+        return False
+    if CAMERA_NAMES.search(name):
+        return not looks_like_paper(filename)
+    if SCAN_NAMES.search(name):
+        return False
+    return big_photo(filename) or not looks_like_paper(filename)
+
+
 def photo_date(filename):
     """The day a photo was taken (from the camera's data), or today."""
     try:
@@ -465,7 +496,7 @@ def prop_suggestion(r, filename, sug, con):
     sug["descricao"] = prop.get("descricao") or ""
     if sug["family"] == "property":
         if os.path.splitext(filename)[1].lower() in core.IMAGE_EXT and not r.get("has_text") and not prop.get("prop_type") \
-                and big_photo(filename):
+                and image_is_photo(filename):
             prop = dict(prop, prop_type="photos")      # a large camera image without text: a photo of the property, not a scan
         sug["doc_type"] = prop.get("prop_type") or ""
         sug["doc_date"] = prop.get("doc_date") or sug.get("doc_date") or ""

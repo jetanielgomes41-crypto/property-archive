@@ -9,6 +9,7 @@ Install: update file (drop it onto the window) or full download
 - A document with no date on it (ID scan, other document) no longer blocks filing: the file's own date is used, shown in grey, and can be corrected
 - No valid-until date is worked out from a file date, since it is not the real issue date; typing the issue date works it out
 - Changing the date on a ticked line while others are ticked asks too: this file only, or all the ticked ones
+- Images (JPG, PNG) with no text are filed as Fotografias by themselves, also small ones and WhatsApp photos; an image that looks like a scanned page (mostly white paper) or is named like one (scan, cc, cartão, documento) waits to be identified; a file named "planta" goes to Plantas, as a PDF or an image
 
 ## V2.1.1
 Install: update file (drop it onto the window) or full download
