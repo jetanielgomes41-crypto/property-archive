@@ -4,6 +4,13 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V3.3.0
+Install: update file (drop it onto the window) or full download. Coming from V3.1 or older: full download
+- The official mediation contract (CMI, annex of Portaria n.º 228/2018) is included, word for word from Diário da República. It is filled from the process, the company and the client: number, agency, client, capacity (Proprietário, Senhorio, Trespassante), property, business ticked, price and price in words, commission (percentage or fixed, with VAT), insurance, place and date. What only the people signing know stays to be written in the form or by hand
+- Offered in sales, rentals and trespasse. Not in purchases: the official text says the client owns the property, so a buyer's mediation needs the agency's own model approved by IMPIC
+- Each template says which kinds of process it is for (Settings > Contracts, when checking a template); the Contracts tab of a process shows only those, and says how many are hidden
+- Settings > Your company: registry number of the agency (empty: the NIPC)
+
 ## V3.2.0
 Install: full download (new: iPhone photos). The update file works too, but without HEIC photos
 - Four kinds of process, each with its own stages and documents: Venda, Compra (the agency works for the buyer: client, search and visits, reserve, deed), Arrendamento, Trespasse (business transfer: activity licence, lease of the premises, accounts, promissory contract, transfer contract, notice to the landlord)

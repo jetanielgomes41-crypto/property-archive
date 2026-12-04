@@ -294,9 +294,12 @@ def settings_api():
         except (TypeError, ValueError):
             s["video_warn_gb"] = 2
         core.save_settings(s)
-        if s.get("setup_done") and not s.get("starter_done") and not core.library_problem(s):
+        if s.get("setup_done") and not core.library_problem(s):
             try:
-                contracts.make_starter()
+                if not s.get("starter_done"):
+                    contracts.make_starter()
+                if not core.get_settings().get("cmi_done"):
+                    contracts.make_cmi()
             except Exception as e:
                 print("starter template:", repr(e), flush=True)
         if core.library_problem(s):
@@ -1475,6 +1478,7 @@ def template_preview(tid):
         finally:
             con.close()
         vals["contract.number"] = f"{n:03d}/{y}"
+        vals["contract.seq"], vals["contract.year"] = f"{n:03d}", str(y)
     vals.update({k: v for k, v in (b.get("values") or {}).items() if k != "_picked"})
     return jsonify(html=contracts.preview_html(contracts.template_path(t), t["fields"], vals, highlight=b.get("highlight", True)), known=vals)
 
@@ -2268,6 +2272,7 @@ def serve(port):
     try:
         if core.library(core.get_settings()) and core.get_settings().get("setup_done"):
             contracts.make_starter()
+            contracts.make_cmi()
     except Exception as e:
         print("starter template:", repr(e), flush=True)
     import logging

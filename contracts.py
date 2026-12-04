@@ -60,7 +60,8 @@ def _is_heading(p):
     if p.style is not None and str(p.style.name).lower().startswith(("heading", "título", "titulo", "title")):
         return True
     if HEADING.match(t):
-        return True
+        # "Cláusula 2.ª" or "1. Imóvel" are headings; "2 — Qualquer alteração ao preço ... à Mediadora." is a numbered sentence
+        return not re.match(r"^\s*\d", t) or (len(t) < 70 and not t.endswith((".", ":", ";")))
     runs = [r for r in p.runs if r.text.strip()]
     return bool(runs) and all(r.bold for r in runs) and len(t) < 90 and not BLANK.search(t)
 
@@ -128,7 +129,10 @@ SOURCES = ["company.name", "company.nipc", "company.hq", "company.address", "com
            "property.address", "property.place", "property.parish", "property.municipality", "property.registry_office",
            "property.descricao", "property.artigo", "property.license", "property.typology", "property.area", "property.type",
            "deal.price", "deal.price_words", "deal.commission", "deal.vat", "deal.duration",
-           "process.ref", "contract.number", "contract.date", "contract.place", "manual"]
+           "process.ref", "contract.number", "contract.date", "contract.place",
+           # V3.3, for the official model
+           "company.registry_no", "owner.role_word", "property.rooms", "deal.commission_pct", "deal.commission_amount",
+           "deal.commission_words", "deal.vat_pct", "deal.vat_fixed", "contract.seq", "contract.year", "contract.day", "contract.month", "manual"]
 
 
 AFTER = [(r"^\s*(euros?\s*,?\s*)?\)?\s*,?\s*por extenso", "deal.price_words"), (r"^\s*(meses|dias|anos)\b", "deal.duration"),
@@ -264,10 +268,34 @@ def values_for(pid, extra=None, fields=None, picked=None):
         c = str(p.get("commission") or "").strip()
         if c:
             v["deal.commission"] = c
+            if "%" in c:                          # 5%: the percentage clause; 9 000 €: the fixed amount clause
+                v["deal.commission_pct"] = c.replace("%", "").strip()
+                v["check.comm_pct"] = True
+            else:
+                amt = core.money_str(re.sub(r"[^\d,.]", "", c).replace(".", "").replace(",", ".") if re.search(r"\d", c) else "")
+                if amt:
+                    v["deal.commission_amount"] = money_pt(amt)
+                    v["deal.commission_words"] = euros_words(float(amt))
+                    v["check.comm_fixed"] = True
+        m = re.search(r"\bT\s*(\d+)", p.get("typology") or "", re.I)
+        if m:
+            v["property.rooms"] = m.group(1)
+        v["owner.role_word"] = {"rent": "Senhorio", "transfer": "Trespassante", "buy": "Outro"}.get(base, "Proprietário")
         v["check.sale"] = base in ("sale", "buy")
         v["check.rent"] = base == "rent"
         v["check.trespasse"] = base == "transfer"
     v["contract.date"] = fmt_date(date.today().isoformat(), long=True)
+    today = date.today()
+    v["contract.day"], v["contract.year"] = str(today.day), str(today.year)
+    v["contract.month"] = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro",
+                           "dezembro"][today.month - 1]
+    if not v.get("company.registry_no"):           # the commercial registry number is the NIPC
+        v["company.registry_no"] = comp.get("nipc") or ""
+    v.setdefault("deal.vat", "23")
+    if v.get("check.comm_pct"):                    # the VAT goes in the remuneration clause that is used
+        v["deal.vat_pct"] = v["deal.vat"]
+    if v.get("check.comm_fixed"):
+        v["deal.vat_fixed"] = v["deal.vat"]
     v["contract.place"] = comp.get("city") or ""
     v.update(extra or {})
     return v
@@ -602,6 +630,7 @@ def generate(tid, pid, values):
     vals = values_for(pid, fields=t.get("fields"), picked=(values or {}).get("_picked"))
     if num:
         vals["contract.number"] = f"{num:03d}/{year}"
+        vals["contract.seq"], vals["contract.year"] = f"{num:03d}", str(year)
     vals.update({k: v for k, v in (values or {}).items() if k != "_picked"})
     tmpd = os.path.join(core.APP_DIR, "data", "tmp")
     os.makedirs(tmpd, exist_ok=True)
@@ -725,3 +754,201 @@ def make_starter():
                     f["source"], f["label"] = src, label
     core.save_settings(s)
     return t
+
+
+# ---------------------------------------------------------------- the official mediation contract (V3.3)
+# Annex of Portaria n.º 228/2018, de 13 de agosto (Diário da República, 1.ª série, n.º 155), word for word.
+# Official legal texts are not protected by copyright. The lines where a choice is marked with an X are boxes (☐) here,
+# so the program can tick them; nothing else differs from the published model.
+CMI_ID = "cmi_oficial"
+CMI_NAME = "Contrato de mediação imobiliária (modelo oficial, Portaria 228/2018)"
+CMI_PARAS = [
+    ('title', 'Contrato de mediação imobiliária n.º___/_______'),
+    ('body', 'Entre'),
+    ('body', '__________________________________, com sede social na _____________________________________, com o capital social de _____________ Euros, e com o NIPC ___________________, matriculada na Conservatória do Registo Comercial de ______________________, sob o n.º __________________, detentora da licença AMI n.º _____________, emitida pelo Instituto dos Mercados Públicos, do Imobiliário e da Construção I. P. (IMPIC, I. P.), adiante designada como Mediadora,'),
+    ('body', 'e'),
+    ('body', '________________________________________ (nome do cliente pessoa singular ou coletiva), (estado civil) ______________, sob o regime de bens ___________________, com (cônjuge) ________________________________________, residente(s) na __________________________________, em _______________, portador(es) do(s) CC/BI n.os _______________ e ________________, e contribuinte(s) fiscal(is) n.os _______________ e _________________, aqui representada pelo seu sócio gerente/administrador/procurador/gestor de negócios com poderes para o ato, com domicílio profissional na sede da sua representada, adiante designado(s) como Segundo(s) Contratante(s) na qualidade de ________________________ (Proprietário; Senhorio; Trespassante; Outro), é celebrado o presente Contrato de Mediação Imobiliária que se rege pelas seguintes cláusulas:'),
+    ('clause', 'Cláusula 1.ª'),
+    ('ctitle', 'Identificação do Imóvel'),
+    ('body', 'O Segundo Contratante é proprietário e legítimo possuidor da fração autónoma/prédio (rústico/urbano)/estabelecimento comercial, destinado(a) a ___________________, sendo constituído por ____ divisões assoalhadas, com área total de ____ m², sito na (Rua, Avenida) ___________________________________, em _________________, (freguesia) _________________, (concelho) ___________________, descrito na Conservatória do Registo Predial de ________________, sob a ficha n.º _____, com licença de construção/utilização n.º ____, emitida pela Câmara Municipal de __________________, em ___/___/_____ e inscrito na matriz predial (urbana/rústica) com o artigo n.º _________ da freguesia de ____________________.'),
+    ('clause', 'Cláusula 2.ª'),
+    ('ctitle', 'Identificação do Negócio'),
+    ('body', '1 — A Mediadora obriga-se a diligenciar no sentido de conseguir interessado na ☐ Compra ☐ Trespasse ☐ Arrendamento ___________________, pelo preço de _______________ Euros (____________________________________), desenvolvendo para o efeito ações de promoção e recolha de informações sobre os negócios pretendidos e características dos respetivos imóveis.'),
+    ('body', '2 — Qualquer alteração ao preço fixado no número anterior deverá ser comunicada de imediato e por escrito à Mediadora.'),
+    ('clause', 'Cláusula 3.ª'),
+    ('ctitle', 'Ónus e Encargos'),
+    ('body', 'O imóvel encontra-se livre de quaisquer ónus ou encargos.'),
+    ('or', 'OU'),
+    ('body', 'O Segundo Contratante declara que sobre o imóvel descrito na cláusula 1.ª recaem os seguintes ónus e encargos (hipotecas e penhoras) ______________, pelo valor de ________________ Euros.'),
+    ('clause', 'Cláusula 4.ª'),
+    ('ctitle', 'Regime de Contratação'),
+    ('body', '1 — O Segundo Contratante contrata a Mediadora em regime de ☐ não exclusividade/☐ exclusividade.'),
+    ('body', '2 — O regime de exclusividade previsto no presente contrato implica que só a Mediadora contratada tem o direito de promover o negócio objeto do contrato de mediação imobiliária durante o respetivo período de vigência.'),
+    ('clause', 'Cláusula 5.ª'),
+    ('ctitle', 'Remuneração'),
+    ('body', '1 — A remuneração só será devida se a Mediadora conseguir interessado que concretize o negócio visado pelo presente contrato, nos termos e com as exceções previstas no artigo 19.º da Lei n.º 15/2013, de 8 de fevereiro.'),
+    ('body', '2 — O Segundo Contratante obriga-se a pagar à Mediadora a título de remuneração:'),
+    ('body', '☐ A quantia de ____% calculada sobre o preço pelo qual o negócio é efetivamente concretizado, acrescida de IVA à taxa legal de ____%.'),
+    ('or', 'OU'),
+    ('body', '☐ A quantia de _________________ Euros (_________________________________), acrescida do IVA à taxa legal de ____%.'),
+    ('body', '3 — O pagamento da remuneração apenas será efetuado nas seguintes condições:'),
+    ('body', '☐ O total da remuneração aquando da celebração da escritura ou conclusão do negócio visado.'),
+    ('or', 'OU'),
+    ('body', '☐ ___ % após a celebração do contrato-promessa e o remanescente ____% na celebração da escritura ou conclusão do negócio.'),
+    ('or', 'OU'),
+    ('body', '☐ O total da remuneração aquando da celebração do contrato-promessa.'),
+    ('clause', 'Cláusula 6.ª'),
+    ('ctitle', 'Obtenção de Documentos'),
+    ('body', '1 — No âmbito do presente contrato, a Mediadora, na qualidade de mandatária sem representação, obriga-se a prestar os serviços conducentes à obtenção da documentação necessária à concretização do(s) negócio(s) visado(s) pela mediação.'),
+    ('body', '2 — Pela prestação de serviços previstos no número anterior:'),
+    ('body', 'a) O segundo contratante pagará a quantia de ______________ (__________), acrescida de IVA à taxa legal de ____%.'),
+    ('or', 'OU'),
+    ('body', 'b) A remuneração pelos serviços referidos no número anterior considera-se incluída no montante acordado na cláusula 5.ª e só será devida nos termos aí descritos.'),
+    ('body', '3 — Sem prejuízo do disposto no n.º 2, a Mediadora mantém, sempre, o direito ao reembolso das despesas efetuadas com a obtenção da documentação.'),
+    ('note', '(Esta cláusula é facultativa e só deverá ser preenchida se as partes assim o pretenderem e acordarem.)'),
+    ('clause', 'Cláusula 7.ª'),
+    ('ctitle', 'Garantias da Atividade de Mediação'),
+    ('body', 'Para garantia da responsabilidade emergente da sua atividade profissional, a Mediadora celebrou um contrato de seguro obrigatório de responsabilidade civil no valor de ________________________ Euros, apólice n.º ___________________, através da seguradora _______________________________________.'),
+    ('clause', 'Cláusula 8.ª'),
+    ('ctitle', 'Prazo de Duração do Contrato'),
+    ('body', 'O presente contrato tem uma validade de ____ (dias/meses) contados a partir da data da sua celebração renovando-se automaticamente por iguais e sucessivos períodos de tempo, caso não seja denunciado por qualquer das partes contratantes através de carta registada com aviso de receção ou outro meio equivalente, com a antecedência mínima de 10 dias em relação ao seu termo.'),
+    ('clause', 'Cláusula 9.ª'),
+    ('ctitle', 'Dever de Colaboração e Obrigações do Segundo Contratante'),
+    ('body', '1 — O Segundo Contratante colaborará com a Mediadora na entrega de todos os elementos julgados necessários e úteis no prazo de _______ dias, a contar da data de assinatura do presente contrato.'),
+    ('body', '2 — O Segundo Contratante declara e garante que, no âmbito das disposições legais aplicáveis de natureza preventiva e repressiva de combate ao branqueamento de capitais e ao financiamento do terrorismo, e em relação a todos os atos e operações abrangidas pelo presente contrato, se obriga a cooperar na disponibilização de informação relevante à Mediadora, designadamente sobre a identidade das partes contratantes, do objeto do negócio imobiliário e dos meios de pagamento das transações imobiliárias.'),
+    ('body', '3 — O Segundo Contratante obriga-se ainda a cumprir todas as disposições legais e regulamentares decorrentes do Sistema de Certificação Energética, designadamente a obrigação de providenciar, nos termos e prazos devidos, pela emissão do respetivo Certificado Energético em relação ao imóvel objeto do presente contrato (se aplicável).'),
+    ('body', '4 — O Segundo Contratante obriga-se, também, a dar cumprimento às regras referentes à Ficha Técnica da Habitação, nos termos do disposto no Decreto-Lei n.º 68/2004, de 25 de março, nos termos e prazos devidos (se aplicável).'),
+    ('clause', 'Cláusula 10.ª'),
+    ('ctitle', 'Angariador Imobiliário'),
+    ('body', 'Na preparação do presente contrato de mediação imobiliária colaborou o angariador imobiliário (nome) ________________________________________, portador do Cartão de Cidadão/Bilhete de Identidade n.º __________ e/ou Contribuinte Fiscal n.º__________.'),
+    ('clause', 'Cláusula 11.ª'),
+    ('ctitle', 'Foro Competente'),
+    ('body', 'Para dirimir quaisquer litígios emergentes da execução do presente contrato, as partes acordam entre si estabelecer como competente o Foro da Comarca de __________________, com a expressa renúncia a qualquer outro.'),
+    ('note', '(Esta cláusula é facultativa e só deverá ser preenchida se as partes assim o pretenderem e acordarem.)'),
+    ('clause', 'Cláusula 12.ª'),
+    ('ctitle', 'Resolução Alternativa de Litígios'),
+    ('body', '1 — Nos termos do disposto no artigo 18.º da Lei n.º 144/2015, de 8 de setembro, na redação atual, em caso de litígio ou insatisfação com o serviço prestado poderá o Segundo Contratante recorrer ao Centro de resolução alternativa de litígios de consumo________________________ com o sítio eletrónico na Internet ________________, de que a Mediadora é aderente.'),
+    ('body', '2 — O disposto no número anterior não priva o consumidor do direito que lhe assiste de submeter o litígio a apreciação e decisão de um tribunal judicial.'),
+    ('note', '(Esta cláusula só deverá ser preenchida se a empresa de mediação imobiliária for aderente de alguma entidade de resolução alternativa de litígios de consumo, ao abrigo do disposto na Lei n.º 144/2015, de 8 de setembro, na redação atual.)'),
+    ('clause', 'Cláusula 13.ª'),
+    ('ctitle', 'Limites aos pagamentos em numerário'),
+    ('body', 'Os intervenientes no presente contrato abstêm-se de celebrar ou de algum modo participar em quaisquer negócios de que, no âmbito da sua atividade profissional, resulte a violação dos limites à utilização de numerário, previstos no artigo 63.º-E da Lei Geral Tributária, aprovada pelo Decreto-Lei n.º 398/98, de 17 de dezembro, aditado pela Lei n.º 92/2017, de 22 de agosto, e de acordo com o artigo 10.º da Lei n.º 83/2017, de 18 de agosto.'),
+    ('clause', 'Cláusula 14.ª'),
+    ('ctitle', 'Proteção de Dados Pessoais'),
+    ('body', '1 — Em cumprimento do disposto no Regulamento (EU) 2016/679 do Parlamento Europeu e do Conselho, de 27 de abril (RGPD), e demais legislação aplicável, no que diz respeito ao tratamento de dados pessoais e à livre circulação desses dados, o Segundo Contratante ☐ autoriza/☐ não autoriza que os seus dados pessoais recolhidos, transmitidos ou processados informaticamente pela Mediadora sejam incorporados na sua base de dados. Estes dados destinam-se a processamentos administrativos, estatísticos e de apresentação/divulgação de produtos e serviços comercializados.'),
+    ('body', '2 — A Mediadora compromete-se a, designadamente, não copiar, reproduzir, adaptar, modificar, alterar, apagar, destruir, divulgar ou por qualquer outra forma colocar à disposição de terceiros os dados pessoais do Segundo Contratante a que tenha tido acesso no âmbito do presente contrato, sem que para tal tenha sido expressamente autorizada, comprometendo-se a utilizá-los exclusivamente para as finalidades referidas.'),
+    ('body', '3 — Mais se declara que, nos termos e para os efeitos previstos nos artigos 12.º a 23.º do RGPD, a Mediadora informou o Segundo Contratante e este tomou conhecimento dos direitos que lhe assistem relativamente aos seus dados pessoais.'),
+    ('body', 'Depois de lido e ratificado, as partes comprometem-se a cumprir este contrato segundo os ditames da boa-fé, e vão assinar.'),
+    ('body', 'Feito em duplicado, destinando-se um exemplar a cada uma das partes intervenientes.'),
+    ('body', '____________________, _____ de ________________ de _____.'),
+    ('sign', 'A Mediadora O Segundo Contratante')
+]
+
+
+def make_cmi():
+    """Writes the official model as a Word file and adds it to the templates, once. Its blanks are mapped to the data
+    of the program; the ones only the people signing know stay to be filled in."""
+    import docx
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.shared import Pt, Cm
+    from docx.oxml.ns import qn
+    from docx.oxml import OxmlElement
+    s = core.get_settings()
+    if s.get("cmi_done") or get_template(CMI_ID, s):
+        return None
+    d = docx.Document()
+    sec = d.sections[0]
+    sec.top_margin = sec.bottom_margin = Cm(2)
+    sec.left_margin = sec.right_margin = Cm(2.2)
+    st = d.styles["Normal"]
+    st.font.name = "Calibri"
+    st.font.size = Pt(10.5)
+    st.paragraph_format.space_after = Pt(4)
+    st.paragraph_format.line_spacing = 1.0
+    for kind, text in CMI_PARAS:
+        if kind == "sign":
+            t = d.add_table(rows=1, cols=2)
+            for cell, who in zip(t.rows[0].cells, ("A Mediadora", "O Segundo Contratante")):
+                cell.paragraphs[0].add_run("\n\n")
+                p = cell.add_paragraph(who)
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                pPr = p._p.get_or_add_pPr()
+                bdr = OxmlElement("w:pBdr")
+                top = OxmlElement("w:top")
+                for k, v in (("w:val", "single"), ("w:sz", "4"), ("w:space", "4"), ("w:color", "000000")):
+                    top.set(qn(k), v)
+                bdr.append(top)
+                pPr.append(bdr)
+            continue
+        p = d.add_paragraph()
+        r = p.add_run(text)
+        if kind == "title":
+            r.bold = True
+            r.font.size = Pt(13)
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.paragraph_format.space_after = Pt(12)
+        elif kind in ("clause", "ctitle"):
+            r.bold = True
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.paragraph_format.space_before = Pt(8 if kind == "clause" else 0)
+            p.paragraph_format.space_after = Pt(0 if kind == "clause" else 4)
+            p.paragraph_format.keep_with_next = True
+        elif kind == "note":
+            r.italic = True
+            r.font.size = Pt(9.5)
+        else:
+            p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    tmpd = os.path.join(core.APP_DIR, "data", "tmp")
+    os.makedirs(tmpd, exist_ok=True)
+    tmp = os.path.join(tmpd, "cmi_oficial.docx")
+    d.save(tmp)
+    fields = analyse(tmp)
+    dest = os.path.join(templates_dir(s), CMI_ID + ".docx")
+    shutil.copyfile(tmp, dest)
+    os.remove(tmp)
+    plan = cmi_plan(fields)
+    for f, (src, label) in zip(fields, plan):
+        f["source"] = src
+        if label:
+            f["label"] = label
+    t = {"id": CMI_ID, "name": CMI_NAME, "file": CMI_ID + ".docx", "doc_type": "contrato_mediacao", "numbered": True,
+         "fields": fields, "added": date.today().isoformat(), "checked": True, "biz": ["sale", "rent", "transfer"], "official": True}
+    s = core.get_settings()
+    s["templates"] = [t] + [x for x in list_templates(s) if x.get("id") != CMI_ID]
+    s["cmi_done"] = True
+    core.save_settings(s)
+    return t
+
+
+def cmi_plan(fields):
+    """What each blank of the official model is, in order. If the count ever differs, the guesses stay."""
+    M = "manual"
+    plan = [("contract.seq", "N.º do contrato"), ("contract.year", "Ano do contrato"),
+            ("company.name", ""), ("company.hq", ""), ("company.capital", ""), ("company.nipc", ""), ("company.registry", ""),
+            ("company.registry_no", ""), ("company.ami", ""),
+            ("owner.name", ""), ("owner.marital", ""), ("owner.regime", ""), ("owner.spouse", ""), ("owner.address", ""),
+            (M, "Localidade da residência"), ("owner.id_number", ""), (M, "CC/BI do cônjuge"), ("owner.tax", ""), (M, "NIF do cônjuge"),
+            ("owner.role_word", ""),
+            (M, "Destinado a (habitação, comércio...)"), ("property.rooms", ""), ("property.area", ""), ("property.address", ""),
+            ("property.place", ""), ("property.parish", ""), ("property.municipality", ""), ("property.registry_office", ""),
+            ("property.descricao", ""), ("property.license", ""), ("property.municipality", "Câmara Municipal da licença"),
+            (M, "Licença: dia"), (M, "Licença: mês"), (M, "Licença: ano"), ("property.artigo", ""), ("property.parish", "Freguesia da matriz"),
+            ("check.sale", "Compra"), ("check.trespasse", "Trespasse"), ("check.rent", "Arrendamento"),
+            (M, "Outro negócio (se não for nenhum dos três)"), ("deal.price", ""), ("deal.price_words", ""),
+            (M, "Ónus e encargos (hipotecas, penhoras), se houver"), (M, "Valor dos ónus (euros)"),
+            ("check.nonexclusive", "Não exclusividade"), ("check.exclusive", "Exclusividade"),
+            ("check.comm_pct", "Remuneração em percentagem"), ("deal.commission_pct", ""), ("deal.vat_pct", ""),
+            ("check.comm_fixed", "Remuneração em valor fixo"), ("deal.commission_amount", ""), ("deal.commission_words", ""), ("deal.vat_fixed", ""),
+            ("check.manual", "Pagamento: total na escritura ou conclusão"), ("check.manual", "Pagamento: parte no contrato-promessa"),
+            (M, "% no contrato-promessa"), (M, "% na escritura"), ("check.manual", "Pagamento: total no contrato-promessa"),
+            (M, "Obtenção de documentos: valor (facultativo)"), (M, "Obtenção de documentos: por extenso"), (M, "Obtenção de documentos: IVA %"),
+            ("company.insured_amount", ""), ("company.policy", ""), ("company.insurer", ""),
+            ("deal.duration", "Validade do contrato (escreva também dias ou meses)"), (M, "Prazo para entregar os elementos (dias)"),
+            ("company.agent", ""), (M, "CC/BI do angariador"), (M, "NIF do angariador"), (M, "Foro da comarca (facultativo)"),
+            ("company.ral", ""), ("company.ral_site", ""),
+            ("check.consent_yes", "Autoriza os dados"), ("check.consent_no", "Não autoriza os dados"),
+            ("contract.place", ""), ("contract.day", ""), ("contract.month", ""), ("contract.year", "")]
+    if len(plan) != len(fields):
+        print("CMI: the model has", len(fields), "blanks, the plan", len(plan), flush=True)
+        return [(f["source"], "") for f in fields]
+    return plan

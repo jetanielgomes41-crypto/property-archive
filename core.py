@@ -122,6 +122,7 @@ DEFAULT_SETTINGS = {
     "video_warn_gb": 2,
     "templates": [],                 # contract and form templates uploaded in Settings (see contracts.py)
     "starter_done": False,
+    "cmi_done": False,               # V3.3: the official mediation contract added to the templates
     "company_done": False,           # the company step was shown once              # kinds of document added by the user: [{"key": "c_...", "name": "...", "stage": ""}]
     "ui_scale": "auto",              # size of the screen: "auto" or a number (0.8 .. 1.4)
     "ia_inbox": "",                  # Invoice Archive's inbox (empty: found by itself)

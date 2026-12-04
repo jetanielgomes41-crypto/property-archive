@@ -1247,3 +1247,36 @@ Object.assign(T.fr, {tp_biz: "Utilisé dans les dossiers de", tp_biz_help: "L'on
   ct_hidden: "{n} modèle(s) d'autres types ne sont pas montrés dans un dossier {b}."});
 Object.assign(T.es, {tp_biz: "Se usa en procesos de", tp_biz_help: "La pestaña Contratos de un proceso solo muestra las plantillas de su tipo. Todos marcados: aparece en todos.", tp_biz_all: "todos los tipos",
   ct_hidden: "{n} plantilla(s) de otros tipos no aparecen en un proceso de {b}."});
+/* V3.3: data for the official mediation contract */
+(function () {
+  const X = {
+    pt: {"company.registry_no": "Mediadora: n.º de matrícula", "owner.role_word": "Cliente: na qualidade de (Proprietário, Senhorio...)",
+      "property.rooms": "Imóvel: divisões assoalhadas", "deal.commission_pct": "Comissão: percentagem", "deal.commission_amount": "Comissão: valor fixo",
+      "deal.commission_words": "Comissão: valor por extenso", "contract.seq": "N.º do contrato", "contract.year": "Ano", "contract.day": "Dia", "contract.month": "Mês",
+      "check.comm_pct": "☐ Remuneração em percentagem", "check.comm_fixed": "☐ Remuneração em valor fixo"},
+    en: {"company.registry_no": "Agency: registry number", "owner.role_word": "Client: capacity (owner, landlord...)",
+      "property.rooms": "Property: main rooms", "deal.commission_pct": "Commission: percentage", "deal.commission_amount": "Commission: fixed amount",
+      "deal.commission_words": "Commission: amount in words", "contract.seq": "Contract no.", "contract.year": "Year", "contract.day": "Day", "contract.month": "Month",
+      "check.comm_pct": "☐ Fee as a percentage", "check.comm_fixed": "☐ Fixed fee"},
+  };
+  X.fr = Object.assign({}, X.en, {"company.registry_no": "Agence : n.º d'immatriculation", "owner.role_word": "Client : en qualité de",
+    "property.rooms": "Bien : pièces principales", "deal.commission_pct": "Commission : pourcentage", "deal.commission_amount": "Commission : montant fixe",
+    "deal.commission_words": "Commission : montant en lettres", "contract.seq": "N.º du contrat", "contract.year": "Année", "contract.day": "Jour", "contract.month": "Mois",
+    "check.comm_pct": "☐ Rémunération en pourcentage", "check.comm_fixed": "☐ Rémunération fixe"});
+  X.es = Object.assign({}, X.en, {"company.registry_no": "Agencia: n.º de matrícula", "owner.role_word": "Cliente: en calidad de",
+    "property.rooms": "Inmueble: habitaciones", "deal.commission_pct": "Comisión: porcentaje", "deal.commission_amount": "Comisión: importe fijo",
+    "deal.commission_words": "Comisión: importe en letras", "contract.seq": "N.º del contrato", "contract.year": "Año", "contract.day": "Día", "contract.month": "Mes",
+    "check.comm_pct": "☐ Remuneración en porcentaje", "check.comm_fixed": "☐ Remuneración fija"});
+  for (const l of ["pt", "en", "fr", "es"]) T[l].src_names = Object.assign({}, T[l].src_names, X[l]);
+})();
+Object.assign(T.pt, {co_registry: "Conservatória do Registo Comercial", co_registry_no: "N.º de matrícula (vazio: o NIPC)"});
+Object.assign(T.en, {co_registry: "Commercial registry office", co_registry_no: "Registry number (empty: the NIPC)"});
+Object.assign(T.fr, {co_registry: "Registre du commerce (bureau)", co_registry_no: "N.º d'immatriculation (vide : le NIPC)"});
+Object.assign(T.es, {co_registry: "Registro mercantil (oficina)", co_registry_no: "N.º de matrícula (vacío: el NIPC)"});
+(function () {
+  const X = {pt: {"deal.vat_pct": "IVA % (remuneração em percentagem)", "deal.vat_fixed": "IVA % (remuneração em valor fixo)"},
+    en: {"deal.vat_pct": "VAT % (percentage fee)", "deal.vat_fixed": "VAT % (fixed fee)"},
+    fr: {"deal.vat_pct": "TVA % (rémunération en pourcentage)", "deal.vat_fixed": "TVA % (rémunération fixe)"},
+    es: {"deal.vat_pct": "IVA % (remuneración en porcentaje)", "deal.vat_fixed": "IVA % (remuneración fija)"}};
+  for (const l of ["pt", "en", "fr", "es"]) T[l].src_names = Object.assign({}, T[l].src_names, X[l]);
+})();

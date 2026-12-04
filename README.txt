@@ -222,5 +222,11 @@ process's folder with its number (001/2026...), and opens it. The register
 every contract made, with export to Excel.
 The format of the model (fonts, bold, tables, logo) is kept: only the blanks
 change. The official mediation contract model (Portaria 228/2018) comes from
-IMPIC; download it there and upload it like any other model.
-A first model, Ficha de visita, is included and can be changed in Word.
+The official mediation contract (CMI, Portaria 228/2018) is included since
+V3.3, word for word from Diário da República, with its blanks mapped. The
+agency must have sent it, filled with its data, to IMPIC (cmi@impic.pt) at
+least 5 working days before first use. It is offered in sales, rentals and
+trespasse; a buyer's mediation needs the agency's own approved model.
+Each model says which kinds of process it is for; the Contracts tab shows
+only those. A second model, Ficha de visita, is included and can be changed
+in Word.
