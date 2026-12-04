@@ -79,6 +79,7 @@ textarea{resize:vertical;min-height:54px}
 .rowswrap input.in.warn{border-color:#c00000}
 tr.ir td{cursor:pointer}
 tr.ir.on td{background:#1c0000}
+input.auto{color:var(--glacier);font-style:italic}
 tr.ir.on td:first-child{box-shadow:inset 3px 0 0 var(--red)}
 tr.ir.done td{opacity:.45}
 .nm{font-size:13px;word-break:break-all;color:var(--glacier)}
@@ -806,14 +807,20 @@ function destOf(r) {
   return [root + w.acc + " / " + f.doc_date.slice(0, 4) + " / " + monthFolder(f.doc_date) + " / " + w[f.kind],
           root + (f.kind === "expense" ? w.suppliers : w.clients) + " / " + party + " / " + f.doc_date.slice(0, 4) + " / " + monthFolder(f.doc_date)];
 }
+function fileDate(r) {
+  const m = r.item && +r.item.modified, d = m ? new Date(m * 1000) : new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
 function recheck(r) {
   if (r.item && r.item.reading) { r.need = ["reading"]; return; }
   const f = r.f, n = [];
   if (f.family === "property") {
     if (!propById(f.property_id)) n.push("property");
     if (!f.doc_type) n.push("doc_type");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.doc_date || "")) n.push("date");
-    if (f.expires && f.doc_date && f.expires < f.doc_date) n.push("expires");
+    // No date read from the document: the file's own date is used, so it never holds the filing back.
+    // That date is only a stand-in, so no valid-until date is worked out from it.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.doc_date || "")) { f.doc_date = fileDate(r); f.date_auto = true; if (f.expires_auto) { f.expires = ""; f.expires_auto = false; } }
+    if (f.expires && f.doc_date && f.expires < f.doc_date && !f.date_auto) n.push("expires");
     if (r.dup && r.status === "duplicate") n.push("dup");
     r.need = n; return;
   }
@@ -894,6 +901,7 @@ async function loadInboxNow() {
       if (!it.reading) delete uploadProp[it.file];
       rows[it.file] = {item: it, f, need: it.need.slice(), checked: !it.reading && it.need.length === 0, msg: "", bad: false,
                        status: it.dup ? "duplicate" : "", dup: it.dup || null};
+      if (!it.reading && f.family === "property") { const r = rows[it.file]; recheck(r); r.checked = !r.need.length && !r.status; }
       if (!it.reading && f.family !== "property" && f.party_tax && !f.known && f.tax_valid !== false && S.settings.online_lookup && (!f.party_name || f.guessed)) queueLookup(it.file);
       changed = true;
     }
@@ -944,7 +952,7 @@ function rowHtml(fn, i) {
     <td style="width:180px"><select class="in dtype${warn("doc_type")}">${propTypeOptions(f.doc_type, true)}</select></td>` :
     `<td><input type="text" class="in party${warn("party")}${warn("guessed")}" list="partyNames" value="${esc(f.party_short)}"></td>
     <td style="width:150px"><input type="text" class="in number${warn("number")}" value="${esc(f.number)}"></td>`}
-    <td style="width:122px;min-width:116px"><input type="text" class="in date${warn("date")}" placeholder="${datePh()}" value="${esc(fmtD(f.doc_date))}"></td>
+    <td style="width:122px;min-width:116px"><input type="text" class="in date${warn("date")}${f.family === "property" && f.date_auto ? " auto" : ""}" placeholder="${datePh()}" value="${esc(fmtD(f.doc_date))}" title="${f.family === "property" && f.date_auto ? esc(t("date_auto_tip")) : ""}"></td>
     <td><div class="newname">${r.item.reading ? "" : esc(buildName(f))}</div><div class="needs">${esc(needText(r))}</div>${extra}</td>
   </tr>`;
 }
@@ -987,6 +995,10 @@ function readyTick(r) { recheck(r); if (!r.need.length && !r.status && !r.item.r
 function setProp(fn, pid) {
   const r = rows[fn]; if (!r) return;
   r.f.property_id = pid; r.f.property_how = "chosen"; readyTick(r);
+}
+function setDate(fn, d) {
+  const r = rows[fn]; if (!r || r.item.reading) return;
+  r.f.doc_date = d; r.f.date_auto = false; autoExpiry(r.f); readyTick(r);
 }
 function setDocType(fn, k) {
   const r = rows[fn]; if (!r || r.item.reading) return;
@@ -1040,7 +1052,9 @@ function renderInbox() {
       q("dtype").onchange = async e => { const v = e.target.value, list = await scopeFor(fn);
         list.forEach(x => setDocType(x, v)); list.length > 1 ? renderInbox() : upd(); };
     }
-    tr.querySelector(".date").oninput = e => { r.f.doc_date = parseD(e.target.value); autoExpiry(r.f); upd(); };
+    tr.querySelector(".date").oninput = e => { r.f.doc_date = parseD(e.target.value); r.f.date_auto = false; e.target.classList.remove("auto"); autoExpiry(r.f); upd(); };
+    tr.querySelector(".date").onchange = async () => { if (!r.f.doc_date) return; const d = r.f.doc_date, list = await scopeFor(fn);
+      if (list.length > 1) { list.forEach(x => setDate(x, d)); renderInbox(); } };
     [".party", ".number", ".date", ".kind", ".prop", ".dtype"].forEach(sel => tr.querySelector(sel) && tr.querySelector(sel).addEventListener("focus", () => { if (selFile !== fn) { selFile = fn; wrap.querySelectorAll("tr.ir").forEach(x => x.classList.toggle("on", x === tr)); renderSide(); } }));
   });
   renderSide(); renderFileBar();
@@ -1538,7 +1552,7 @@ function addMonths(iso, n) {
 function autoExpiry(f) {
   if (f.family !== "property") return;
   if (f.expires && !f.expires_auto) return;
-  const m = propValidity(f.doc_type);
+  const m = f.date_auto ? 0 : propValidity(f.doc_type);
   if (m && /^\d{4}-\d{2}-\d{2}$/.test(f.doc_date || "")) { f.expires = addMonths(f.doc_date, m); f.expires_auto = true; }
   else if (f.expires_auto) { f.expires = ""; f.expires_auto = false; }
 }
@@ -1600,7 +1614,7 @@ function renderPropSide(r, idx) {
     ${fullView ? `<div class="qts">${chips}</div><div class="muted small" style="margin:4px 0 6px">${t("qt_help")}</div>` : ""}
     <select id="p_type" class="${warn("doc_type")}">${propTypeOptions(f.doc_type, true, p)}</select>
     <div class="row">
-      <div><label>${t("issue_date")}</label><input type="text" id="p_date" class="${warn("date")}" placeholder="${datePh()}" value="${esc(fmtD(f.doc_date))}"></div>
+      <div><label>${t("issue_date")}</label><input type="text" id="p_date" class="${warn("date")}${f.date_auto ? " auto" : ""}" placeholder="${datePh()}" value="${esc(fmtD(f.doc_date))}"></div>
       <div><label>${t("valid_until")}</label><input type="text" id="p_exp" class="${warn("expires")}" placeholder="${datePh()}" value="${esc(fmtD(f.expires || ""))}"></div>
     </div>
     <div class="muted small" id="p_exphelp" style="margin-top:4px"></div>
@@ -1630,8 +1644,9 @@ function renderPropSide(r, idx) {
   $("p_type").onchange = async e => { const v = e.target.value, list = await scopeFor(me);
     if (list.length > 1) { list.forEach(x => setDocType(x, v)); renderInbox(); return; }
     setPType(r, v, false); };
-  $("p_date").oninput = e => { f.doc_date = parseD(e.target.value); autoExpiry(f); $("p_exp").value = fmtD(f.expires || ""); renderPropHelp(f); };
-  $("p_date").onchange = refresh;
+  $("p_date").oninput = e => { f.doc_date = parseD(e.target.value); f.date_auto = false; e.target.classList.remove("auto"); autoExpiry(f); $("p_exp").value = fmtD(f.expires || ""); renderPropHelp(f); };
+  $("p_date").onchange = async () => { const d = f.doc_date, list = d ? await scopeFor(me) : [me];
+    if (list.length > 1) { list.forEach(x => setDate(x, d)); renderInbox(); return; } refresh(); };
   $("p_exp").oninput = e => { const v = e.target.value.trim(); f.expires = v ? parseD(v) : ""; f.expires_auto = false; renderPropHelp(f); };
   $("p_exp").onchange = refresh;
   $("p_num").oninput = e => { f.number = e.target.value; };
@@ -1664,6 +1679,7 @@ function setPType(r, k, fromKey) {
 }
 function renderPropHelp(f) {
   const h = $("p_exphelp"); if (!h) return;
+  if (f.date_auto) { h.textContent = t("date_auto_help"); return; }
   h.textContent = f.expires_auto ? t("exp_auto").replace("{n}", propValidity(f.doc_type)) : (f.expires ? "" : t("exp_none"));
 }
 document.addEventListener("keydown", e => {
@@ -2118,10 +2134,11 @@ function thumbHtml(fn, small) {
   const label = r.item.reading ? t("reading_one") : f.family === "property" ? (f.doc_type ? propTypeName(f.doc_type) : t("sort_unknown"))
     : (f.party_short || t("fam_invoice_one")) + (f.total ? " | " + fmtMoney(f.total) : "");
   const nodate = f.family === "property" && f.doc_type && !/^\d{4}-\d{2}-\d{2}$/.test(f.doc_date || "");
+  const autod = f.family === "property" && f.date_auto && f.doc_type !== "photos";
   const dup = r.status === "duplicate";
   if (small) return `<div class="schip ${sel ? "sel" : ""} ${nodate || dup ? "warn" : ""}" draggable="true" data-fn="${esc(fn)}" title="${esc(fn)}">
       <img loading="lazy" src="/preview/inbox/${encodeURIComponent(fn)}?w=60&m=${encodeURIComponent(r.item.modified)}">
-      <span class="sname">${esc(fn)}</span><span class="sdate ${nodate ? "bad" : ""}">${dup ? t("already_filed") : nodate ? t("sort_nodate") : esc(fmtD(f.doc_date))}${f.expires ? " &rarr; " + esc(fmtD(f.expires)) : ""}</span>
+      <span class="sname">${esc(fn)}</span><span class="sdate ${nodate ? "bad" : ""}">${dup ? t("already_filed") : nodate ? t("sort_nodate") : esc(fmtD(f.doc_date)) + (autod ? " (" + t("date_auto_short") + ")" : "")}${f.expires ? " &rarr; " + esc(fmtD(f.expires)) : ""}</span>
       <button class="btn link sx" data-x="${esc(fn)}" title="${t("sort_unassign")}">&times;</button></div>`;
   return `<div class="sthumb ${sel ? "sel" : ""} ${r.item.reading ? "reading" : ""}" draggable="true" data-fn="${esc(fn)}" title="${esc(fn)}">
       <img loading="lazy" src="/preview/inbox/${encodeURIComponent(fn)}?w=150&m=${encodeURIComponent(r.item.modified)}">

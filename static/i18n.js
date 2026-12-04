@@ -812,3 +812,12 @@ Object.assign(T.es, {
   scope_q: "Hay {n} archivos marcados. ¿Aplicar esta elección solo a este archivo o a todos los marcados?", scope_all: "Todos los marcados ({n})", scope_one: "Solo este archivo", scope_undo: "Elección en los marcados",
   arch_waiting: "Aún hay {n} archivo(s) esperando ser archivados en este proceso. Archívelos antes o después de cerrar."
 });
+/* V2.1.2 */
+Object.assign(T.pt, {date_auto_tip: "Data do ficheiro: não foi lida no documento. Pode corrigir.", date_auto_short: "do ficheiro",
+  date_auto_help: "Data do ficheiro, não lida no documento. Escreva a data de emissão para o programa calcular a validade."});
+Object.assign(T.en, {date_auto_tip: "File date: not read from the document. You can correct it.", date_auto_short: "file date",
+  date_auto_help: "File date, not read from the document. Type the issue date and the program works out the valid-until date."});
+Object.assign(T.fr, {date_auto_tip: "Date du fichier : pas lue dans le document. Vous pouvez la corriger.", date_auto_short: "date du fichier",
+  date_auto_help: "Date du fichier, pas lue dans le document. Tapez la date d'émission pour que le programme calcule la validité."});
+Object.assign(T.es, {date_auto_tip: "Fecha del archivo: no se leyó en el documento. Puede corregirla.", date_auto_short: "del archivo",
+  date_auto_help: "Fecha del archivo, no leída en el documento. Escriba la fecha de emisión para que el programa calcule la validez."});

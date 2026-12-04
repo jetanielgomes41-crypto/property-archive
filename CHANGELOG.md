@@ -4,6 +4,12 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V2.1.2
+Install: update file (drop it onto the window) or full download
+- A document with no date on it (ID scan, other document) no longer blocks filing: the file's own date is used, shown in grey, and can be corrected
+- No valid-until date is worked out from a file date, since it is not the real issue date; typing the issue date works it out
+- Changing the date on a ticked line while others are ticked asks too: this file only, or all the ticked ones
+
 ## V2.1.1
 Install: update file (drop it onto the window) or full download
 - Inbox: one click on a line shows the file on the right, a double click opens it large (one click used to open it large)

@@ -1982,7 +1982,7 @@ def validate_prop_fields(con, f):
     f["property_id"] = pid
     if f.get("doc_type") not in PROP_TYPE_KEYS:
         raise ValueError("err_prop_type")
-    if f["doc_type"] == "photos" and not f.get("doc_date"):
+    if not f.get("doc_date"):                 # no date on the document: today's date, never a reason to refuse it
         f["doc_date"] = date.today().isoformat()
     try:
         date.fromisoformat(f.get("doc_date", ""))
