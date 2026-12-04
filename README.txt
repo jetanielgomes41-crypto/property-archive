@@ -21,6 +21,8 @@ Windows, first start
 "Windows protected your PC" may appear because the program is not signed.
 Click More info > Run anyway. Only the first time. The program then offers to
 install itself with shortcuts on the desktop and in the Start menu.
+The downloaded folder is only read, never changed: keep it (or the zip) on a
+USB stick or in the cloud to install the same version on another computer.
 
 Mac, first start
 The app is not signed by Apple, so macOS refuses it the first time.
@@ -120,8 +122,9 @@ the backup somewhere equally safe, and delete what you no longer need to keep.
 
 
 FOLDERS
-Program data (settings, fonts):
-  Windows: the "data" and "fonts" folders inside the PropertyArchive folder
+Program data (settings, fonts, updates):
+  Windows: %LOCALAPPDATA%\Programs\PropertyArchive (the installed program
+           folder), also when the program runs from the downloaded folder
   Mac: ~/Library/Application Support/PropertyArchive
 Archive: the folder chosen in Settings. Everything about the archive lives
 inside it (_archive/archive.db holds the list and the history), so the

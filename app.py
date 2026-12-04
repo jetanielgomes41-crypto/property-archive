@@ -13,6 +13,9 @@ if getattr(sys, "frozen", False):
     APP_DIR = os.path.dirname(sys.executable)
     if sys.platform == "darwin":
         APP_DIR = os.path.expanduser("~/Library/Application Support/PropertyArchive")
+    elif os.name == "nt":                # same place as core.APP_DIR: the downloaded folder is never written to
+        APP_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local"),
+                               "Programs", "PropertyArchive")
 else:
     APP_DIR = os.path.dirname(os.path.abspath(__file__))
 UPDATE_DIR = os.path.join(APP_DIR, "update")

@@ -60,7 +60,7 @@ app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 read_cache = {}
 
 
@@ -1461,20 +1461,20 @@ def message(text):
 
 INSTALL_TEXT = {
     "en": ("Install Property Archive on this computer?\n\nIt will be copied to:\n{dst}\n\nwith shortcuts on the desktop and in the Start menu. "
-           "Your documents and settings are kept. Afterwards you can delete the downloaded folder.",
-           "Property Archive is installed.\n\nYou can delete the downloaded folder now. To pin it to the taskbar, right-click its taskbar button > Pin to taskbar.",
+           "Your documents and settings are kept. The downloaded folder is not changed: keep it to install another computer.",
+           "Property Archive is installed.\n\nThe downloaded folder is unchanged: keep it to install another computer, or delete it. To pin it to the taskbar, right-click its taskbar button > Pin to taskbar.",
            "The installation did not work:\n{err}\n\nThe program keeps running from where it is."),
     "pt": ("Instalar o Property Archive neste computador?\n\nVai ser copiado para:\n{dst}\n\ncom atalhos no ambiente de trabalho e no menu Iniciar. "
-           "Os seus documentos e definições ficam guardados. Depois pode apagar a pasta transferida.",
-           "O Property Archive está instalado.\n\nPode apagar a pasta transferida. Para o fixar na barra de tarefas, clique com o botão direito no botão da barra > Afixar na barra de tarefas.",
+           "Os seus documentos e definições ficam guardados. A pasta transferida não é alterada: guarde-a para instalar noutro computador.",
+           "O Property Archive está instalado.\n\nA pasta transferida fica igual: guarde-a para instalar noutro computador, ou apague-a. Para o fixar na barra de tarefas, clique com o botão direito no botão da barra > Afixar na barra de tarefas.",
            "A instalação não funcionou:\n{err}\n\nO programa continua a funcionar a partir de onde está."),
     "es": ("¿Instalar Property Archive en este ordenador?\n\nSe copiará en:\n{dst}\n\ncon accesos directos en el escritorio y en el menú Inicio. "
-           "Sus documentos y ajustes se conservan. Después puede borrar la carpeta descargada.",
-           "Property Archive está instalado.\n\nYa puede borrar la carpeta descargada. Para anclarlo a la barra de tareas, haga clic derecho en su botón > Anclar a la barra de tareas.",
+           "Sus documentos y ajustes se conservan. La carpeta descargada no cambia: guárdela para instalar otro ordenador.",
+           "Property Archive está instalado.\n\nLa carpeta descargada no cambia: guárdela para instalar otro ordenador, o bórrela. Para anclarlo a la barra de tareas, haga clic derecho en su botón > Anclar a la barra de tareas.",
            "La instalación no ha funcionado:\n{err}\n\nEl programa sigue funcionando desde donde está."),
     "fr": ("Installer Property Archive sur cet ordinateur ?\n\nIl sera copié dans :\n{dst}\n\navec des raccourcis sur le bureau et dans le menu Démarrer. "
-           "Vos documents et réglages sont conservés. Vous pourrez ensuite supprimer le dossier téléchargé.",
-           "Property Archive est installé.\n\nVous pouvez supprimer le dossier téléchargé. Pour l'épingler à la barre des tâches : clic droit sur son bouton > Épingler à la barre des tâches.",
+           "Vos documents et réglages sont conservés. Le dossier téléchargé ne change pas : gardez-le pour installer un autre ordinateur.",
+           "Property Archive est installé.\n\nLe dossier téléchargé reste intact : gardez-le pour installer un autre ordinateur, ou supprimez-le. Pour l'épingler à la barre des tâches : clic droit sur son bouton > Épingler à la barre des tâches.",
            "L'installation n'a pas fonctionné :\n{err}\n\nLe programme continue depuis son emplacement actuel."),
 }
 
@@ -1492,8 +1492,7 @@ def win_lang():
 
 
 def install_target():
-    base = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
-    return os.path.join(base, "Programs", "PropertyArchive")
+    return core.windows_home()
 
 
 def can_install():
@@ -1555,13 +1554,14 @@ def refresh_shortcuts():
 
 
 def do_install():
-    """Copies the program folder to the per-user programs folder, makes the shortcuts, starts the installed copy."""
+    """Copies the program folder to the per-user programs folder, makes the shortcuts, starts the installed copy.
+    Only reads the downloaded folder: it stays exactly as downloaded, ready to install another computer.
+    The data, fonts and update folders already live in the installed folder and are never overwritten."""
     src = os.path.dirname(os.path.abspath(sys.executable))
     dst = install_target()
     os.makedirs(dst, exist_ok=True)
-    keep = {n for n in ("data", "fonts", "update") if os.path.isdir(os.path.join(dst, n))}   # an existing install keeps its own
     for name in os.listdir(src):
-        if name in keep or name == "archive.log":
+        if name in ("data", "fonts", "update", "archive.log"):
             continue
         a, b = os.path.join(src, name), os.path.join(dst, name)
         if os.path.isdir(a):
@@ -1784,7 +1784,7 @@ def main():
     url = f"http://127.0.0.1:{port}"
     threading.Thread(target=serve, args=(port,), daemon=True).start()
     if not wait_ready(port):
-        message("The program could not start. Details are in archive.log next to the program.")
+        message("The program could not start. Details are in " + os.path.join(core.APP_DIR, "archive.log"))
         sys.exit(1)
     shown = False
     print("Start:", sys.platform, "WebView2:", webview2_ok(), flush=True)

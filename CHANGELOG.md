@@ -4,6 +4,12 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V1.0.2
+Install: full download (the part that starts the program changed)
+- The downloaded folder is never written to on Windows: settings, fonts, updates and the log always go to the installed program folder, even before installing. The same downloaded folder or zip can install any number of computers
+- Installing no longer copies settings out of the downloaded folder
+- A downloaded folder used by V1.0.0 or V1.0.1 is cleaned on the first start: its settings move to the installed folder
+
 ## V1.0.1
 Install: full download (V1.0.0 does not open on Windows, so its update cannot be dropped onto the window)
 - Fixed: the program did not open on Windows ("No package metadata was found for werkzeug"). A new version of the web component, released after V1.0.0 was tested, needs its package information inside the program; the build now includes it, and the program works without it too

@@ -14,11 +14,45 @@ import unicodedata
 import zipfile
 from datetime import date, datetime
 
+def windows_home():
+    """Where the program keeps its own data on Windows: the installed program folder. The program writes there even
+    when it runs from the downloaded folder, so the downloaded folder never changes and can install another computer."""
+    base = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
+    return os.path.join(base, "Programs", "PropertyArchive")
+
+
+def adopt_old_data(app_dir):
+    """V1.0.0 and V1.0.1 kept their data next to the program, also in a downloaded folder. Bring it home once."""
+    import shutil
+    here = os.path.dirname(sys.executable)
+    if os.path.normcase(os.path.abspath(here)) == os.path.normcase(os.path.abspath(app_dir)):
+        return
+    for name in ("data", "fonts", "update"):
+        a, b = os.path.join(here, name), os.path.join(app_dir, name)
+        try:
+            if os.path.isdir(a) and os.listdir(a) and not (os.path.isdir(b) and os.listdir(b)):
+                os.makedirs(app_dir, exist_ok=True)
+                shutil.copytree(a, b, dirs_exist_ok=True)
+                shutil.rmtree(a, ignore_errors=True)
+            elif os.path.isdir(a) and not os.listdir(a):
+                os.rmdir(a)
+        except OSError:
+            pass
+    try:
+        if os.path.exists(os.path.join(here, "archive.log")):
+            os.remove(os.path.join(here, "archive.log"))
+    except OSError:
+        pass
+
+
 if getattr(sys, "frozen", False):
     APP_DIR = os.path.dirname(sys.executable)
     if sys.platform == "darwin":          # inside a Mac .app the folder is read-only
         APP_DIR = os.path.expanduser("~/Library/Application Support/PropertyArchive")
-    RES_DIR = getattr(sys, "_MEIPASS", APP_DIR)
+    elif os.name == "nt":
+        APP_DIR = windows_home()
+        adopt_old_data(APP_DIR)
+    RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
 else:
     APP_DIR = RES_DIR = os.path.dirname(os.path.abspath(__file__))
 
