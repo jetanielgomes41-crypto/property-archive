@@ -4,6 +4,19 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V2.2.0
+Install: update file (drop it onto the window) or full download
+- Four tabs: Processes, Documents, People, Settings. Inbox, Archive and Export are gone as tabs; nothing they did is lost
+- Processes: one line per process with its stage, next task and warnings, those that need attention first; Active / Closed replaces the Archive tab; search by reference, address, owner, article, year
+- Files the program can't place wait under "n files without a process": select them and click the process (or drag); each process then shows them in "Por arquivar"
+- A document of a later stage moves the process to that stage by itself (never back)
+- The viewer: arrows and arrow keys go through the photos of a process, the search results or a person's documents; zoom with Ctrl + wheel, trackpad pinch, double click; drag to move; Open in its program, Save a copy, Print
+- Documents: one search for kind, process, person, number, file name and the words inside the documents (documents filed before are read once in the background); kind buttons; person filter; tick and export a ZIP, or export the whole list
+- People: a page per person with their processes and every document of those processes, theirs first; export as ZIP
+- Invoices are no longer filed for the accountant (that is Invoice Archive's job): a commission invoice is a document of the process (Fecho); other invoices wait to be identified. Invoices filed before stay visible
+- The next task shown is the one of the current stage
+- Settings: invoice-only parts hidden
+
 ## V2.1.2
 Install: update file (drop it onto the window) or full download
 - A document with no date on it (ID scan, other document) no longer blocks filing: the file's own date is used, shown in grey, and can be corrected

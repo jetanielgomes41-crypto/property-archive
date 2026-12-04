@@ -821,3 +821,68 @@ Object.assign(T.fr, {date_auto_tip: "Date du fichier : pas lue dans le document.
   date_auto_help: "Date du fichier, pas lue dans le document. Tapez la date d'émission pour que le programme calcule la validité."});
 Object.assign(T.es, {date_auto_tip: "Fecha del archivo: no se leyó en el documento. Puede corregirla.", date_auto_short: "del archivo",
   date_auto_help: "Fecha del archivo, no leída en el documento. Escriba la fecha de emisión para que el programa calcule la validez."});
+/* V2.2.0 */
+Object.assign(T.pt, {
+  tab_procs: "Processos", procs_open: "Ativos", procs_closed: "Fechados", board_search2: "Procurar referência, morada, proprietário, artigo, ano",
+  procs_none_q: "Nenhum processo encontrado.", back_inbox: "Voltar",
+  orph_n: "{n} ficheiro(s) sem processo", orph_help: "O programa não conseguiu dizer a que processo pertencem.", orph_go: "Escolher o processo",
+  orph_title: "Ficheiros sem processo", orph_page_help: "Selecione os ficheiros (Ctrl ou Shift para vários) e clique no processo a que pertencem, ou arraste-os. Depois cada processo mostra os seus em \"Por arquivar\". Um clique mostra o ficheiro, duplo clique abre-o em grande.",
+  orph_files: "Ficheiros", orph_to: "Para o processo", orph_selected: "{n} selecionado(s): clique no processo.", orph_pick_first: "Selecione primeiro os ficheiros à esquerda.",
+  orph_done: "{n} ficheiro(s) para {p}", orph_undo: "Processo dos ficheiros", orph_empty: "Todos os ficheiros têm processo.", reading_n: "A ler {n} ficheiro(s)...",
+  pv_open_app: "Abrir no programa", pv_save: "Guardar cópia", pv_print: "Imprimir", pv_go_proc: "Abrir o processo", pv_printing: "Enviado para a impressora.", saved_to: "Guardado em {p}",
+  docs_search: "Procurar: tipo, processo, pessoa, número, nome do ficheiro ou palavras dentro do documento", col_people: "Pessoas", col_number_iss: "Número | emissor",
+  export_list: "Exportar esta lista (ZIP)", export_sel: "Exportar selecionados (ZIP)", n_selected: "{n} selecionado(s)", zip_done: "{n} documento(s) no ZIP",
+  all: "Todos", all_people: "Todas as pessoas", no_docs_q: "Nada encontrado. Experimente outra palavra ou tire um filtro.",
+  export_person: "Exportar documentos (ZIP)", pp_mine: "Documento desta pessoa", pp_no_docs: "Nenhum documento.", pp_no_procs: "Não está em nenhum processo.",
+  pp_help: "Os documentos desta pessoa (identificação e os que têm o nome ou o NIF dela) aparecem primeiro, com o ponto verde. Clique para ver, setas para passar ao seguinte.",
+  stage_auto: "{r} passou para {s}"
+});
+Object.assign(T.en, {
+  tab_procs: "Processes", procs_open: "Active", procs_closed: "Closed", board_search2: "Search reference, address, owner, article, year",
+  procs_none_q: "No process found.", back_inbox: "Back",
+  orph_n: "{n} file(s) without a process", orph_help: "The program could not tell which process they belong to.", orph_go: "Choose the process",
+  orph_title: "Files without a process", orph_page_help: "Select the files (Ctrl or Shift for several) and click the process they belong to, or drag them. Each process then shows its own in \"To file\". One click shows a file, a double click opens it large.",
+  orph_files: "Files", orph_to: "To the process", orph_selected: "{n} selected: click the process.", orph_pick_first: "First select the files on the left.",
+  orph_done: "{n} file(s) to {p}", orph_undo: "Process of the files", orph_empty: "Every file has a process.", reading_n: "Reading {n} file(s)...",
+  pv_open_app: "Open in its program", pv_save: "Save a copy", pv_print: "Print", pv_go_proc: "Open the process", pv_printing: "Sent to the printer.", saved_to: "Saved in {p}",
+  docs_search: "Search: type, process, person, number, file name or words inside the document", col_people: "People", col_number_iss: "Number | issuer",
+  export_list: "Export this list (ZIP)", export_sel: "Export selected (ZIP)", n_selected: "{n} selected", zip_done: "{n} document(s) in the ZIP",
+  all: "All", all_people: "All people", no_docs_q: "Nothing found. Try another word or remove a filter.",
+  export_person: "Export documents (ZIP)", pp_mine: "This person's document", pp_no_docs: "No documents.", pp_no_procs: "Not in any process.",
+  pp_help: "This person's documents (identification and those with their name or tax number) come first, with the green dot. Click to see, arrows for the next one.",
+  stage_auto: "{r} moved to {s}"
+});
+Object.assign(T.fr, {
+  tab_procs: "Dossiers", procs_open: "En cours", procs_closed: "Clôturés", board_search2: "Chercher référence, adresse, propriétaire, article, année",
+  procs_none_q: "Aucun dossier trouvé.", back_inbox: "Retour",
+  orph_n: "{n} fichier(s) sans dossier", orph_help: "Le programme n'a pas pu dire à quel dossier ils appartiennent.", orph_go: "Choisir le dossier",
+  orph_title: "Fichiers sans dossier", orph_page_help: "Sélectionnez les fichiers (Ctrl ou Maj pour plusieurs) et cliquez sur leur dossier, ou glissez-les. Chaque dossier montre ensuite les siens dans « À classer ». Un clic montre un fichier, un double clic l'ouvre en grand.",
+  orph_files: "Fichiers", orph_to: "Vers le dossier", orph_selected: "{n} sélectionné(s) : cliquez sur le dossier.", orph_pick_first: "Sélectionnez d'abord les fichiers à gauche.",
+  orph_done: "{n} fichier(s) vers {p}", orph_undo: "Dossier des fichiers", orph_empty: "Chaque fichier a un dossier.", reading_n: "Lecture de {n} fichier(s)...",
+  pv_open_app: "Ouvrir dans son programme", pv_save: "Enregistrer une copie", pv_print: "Imprimer", pv_go_proc: "Ouvrir le dossier", pv_printing: "Envoyé à l'imprimante.", saved_to: "Enregistré dans {p}",
+  docs_search: "Chercher : type, dossier, personne, numéro, nom du fichier ou mots dans le document", col_people: "Personnes", col_number_iss: "Numéro | émetteur",
+  export_list: "Exporter cette liste (ZIP)", export_sel: "Exporter la sélection (ZIP)", n_selected: "{n} sélectionné(s)", zip_done: "{n} document(s) dans le ZIP",
+  all: "Tous", all_people: "Toutes les personnes", no_docs_q: "Rien trouvé. Essayez un autre mot ou enlevez un filtre.",
+  export_person: "Exporter les documents (ZIP)", pp_mine: "Document de cette personne", pp_no_docs: "Aucun document.", pp_no_procs: "Dans aucun dossier.",
+  pp_help: "Les documents de cette personne (pièce d'identité et ceux qui portent son nom ou son numéro fiscal) viennent en premier, avec le point vert. Cliquez pour voir, flèches pour le suivant.",
+  stage_auto: "{r} est passé à {s}"
+});
+Object.assign(T.es, {
+  tab_procs: "Procesos", procs_open: "Activos", procs_closed: "Cerrados", board_search2: "Buscar referencia, dirección, propietario, artículo, año",
+  procs_none_q: "Ningún proceso encontrado.", back_inbox: "Volver",
+  orph_n: "{n} archivo(s) sin proceso", orph_help: "El programa no pudo decir a qué proceso pertenecen.", orph_go: "Elegir el proceso",
+  orph_title: "Archivos sin proceso", orph_page_help: "Seleccione los archivos (Ctrl o Mayús para varios) y pulse el proceso al que pertenecen, o arrástrelos. Cada proceso muestra luego los suyos en \"Por archivar\". Un clic muestra el archivo, doble clic lo abre en grande.",
+  orph_files: "Archivos", orph_to: "Al proceso", orph_selected: "{n} seleccionado(s): pulse el proceso.", orph_pick_first: "Seleccione primero los archivos a la izquierda.",
+  orph_done: "{n} archivo(s) a {p}", orph_undo: "Proceso de los archivos", orph_empty: "Todos los archivos tienen proceso.", reading_n: "Leyendo {n} archivo(s)...",
+  pv_open_app: "Abrir en su programa", pv_save: "Guardar copia", pv_print: "Imprimir", pv_go_proc: "Abrir el proceso", pv_printing: "Enviado a la impresora.", saved_to: "Guardado en {p}",
+  docs_search: "Buscar: tipo, proceso, persona, número, nombre del archivo o palabras dentro del documento", col_people: "Personas", col_number_iss: "Número | emisor",
+  export_list: "Exportar esta lista (ZIP)", export_sel: "Exportar seleccionados (ZIP)", n_selected: "{n} seleccionado(s)", zip_done: "{n} documento(s) en el ZIP",
+  all: "Todos", all_people: "Todas las personas", no_docs_q: "No se encontró nada. Pruebe otra palabra o quite un filtro.",
+  export_person: "Exportar documentos (ZIP)", pp_mine: "Documento de esta persona", pp_no_docs: "Ningún documento.", pp_no_procs: "No está en ningún proceso.",
+  pp_help: "Los documentos de esta persona (identificación y los que llevan su nombre o NIF) aparecen primero, con el punto verde. Pulse para ver, flechas para el siguiente.",
+  stage_auto: "{r} pasó a {s}"
+});
+Object.assign(T.pt, {pp_search: "Procurar nos documentos"}); Object.assign(T.en, {pp_search: "Search the documents"});
+Object.assign(T.fr, {pp_search: "Chercher dans les documents"}); Object.assign(T.es, {pp_search: "Buscar en los documentos"});
+Object.assign(T.pt, {set_agency: "A sua empresa"}); Object.assign(T.en, {set_agency: "Your company"});
+Object.assign(T.fr, {set_agency: "Votre entreprise"}); Object.assign(T.es, {set_agency: "Su empresa"});

@@ -7,6 +7,7 @@ import socket
 import subprocess
 import sys
 import threading
+import mimetypes
 import time
 import webbrowser
 from datetime import date
@@ -61,7 +62,7 @@ app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "2.1.2"
+APP_VERSION = "2.2.0"
 read_cache = {}
 uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
@@ -480,11 +481,16 @@ def prop_suggestion(r, filename, sug, con):
     its dates. The property is found from the matrix article, the land registry number, the reference or the address."""
     found = r.get("found") or {}
     prop = found.get("prop") or {}
-    sug["family"] = found.get("family") or "property"
+    # V2.2: every file is a document of a process. An invoice (AT QR code) issued by the agency is the commission
+    # invoice; any other invoice waits for a human to say what it is. Business accounting lives in Invoice Archive.
+    was_invoice = found.get("family") == "invoice"
+    sug["family"] = "property"
+    if was_invoice:                                   # the words of an invoice (mediação...) don't make it a contract
+        prop = dict(prop, prop_type="fatura_comissao" if sug.get("kind") == "income" else "")
+        if not prop.get("doc_date") and sug.get("doc_date"):
+            prop["doc_date"] = sug["doc_date"]
     if uploads_for.get(filename):                      # dropped inside a process: that process, whatever the text says
         pid, how = uploads_for[filename], "chosen"
-        if found.get("source") not in ("at_qr", "es_qr", "swiss_qr", "facturx"):
-            sug["family"] = "property"
     else:
         pid, how = core.match_property(con, {"artigo": prop.get("artigo"), "descricao": prop.get("descricao"),
                                               "filename": filename, "text": r.get("text") or ""})
@@ -509,7 +515,11 @@ def prop_suggestion(r, filename, sug, con):
         if sug["doc_type"] == "certidao_permanente" and sug["expires"] and not prop.get("doc_date"):
             sug["doc_date"] = core.add_months(sug["expires"], -6)   # the certificate shows its end; it runs 6 months
         sug["number"] = prop.get("number") or ""
-        sug["party_name"] = sug["party_short"] = ""
+        if was_invoice:                               # keep who issued it, and the invoice number
+            sug["party_name"] = sug["party_short"] = sug.get("party_short") or sug.get("party_name") or ""
+            sug["number"] = sug["number"] or (r.get("found") or {}).get("number") or ""
+        else:
+            sug["party_name"] = sug["party_short"] = ""
         sug["guessed"] = False
     return sug
 
@@ -522,9 +532,7 @@ def ready_flags(sug):
             need.append("property")
         if not sug.get("doc_type"):
             need.append("doc_type")
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", sug.get("doc_date") or ""):
-            need.append("date")
-        return need
+        return need                                   # no date is never a reason to wait (the file date is used)
     need = []
     if not sug.get("party_short") and not sug.get("party_name"):
         need.append("party")
@@ -1086,7 +1094,8 @@ def inbox_file_many():
             if "duplicate" in r:
                 out.append({"file": name, "status": "duplicate", "duplicate": r["duplicate"]})
             else:
-                out.append({"file": name, "status": "ok", "id": r["id"], "rel_path": r["rel_path"], "rel_path2": r["rel_path2"]})
+                out.append({"file": name, "status": "ok", "id": r["id"], "rel_path": r["rel_path"], "rel_path2": r["rel_path2"],
+                            "advanced": r.get("advanced", ""), "property_id": (item.get("fields") or {}).get("property_id")})
         except FileNotFoundError:
             out.append({"file": name, "status": "error", "error": "err_file_missing"})
         except ValueError as e:
@@ -1450,7 +1459,52 @@ def supplier_save():
 def docs_api():
     a = request.args
     return jsonify(core.list_documents(a.get("company"), a.get("year", ""), a.get("month", ""), a.get("kind", ""), a.get("q", "").strip(),
-                                       removed=a.get("removed") == "1", family=a.get("family", ""), property_id=a.get("property") or None))
+                                       removed=a.get("removed") == "1", family=a.get("family", ""), property_id=a.get("property") or None,
+                                       person_id=a.get("person") or None, date_from=a.get("from", ""), date_to=a.get("to", "")))
+
+
+@app.route("/api/docs/zip", methods=["POST"])
+def docs_zip():
+    """The chosen documents in one zip: the program asks where to save it (Downloads when there is no window)."""
+    ids = (request.get_json() or {}).get("ids") or []
+    if not ids:
+        return err("err_nothing_to_export")
+    s = core.get_settings()
+    name = (request.get_json() or {}).get("name") or ("Documentos_" + date.today().isoformat())
+    name = core.clean_part(name, s["replace_char"]) + ".zip"
+    dest, e = pick_dialog("save", filename=name, start=downloads_dir())
+    if e == "cancelled":
+        return jsonify(cancelled=True)
+    if not dest:
+        base, ext = os.path.splitext(name)
+        dest = core.unique_path(downloads_dir(), base, ext)
+    try:
+        return jsonify(core.zip_documents(ids, dest))
+    except ValueError as x:
+        return err(str(x))
+
+
+def downloads_dir():
+    d = os.path.join(os.path.expanduser("~"), "Downloads")
+    return d if os.path.isdir(d) else os.path.expanduser("~")
+
+
+@app.route("/api/docs/<int:doc_id>/print", methods=["POST"])
+def doc_print(doc_id):
+    d = get_doc(doc_id)
+    p = core.doc_abs(core.get_settings(), d) if d else ""
+    if not p or not os.path.exists(p):
+        return err("err_file_missing", 404)
+    try:
+        if os.name == "nt":
+            os.startfile(p, "print")
+        elif sys.platform == "darwin":
+            subprocess.Popen(["lp", p])
+        else:
+            subprocess.Popen(["lp", p])
+    except Exception as x:
+        return err("err_open", 500, detail=str(x))
+    return jsonify(ok=True)
 
 
 def get_doc(doc_id):
@@ -1470,7 +1524,7 @@ def doc_file(doc_id):
     p = core.doc_abs(core.get_settings(), d)
     if not os.path.exists(p):
         return "", 404
-    return send_file(p, mimetype="application/pdf", conditional=True)
+    return send_file(p, mimetype=mimetypes.guess_type(p)[0] or "application/pdf", conditional=True)
 
 
 @app.route("/api/docs/<int:doc_id>", methods=["POST"])
@@ -1574,12 +1628,12 @@ def save_copy(doc_id):
     if not os.path.exists(src):
         return err("err_file_missing", 404)
     name = os.path.basename(src)
-    dest, e = pick_dialog("save", filename=name, start=core.export_dir(s))
+    dest, e = pick_dialog("save", filename=name, start=downloads_dir())
     if e == "cancelled":
         return jsonify(cancelled=True)
     if not dest:
         base, ext = os.path.splitext(name)
-        dest = core.unique_path(core.export_dir(s), base, ext)
+        dest = core.unique_path(downloads_dir(), base, ext)
     shutil.copyfile(src, dest)        # a normal, writable copy: the archive original stays locked
     return jsonify(path=dest)
 
@@ -1678,6 +1732,15 @@ def serve(port):
             print("V2 layout: moved", r["moved"], "documents", flush=True)
     except Exception as e:
         print("V2 layout move failed:", repr(e), flush=True)
+
+    def _index():
+        try:
+            n = core.index_bodies()
+            if n:
+                print("search: read", n, "documents", flush=True)
+        except Exception as e:
+            print("search index failed:", repr(e), flush=True)
+    threading.Thread(target=_index, daemon=True).start()
     import logging
     import importlib.metadata as md
     try:                                   # Werkzeug 3.1.9 asks for its own version at start; a build without the

@@ -538,3 +538,17 @@ def read_document(path):
         found["family"] = "property"          # a scan without text: most of what is scanned here is property paperwork
     return {"found": found, "sources": [r["source"] for r in sources], "has_text": bool(text.strip()), "qr": qrs, "pages": page_count,
             "text": text[:20000]}
+
+
+def pdf_text(path, max_pages=30):
+    """The words of a PDF, for searching. Scans without text give nothing."""
+    if not path.lower().endswith(".pdf"):
+        return ""
+    try:
+        from pypdf import PdfReader
+        reader = PdfReader(path)
+        if reader.is_encrypted:
+            reader.decrypt("")
+        return "\n".join((p.extract_text() or "") for p in reader.pages[:max_pages])[:60000]
+    except Exception:
+        return ""

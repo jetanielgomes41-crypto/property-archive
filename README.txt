@@ -39,8 +39,7 @@ update falls back to the built-in files.
 
 FIRST START
 A setup page opens first: language, business name and tax number, date format,
-folder name language, month folders and archive folder (Documents/Property
-Archive). Settings > Setup opens it again.
+folder name language and archive folder (Documents/Property Archive). Settings > Setup opens it again.
 
 
 PROCESSES (V2)
@@ -49,9 +48,13 @@ the archive. Sale: Angariação, Contrato de mediação, Preparação,
 Comercialização, Reserva e CPCV, Escritura, Fecho. Rent: the same up to
 Comercialização, then Arrendamento and Fecho.
 
-Board (home): every open process in the column of its stage, with what
-needs attention: expired or expiring documents, overdue tasks, a deed in
-the next 7 days.
+Four tabs: Processes, Documents, People, Settings.
+
+Processes (home): one line per process with its stage (3/7 Preparação), the
+next task and what needs attention: expired or expiring documents, overdue
+tasks, a deed in the next 7 days, files waiting to be filed. Those come
+first. Active / Closed switches to the closed processes. The search finds a
+reference, address, owner, article or year.
 
 + New process: reference (your own), address, article and registry number
 (with those the program recognises the property's documents by itself),
@@ -69,6 +72,8 @@ Stage tabs along the top. Each stage shows the documents it asks for
 with due dates, and the other documents filed in it. On the right: drop
 zone, people (owner, buyer, tenant, notary, bank, lawyer), key dates (CPCV,
 deed), notes, history. "Next" moves the process to the following stage.
+Filing a document of a later stage moves the process there by itself (a
+CPCV: Reserva e CPCV). It never moves back by itself.
 
 FILING DOCUMENTS
 - Inside a process: drop files on its drop zone or click Add documents. They
@@ -81,14 +86,39 @@ FILING DOCUMENTS
   click opens it large. Ctrl click or Shift click ticks several lines. When
   you change the process or the document on a ticked line while others are
   ticked, the program asks: this file only, or all the ticked ones.
-- Anywhere else (window, inbox, scanner folder): the program recognises the
-  process from the article, registry number, reference or address. When it
-  cannot, it asks once for the whole batch: which process, a new one, or
-  decide one by one.
-- Photos (large camera images) are recognised as photos and kept as JPG,
-  named REF-0123_001.jpg, _002...
-- Invoices (AT QR code) are filed as before for the accountant and can be
-  linked to a process; an income invoice ticks "Commission invoice".
+- Anywhere else (window, Add files on the Processes tab, scanner folder): the
+  program recognises the process from the article, registry number,
+  reference or address. When it cannot, it asks once for the whole batch:
+  which process, a new one, or decide one by one. Files still without a
+  process wait under "n files without a process" on the Processes tab:
+  select them and click their process.
+- Images with no text are photos, kept as JPG, named REF-0123_001.jpg,
+  _002... An image that looks like a scanned page waits to be identified.
+- A document with no date takes the file's date (shown in grey). No
+  valid-until date is worked out from it.
+- Invoices: the commission invoice (AT QR code, issued by your company) is
+  filed in the process (Fecho). The business accounting belongs in Invoice
+  Archive.
+
+VIEWING
+Click any document: it opens large. The arrows (on screen or on the
+keyboard) go through the list it was opened from: all the photos of the
+process, the search results, a person's documents. Zoom with Ctrl + mouse
+wheel, a trackpad pinch, a double click, or + and -; drag to move around.
+Open in its program, Save a copy (anywhere, for example to attach it to an
+email), Print.
+
+DOCUMENTS
+Every filed document. One search box finds the kind of document, process,
+person, number, file name and the words inside the documents. Filters by
+process, person, kind (also the buttons under the search), year and month.
+Double click opens the viewer. Tick documents and Export selected, or
+Export this list: a ZIP, in folders by process.
+
+PEOPLE
+Click a person: details, the processes they are in, and every document of
+those processes, theirs first (identification, and documents with their name
+or tax number, green dot). Export their documents as a ZIP.
 
 VALIDITY AND WARNINGS
 The valid-until date is read from the document when it is printed on it.
@@ -99,8 +129,8 @@ against the document. Settings > Processes sets how many days before.
 CLOSING
 Close and archive (Fecho) or Withdraw: the whole folder moves to
   Arquivo / 2026 / REF-0123 - ...
-with the final dossier zip (documents, invoices, checklist in Excel) inside.
-Archived processes are in the Archive tab and can be reopened.
+with the final dossier zip (documents, checklist in Excel) inside. Closed
+processes are under Processes > Closed and can be reopened.
 
 TWO PEOPLE, ONE COMPUTER
 Settings > Processes > Who works in the program: with names there, the top
@@ -118,10 +148,6 @@ On the first start of V2 the V1 properties become processes (stage from
 their status, owner as a person) and their documents move from Imóveis/ to
 Processos/. Nothing is deleted; every move is in the history.
 
-
-EXPORT FOR THE ACCOUNTANT
-Export tab, as in Invoice Archive: invoices only, by month, quarter or year,
-with the summary in Excel and CSV. Property documents never go in it.
 
 
 NOTHING IS DELETED

@@ -223,6 +223,7 @@ def db(s=None):
     con = sqlite3.connect(db_path(s), timeout=10)
     con.row_factory = sqlite3.Row
     con.create_function("plain", 1, lambda v: plain(v) if v is not None else "", deterministic=True)
+    con.create_function("typename", 1, type_names_all, deterministic=True)
     con.executescript(SCHEMA)
     cols = [r[1] for r in con.execute("PRAGMA table_info(documents)")]
     if "rel_path2" not in cols:                       # archive made by the first version
@@ -254,6 +255,9 @@ def db(s=None):
             k = task_doc(t["stage"], t["title"])
             if k:
                 con.execute("UPDATE tasks SET doc_type=? WHERE id=?", (k, t["id"]))
+    dcols = [r[1] for r in con.execute("PRAGMA table_info(documents)")]
+    if "body" not in dcols:                           # V2.2: the words of the document, for searching
+        con.execute("ALTER TABLE documents ADD COLUMN body TEXT DEFAULT NULL")
     if con.execute("PRAGMA user_version").fetchone()[0] < 2:      # V2.1.1: the "close and archive" task ticks itself
         for t in rows(con.execute("SELECT id, stage, title FROM tasks WHERE doc_type IS NULL OR doc_type=''")):
             k = task_doc(t["stage"], t["title"])
@@ -1146,7 +1150,15 @@ def known_categories(con):
     return [r[0] for r in con.execute("SELECT category, COUNT(*) n FROM documents WHERE removed=0 AND category<>'' GROUP BY category ORDER BY n DESC")]
 
 
-def list_documents(company_id=None, year="", month="", kind="", q="", removed=False, family="", property_id=None):
+def type_names_all(k):
+    """Every language's name of a kind of document, so a search for "CPCV", "certidão" or "photos" finds it."""
+    if not k:
+        return ""
+    return " ".join(PROP_TYPE_NAMES.get(l, {}).get(k, "") for l in PROP_TYPE_NAMES) + " " + k.replace("_", " ")
+
+
+def list_documents(company_id=None, year="", month="", kind="", q="", removed=False, family="", property_id=None, person_id=None,
+                   date_from="", date_to=""):
     s = get_settings()
     sql = ("SELECT d.*, c.short AS company_short, p.ref AS prop_ref, p.address AS prop_address FROM documents d "
            "JOIN companies c ON c.id=d.company_id LEFT JOIN properties p ON p.id=d.property_id WHERE d.removed=?")
@@ -1172,14 +1184,44 @@ def list_documents(company_id=None, year="", month="", kind="", q="", removed=Fa
     elif kind in PROP_TYPE_KEYS:
         sql += " AND d.family='property' AND d.doc_type=?"
         args.append(kind)
+    if person_id:
+        sql += " AND d.property_id IN (SELECT property_id FROM process_people WHERE person_id=?)"
+        args.append(int(person_id))
+    if date_from:
+        sql += " AND d.doc_date>=?"
+        args.append(date_from)
+    if date_to:
+        sql += " AND d.doc_date<=?"
+        args.append(date_to)
     if q:
-        sql += (" AND (plain(d.party_name) LIKE plain(?) OR plain(d.number) LIKE plain(?) OR plain(d.party_tax) LIKE plain(?)"
-                " OR plain(d.category) LIKE plain(?) OR plain(d.note) LIKE plain(?) OR plain(p.ref) LIKE plain(?) OR plain(p.address) LIKE plain(?))")
-        args += [f"%{q}%"] * 7
+        # Every word must be found somewhere: the kind of document (in any language), the process, its people,
+        # the number, the issuer, the note, the file name, or the words inside the document.
+        hay = ("plain(COALESCE(d.party_name,'') || ' ' || COALESCE(d.number,'') || ' ' || COALESCE(d.party_tax,'') || ' ' || COALESCE(d.category,'') || ' ' || "
+               "COALESCE(d.note,'') || ' ' || COALESCE(p.ref,'') || ' ' || COALESCE(p.address,'') || ' ' || COALESCE(p.place,'') || ' ' || "
+               "COALESCE(p.artigo,'') || ' ' || COALESCE(d.original_name,'') || ' ' || COALESCE(d.rel_path,'') || ' ' || typename(d.doc_type) || ' ' || "
+               "COALESCE((SELECT group_concat(pe.name || ' ' || COALESCE(pe.tax,''), ' ') FROM process_people pp JOIN people pe ON pe.id=pp.person_id "
+               "WHERE pp.property_id=d.property_id),'') || ' ' || COALESCE(d.body,''))")
+        for w in plain(q).split():
+            sql += f" AND {hay} LIKE ?"
+            args.append(f"%{w}%")
     sql += " ORDER BY d.doc_date DESC, d.id DESC"
     con = db(s)
     try:
-        return rows(con.execute(sql, args))
+        out = rows(con.execute(sql, args))
+        if person_id:
+            # the documents about this person first: identification in their role, and every document naming them
+            pe = con.execute("SELECT name, tax FROM people WHERE id=?", (int(person_id),)).fetchone()
+            roles = {r[0]: r[1] for r in con.execute("SELECT property_id, role FROM process_people WHERE person_id=?", (int(person_id),))}
+            name, tax = plain(pe["name"] if pe else ""), (pe["tax"] if pe else "") or ""
+            for r in out:
+                body = plain(r.get("body") or "") + " " + plain(r.get("party_name") or "")
+                role = roles.get(r.get("property_id"), "")
+                own_id = (r["doc_type"] == "id_owner" and role == "owner") or (r["doc_type"] == "id_client" and role in ("buyer", "tenant"))
+                r["mine"] = bool(own_id or (name and name in body) or (tax and tax in body))
+            out.sort(key=lambda r: not r["mine"])
+        for r in out:
+            r.pop("body", None)
+        return out
     finally:
         con.close()
 
@@ -1211,6 +1253,7 @@ PROP_TYPES = [
     ("id_client", "reserva", 0, "ids"), ("cpcv", "reserva", 0, ""), ("sinal", "reserva", 0, ""), ("credito", "reserva", 0, ""),
     ("escritura", "escritura", 0, ""), ("distrate", "escritura", 0, ""),
     ("contrato_arrendamento", "arrendamento", 0, ""), ("caucao", "arrendamento", 0, ""),
+    ("fatura_comissao", "fecho", 0, ""),
     ("prop_other", "", 0, ""),
 ]
 PROP_TYPE_KEYS = [t[0] for t in PROP_TYPES]
@@ -1226,7 +1269,7 @@ STAGE_DOCS = {
     "comercializacao": [], "reserva": ["id_client", "cpcv", "sinal"], "escritura": ["escritura"],
     "arrendamento": ["id_client", "contrato_arrendamento"], "fecho": ["fatura_comissao"],
 }
-CHECK_KEYS = PROP_TYPE_KEYS + ["fatura_comissao"]
+CHECK_KEYS = list(PROP_TYPE_KEYS)
 
 STAGE_TASKS = {
     "pt": {"angariacao": ["Visitar o imóvel", "Fazer a avaliação", "Pedir a identificação do proprietário", "Pedir a caderneta predial"],
@@ -2045,9 +2088,15 @@ def file_property_doc(src_path, f, force=False):
                  "", "", "", "", 0, str(f.get("note", "")).strip(), rel, digest, os.path.basename(src_path), f.get("source", "manual"),
                  "", now(), now(), "", f["doc_type"], "property", p["id"], f["expires"], f["stage"]))
             doc_id = cur.lastrowid
+            try:
+                import readers
+                con.execute("UPDATE documents SET body=? WHERE id=?", (readers.pdf_text(made), doc_id))
+            except Exception:
+                pass
             log(con, doc_id, "filed", {"file": rel, "sha256": digest, "from": os.path.basename(src_path), "property": p["id"],
                                        "ref": p["ref"], "user": current_user(s), "forced_duplicate": bool(dups)})
             tick_tasks(con, p["id"], f["doc_type"])
+            advanced = auto_advance(con, p, f)
             con.commit()
         except Exception:
             if made:
@@ -2065,7 +2114,24 @@ def file_property_doc(src_path, f, force=False):
             os.remove(src_path)
         except OSError:
             pass
-        return {"id": doc_id, "rel_path": rel, "rel_path2": ""}
+        return {"id": doc_id, "rel_path": rel, "rel_path2": "", "advanced": advanced}
+
+
+def auto_advance(con, p, f):
+    """A document that belongs to a later stage moves the process to that stage (a CPCV: Reserva e CPCV).
+    Never backwards, and never for photos, identification or other documents, which belong to every stage."""
+    if p.get("archived_year") or p.get("state", "open") != "open":
+        return ""
+    if f["doc_type"] == "prop_other" or PROP_SPECIAL.get(f["doc_type"]):
+        return ""
+    st = stages_of(p)
+    to = f.get("stage")
+    if to not in st or st.index(to) <= st.index(p["stage"]):
+        return ""
+    con.execute("UPDATE properties SET stage=?, updated=? WHERE id=?", (to, now(), p["id"]))
+    plog(con, p["id"], "stage", {"from": p["stage"], "to": to, "auto": True})
+    p["stage"] = to
+    return to
 
 
 def update_property_doc(doc_id, f):
@@ -2141,7 +2207,7 @@ def checklist(s, p, docs, today=None, invoices=None):
     for i, stage in enumerate(st):
         for k in stage_docs(s, stage):
             if k == "fatura_comissao":
-                mine = [d for d in (invoices or []) if d.get("kind") == "income"]
+                mine = [d for d in docs if d["doc_type"] == k] + [d for d in (invoices or []) if d.get("kind") == "income"]
             else:
                 mine = [d for d in docs if d["doc_type"] == k]
             best = max(mine, key=lambda d: (d.get("expires") or "9999", d["doc_date"], d["id"])) if mine else None
@@ -2166,7 +2232,9 @@ def task_flags(tasks, p, today):
     overdue = [t for t in open_ if t["due"] and t["due"] < today.isoformat()]
     now_open = [t for t in open_ if t["stage"] in st and st.index(t["stage"]) <= cur]
     nxt = sorted([t for t in open_ if t["due"]], key=lambda t: t["due"])
-    return overdue, now_open, (nxt[0] if nxt else (now_open[0] if now_open else None))
+    # with no dated task: the first open task of the current stage, then of the stages before it (latest first)
+    here = sorted(now_open, key=lambda t: (-st.index(t["stage"]), t.get("sort") or 0, t["id"]))
+    return overdue, now_open, (nxt[0] if nxt else (here[0] if here else None))
 
 
 def property_summary(s, con, p, today=None):
@@ -2692,3 +2760,59 @@ def backup_age_days(s=None):
         return (datetime.now() - datetime.fromisoformat(s["last_backup"])).days
     except ValueError:
         return None
+
+
+def index_bodies(limit=None):
+    """Reads once the words of documents filed before V2.2, so the search finds them too. Runs quietly in the background."""
+    import readers
+    s = get_settings()
+    if not library(s):
+        return 0
+    con = db(s)
+    try:
+        todo = rows(con.execute("SELECT id, rel_path FROM documents WHERE body IS NULL AND removed=0 ORDER BY id DESC"))
+    finally:
+        con.close()
+    n = 0
+    for d in todo[:limit] if limit else todo:
+        path = doc_abs(s, d)
+        txt = readers.pdf_text(path) if path and os.path.exists(path) else ""
+        with lock:
+            con = db(s)
+            try:
+                con.execute("UPDATE documents SET body=? WHERE id=?", (txt, d["id"]))
+                con.commit()
+            finally:
+                con.close()
+        n += 1
+    return n
+
+
+def zip_documents(ids, dest):
+    """A zip with the chosen documents, in folders by process (REF - address / file)."""
+    s = get_settings()
+    con = db(s)
+    try:
+        qs = ",".join("?" * len(ids))
+        docs = rows(con.execute(f"SELECT d.*, p.ref AS prop_ref, p.address AS prop_address FROM documents d LEFT JOIN properties p ON p.id=d.property_id "
+                                f"WHERE d.removed=0 AND d.id IN ({qs})", [int(i) for i in ids]))
+    finally:
+        con.close()
+    if not docs:
+        raise ValueError("err_nothing_to_export")
+    used = set()
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
+        for d in docs:
+            src = doc_abs(s, d)
+            if not src or not os.path.exists(src):
+                continue
+            folder = clean_part(" - ".join(x for x in (d.get("prop_ref"), d.get("prop_address")) if x) or "Documentos", s["replace_char"])
+            name = os.path.join(folder, os.path.basename(src))
+            base, ext = os.path.splitext(name)
+            k = 2
+            while name in used:
+                name = f"{base} ({k}){ext}"
+                k += 1
+            used.add(name)
+            z.write(src, name)
+    return {"path": dest, "count": len(used)}
