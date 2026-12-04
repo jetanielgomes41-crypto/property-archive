@@ -61,7 +61,7 @@ app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.0.1"
 read_cache = {}
 uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
@@ -1766,6 +1766,7 @@ def do_install():
             shutil.copytree(a, b, dirs_exist_ok=True)
         else:
             shutil.copy2(a, b)
+    unblock_tree(dst)
     exe = os.path.join(dst, os.path.basename(sys.executable))
     make_shortcuts(exe)
     subprocess.Popen([exe], cwd=dst, creationflags=0x00000008 | 0x00000200)   # detached, own process group
@@ -1918,6 +1919,51 @@ def find_app_browser():
     return shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("microsoft-edge")
 
 
+def unblock_tree(folder):
+    """Windows marks every file that came from the internet (the "Zone.Identifier" stream). The .NET part of the window
+    engine refuses to load a marked DLL, and the own window then fails. Removing the mark is what "Unblock" does
+    in the file's properties. Nothing else about the files changes."""
+    if os.name != "nt":
+        return 0
+    n = 0
+    for root, dirs, files in os.walk(folder):
+        for f in files:
+            try:
+                os.remove(os.path.join(root, f) + ":Zone.Identifier")
+                n += 1
+            except OSError:
+                pass
+    return n
+
+
+def unblock_self():
+    """Once per build: unblock the program's own files (also when it runs from the downloaded folder)."""
+    if not (os.name == "nt" and getattr(sys, "frozen", False)):
+        return
+    mark = os.path.join(core.DATA, "unblocked.txt")
+    build = current_build()
+    try:
+        if open(mark, encoding="utf-8").read().strip() == build:
+            return
+    except OSError:
+        pass
+    n = unblock_tree(os.path.dirname(os.path.abspath(sys.executable)))
+    print("Unblocked files:", n, flush=True)
+    try:
+        with open(mark, "w", encoding="utf-8") as f:
+            f.write(build)
+    except OSError:
+        pass
+
+
+last_hit = [time.time()]
+
+
+@app.before_request
+def _mark_hit():
+    last_hit[0] = time.time()
+
+
 def app_window(url):
     """Opens the program in an Edge or Chrome app window and waits until it is closed."""
     exe = find_app_browser()
@@ -1927,6 +1973,10 @@ def app_window(url):
     try:
         subprocess.Popen([exe, f"--app={url}", f"--user-data-dir={profile}", "--window-size=1440,920",
                           "--no-first-run", "--no-default-browser-check", "--disable-features=Translate"]).wait()
+        # Edge may hand the window to a copy of itself that is already running and return at once. The page asks
+        # the program something every few seconds, so the program stays on until the window has been quiet for 30 s.
+        while time.time() - last_hit[0] < 30:
+            time.sleep(2)
         return True
     except Exception as e:
         print("App window failed:", repr(e), flush=True)
@@ -1968,6 +2018,10 @@ def main():
     except Exception:
         pass
     print("--- start", version_label(), current_build(), time.strftime("%Y-%m-%d %H:%M:%S"), flush=True)
+    try:
+        unblock_self()
+    except Exception as e:
+        print("Unblock failed:", repr(e), flush=True)
     try:
         if offer_install():
             os._exit(0)

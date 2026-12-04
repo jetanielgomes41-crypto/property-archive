@@ -4,6 +4,11 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V2.0.1
+Install: update file (drop it onto the window) or full download
+- Fixed: on some computers the own window did not open after installing ("Failed to resolve Python.Runtime.Loader.Initialize") and the fallback window showed "127.0.0.1 refused to connect". Windows marks downloaded files as coming from the internet and the window engine refuses a marked DLL; the program now removes that mark from its own files (once per version, and when installing)
+- The fallback Edge window no longer loses the program behind it when Edge hands the window to an Edge already running
+
 ## V2.0.0
 Install: full download (new screens and new archive layout)
 - The program now manages the whole mediation process, archiving is the last step
