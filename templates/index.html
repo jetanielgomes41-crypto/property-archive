@@ -214,18 +214,73 @@ tr.ir .dupline{color:#FF4040}
 #pvModal .pvbody{flex:1;min-height:0;display:flex}
 .modal .box.wide{max-width:820px}
 .propform .grid3>div,.propform .grid2>div{min-width:0}
+/* V2: board, process screen */
+.board{display:flex;gap:12px;padding:14px 20px 20px;overflow-x:auto;flex:1;min-height:0;align-items:flex-start}
+.bcol{min-width:180px;flex:1 1 0;background:#0a0a0a;border:1px solid var(--line);border-radius:6px;padding:10px;max-height:100%;overflow-y:auto}
+.bhead{font-family:var(--sub);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px;color:var(--white)}
+.card.pc{padding:10px 12px;margin-bottom:8px;cursor:pointer;border:1px solid var(--shadow)}
+.card.pc:hover{border-color:var(--red)}
+.pcref{font-family:var(--sub);font-weight:700;font-size:13.5px}
+#v-board,#v-people,#v-closed{flex-direction:column}
+#v-people .tablewrap,#v-closed .tablewrap{flex:1;overflow:auto}
+.ppage{flex:1;overflow:auto;padding:16px 20px 30px}
+#v-proc{flex-direction:column}
+.phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ptitle{font-family:var(--title);font-size:22px;margin:0;font-weight:400}
+.stepper{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto}
+.step{flex:1;min-width:120px;background:#0a0a0a;border:1px solid var(--shadow);border-radius:6px;padding:8px 10px;text-align:left;color:var(--glacier);cursor:pointer;font:inherit}
+.step .sn{display:inline-block;width:20px;height:20px;border-radius:50%;border:1px solid var(--shadow);text-align:center;font-size:11px;line-height:18px;margin-right:6px}
+.step .sl{font-family:var(--sub);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.step .sm{display:block;font-size:11.5px;margin-top:3px;color:var(--shadow)}
+.step.past{color:var(--white)}
+.step.past .sn{background:var(--white);color:#000;border-color:var(--white)}
+.step.now{border-color:var(--red);color:var(--white)}
+.step.now .sn{background:var(--red);border-color:var(--red);color:#fff}
+.step.sel{box-shadow:inset 0 -3px 0 var(--red);background:#140000}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.pmain .card,.pside .card{margin-bottom:14px;max-width:none}
+.chead{display:flex;align-items:center;gap:10px}
+.chead h2{flex:1}
+.tasks .task{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #161616}
+.tasks .task .tt{flex:1}
+.tasks .task.done .tt{text-decoration:line-through;color:var(--shadow)}
+.tasks .task input.due{width:110px;padding:4px 6px;font-size:12.5px}
+.tasks .task input.due.late{border-color:#FF4040;color:#FF4040}
+.tasks .task input[type=checkbox]{width:auto}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+.thumbs img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px;cursor:pointer;background:#111}
+.person{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid #161616}
+.person>div{flex:1}
+.note{padding:6px 0;border-bottom:1px solid #161616;white-space:pre-wrap}
+.drop.small{padding:16px;margin-bottom:14px;text-align:left}
+.drop.over{border-color:var(--red);background:#140000}
+.qts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.qts .btn{padding:6px 9px;font-size:11px}
+.kbd{display:inline-block;min-width:16px;padding:0 4px;border:1px solid currentColor;border-radius:3px;font-size:10px;line-height:15px;text-align:center;opacity:.8;margin-right:2px}
+.pick{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto;margin:10px 0}
+.pickrow{display:flex;align-items:center;gap:8px;text-align:left;text-transform:none;letter-spacing:0;font-family:var(--body);font-size:14px;width:100%}
+.stagecfg{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.clgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.brand h1{white-space:nowrap}
+@media (max-width:1440px){nav button{padding-left:11px!important;padding-right:11px!important;letter-spacing:.3px!important}}
+@media (max-width:1250px){.brand h1{font-size:17px}nav button{font-size:12px!important;padding-left:8px!important;padding-right:8px!important}}
+.procbar{padding:8px 12px;background:#140000;border-bottom:1px solid #400;font-size:13.5px}
+@media (max-width:1100px){.pgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10 9 29v4h5v21h14V40h8v14h14V33h5v-4z" fill="#FFFFFF"/><rect x="18" y="35" width="7" height="7" rx="1" fill="#B8B8B8"/><rect x="39" y="35" width="7" height="7" rx="1" fill="#B8B8B8"/><circle cx="48" cy="13" r="7.5" fill="#FF0000" stroke="#000" stroke-width="2.5"/></svg><div><h1>Property Archive <span id="verLbl" class="ver"></span></h1><small><span data-t="by">by Eiger Visuals</span><span id="buildLbl"></span></small></div></div>
   <nav>
+    <button data-v="board"><span data-t="tab_board">Board</span><span class="badge" id="alertCount"></span></button>
     <button data-v="inbox" class="on"><span data-t="tab_inbox">Inbox</span><span class="badge" id="inboxCount"></span></button>
-    <button data-v="props"><span data-t="tab_props">Properties</span><span class="badge" id="alertCount"></span></button>
-    <button data-v="archive"><span data-t="tab_archive">Archive</span></button>
+    <button data-v="people"><span data-t="tab_people">People</span></button>
+    <button data-v="archive"><span data-t="tab_docs">Documents</span></button>
+    <button data-v="closed"><span data-t="tab_closed">Archive</span></button>
     <button data-v="export"><span data-t="tab_export">Export</span></button>
     <button data-v="settings"><span data-t="tab_settings">Settings</span></button>
   </nav>
+  <select id="userSel" title="" style="width:auto;margin-right:8px;display:none"></select>
   <select id="lang"><option value="en">EN</option><option value="pt">PT</option><option value="es">ES</option><option value="fr">FR</option></select>
 </header>
 <div class="banner" id="banner"></div>
@@ -249,20 +304,36 @@ tr.ir .dupline{color:#FF4040}
     <div class="filebar" id="fileBar" style="display:none"></div>
   </section>
 
-  <!-- PROPERTIES -->
-  <section class="view" id="v-props">
+  <!-- BOARD -->
+  <section class="view" id="v-board">
     <div class="filters">
-      <select id="pStatus"></select><input type="text" id="pQ">
-      <button class="btn small" id="newPropBtn" onclick="propForm(null)">+ <span data-t="prop_new">New property</span></button>
+      <input type="text" id="bQ" data-tp="board_search">
+      <span style="flex:1"></span>
+      <button class="btn ghost small" onclick="propForm(null, false, true)" data-t="proc_old">Organize an old process</button>
+      <button class="btn small" id="newPropBtn" onclick="propForm(null)">+ <span data-t="proc_new">New process</span></button>
     </div>
     <div id="alertBox"></div>
-    <div class="split">
-      <div class="tablewrap"><table><thead><tr>
-        <th data-t="prop_ref">Reference</th><th data-t="prop_address">Address</th><th data-t="prop_business">Business</th><th data-t="prop_status">Status</th>
-        <th data-t="prop_docs">Documents</th><th></th>
-      </tr></thead><tbody id="propRows"></tbody></table></div>
-      <div class="side wide" id="propSide" style="display:none"><div class="info" id="propInfo"></div></div>
-    </div>
+    <div class="muted" id="boardEmpty" style="padding:24px 20px" data-t="board_empty"></div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <!-- PROCESS -->
+  <section class="view" id="v-proc"><div class="ppage" id="procPage"></div></section>
+
+  <!-- PEOPLE -->
+  <section class="view" id="v-people">
+    <div class="filters"><input type="text" id="peQ" data-tp="people_search"><span style="flex:1"></span>
+      <button class="btn small" onclick="personForm(null)">+ <span data-t="person_new">New person</span></button></div>
+    <div class="tablewrap" style="margin:0 20px 20px"><table><thead><tr><th data-t="person_name">Name</th><th data-t="person_tax">Tax number</th>
+      <th data-t="person_phone">Phone</th><th data-t="person_email">Email</th><th data-t="processes">Processes</th></tr></thead><tbody id="peopleRows"></tbody></table></div>
+  </section>
+
+  <!-- CLOSED -->
+  <section class="view" id="v-closed">
+    <div class="filters"><input type="text" id="cQ" data-tp="board_search"></div>
+    <div class="tablewrap" style="margin:0 20px 20px"><table><thead><tr><th data-t="prop_ref">Reference</th><th data-t="prop_address">Address</th>
+      <th data-t="prop_business">Business</th><th data-t="prop_status">Status</th><th data-t="year">Year</th><th data-t="closed_on">Closed</th><th data-t="prop_docs">Documents</th></tr></thead>
+      <tbody id="closedRows"></tbody></table></div>
   </section>
 
   <!-- ARCHIVE -->
@@ -396,7 +467,7 @@ function applyT() {
   document.documentElement.lang = L;
   document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
   $("fQ").placeholder = t("search");
-  $("pQ").placeholder = t("prop_search");
+  document.querySelectorAll("[data-tp]").forEach(el => el.placeholder = t(el.dataset.tp));
 }
 
 /* ---------------------------------------------------------------- navigation */
@@ -405,7 +476,10 @@ function show(v) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   if (v === "archive") { fillFilters(); loadDocs(); }
-  if (v === "props") renderProps();
+  if (v === "board") renderBoard();
+  if (v === "proc") loadProc();
+  if (v === "people") renderPeople();
+  if (v === "closed") renderClosed();
   if (v === "export") renderExport();
   if (v === "settings") renderSettings();
 }
@@ -437,6 +511,9 @@ async function loadState() {
   document.title = "Property Archive " + (S.version || "") + (S.build_label ? "  |  " + S.build_label : "");
   $("inboxPath").textContent = S.inbox;
   $("alertCount").textContent = (S.alerts || []).length || "";
+  renderUserSel();
+  if ($("v-board").classList.contains("on")) renderBoard();
+  if ($("v-closed").classList.contains("on")) renderClosed();
   if (S.library_error) { $("banner").innerHTML = `<span>${t("lib_error_title")}: ${esc(S.library)}</span>`; return; }
   const age = S.backup_age;
   const total = S.companies.reduce((a, c) => a + c.count, 0);
@@ -464,7 +541,9 @@ function fmtD(iso, sep) {
   return {DMY: [d, m, y], MDY: [m, d, y]}[dateFmt()] ? {DMY: [d, m, y], MDY: [m, d, y]}[dateFmt()].join(s2) : [y, m, d].join(s2);
 }
 function parseD(txt) {
-  const p = String(txt || "").trim().split(/[\/.\-\s]+/).filter(Boolean);
+  let raw = String(txt || "").trim();
+  if (/^\d{8}$/.test(raw)) raw = /^(19|20)\d{2}/.test(raw) && dateFmt() === "YMD" ? raw.slice(0, 4) + "-" + raw.slice(4, 6) + "-" + raw.slice(6) : raw.slice(0, 2) + "/" + raw.slice(2, 4) + "/" + raw.slice(4);
+  const p = raw.split(/[\/.\-\s]+/).filter(Boolean);
   if (p.length !== 3) return "";
   let y, m, d;
   if (p[0].length === 4) [y, m, d] = p;
@@ -538,9 +617,10 @@ function renderSetup() {
         <button data-k="number_name" class="${SU.month_folder === "number_name" ? "on" : ""}">11. ${esc(fw[2])}</button></div></div>
     </div>
     <label>${t("set_library")}</label><div class="pathrow"><input type="text" id="su_lib" value="${esc(SU.library)}"><button class="btn ghost small" id="su_pick">${t("choose")}</button></div>
-    <div class="dest" style="margin-top:8px">${(() => { const pw = (S.prop_words_all || {})[SU.folder_lang] || {props: "Imóveis", property: "01 Imóvel"};
+    <div class="dest" style="margin-top:8px">${(() => { const pw = (S.prop_words_all || {})[SU.folder_lang] || {processes: "Processos"};
       const tn = ((S.prop_type_names || {})[SU.folder_lang] || {}).caderneta || "Caderneta predial";
-      return `${esc(SU.library)} / <b>${esc(pw.props)}</b> / REF-0123 - Rua da Liberdade 23 / ${esc(pw.property)} / ${esc(tn)}_REF-0123_${esc(SU.date_format === "YMD" ? `${y}-${m}-${d}` : SU.date_format === "MDY" ? `${m}-${d}-${y}` : `${d}-${m}-${y}`)}.pdf<br>`; })()}${esc(SU.library)} / <b>${esc(fw[0])}</b> / ${y} / ${esc(SU.month_folder === "name" ? fw[2] : "11. " + fw[2])}<br>${esc(SU.library)} / <b>${esc(fw[1])}</b> / EDP Comercial SA / ${y} / ${esc(SU.month_folder === "name" ? fw[2] : "11. " + fw[2])}</div>
+      const sn = "01 " + (((S.stage_names || {})[SU.folder_lang] || {}).angariacao || "Angariação");
+      return `${esc(SU.library)} / <b>${esc(pw.processes)}</b> / REF-0123 - Rua da Liberdade 23 / ${esc(sn)} / ${esc(tn)}_REF-0123_${esc(SU.date_format === "YMD" ? `${y}-${m}-${d}` : SU.date_format === "MDY" ? `${m}-${d}-${y}` : `${d}-${m}-${y}`)}.pdf<br>`; })()}${esc(SU.library)} / <b>${esc(fw[0])}</b> / ${y} / ${esc(SU.month_folder === "name" ? fw[2] : "11. " + fw[2])}<br>${esc(SU.library)} / <b>${esc(fw[1])}</b> / EDP Comercial SA / ${y} / ${esc(SU.month_folder === "name" ? fw[2] : "11. " + fw[2])}</div>
     <div class="actions"><button class="btn" id="su_go">${t("setup_save")}</button>${S.settings.setup_done ? `<button class="btn ghost" id="su_cancel">${t("cancel")}</button>` : ""}<span class="status bad" id="su_err"></span></div>
   </div>`;
   $("su_lang").value = SU.ui_lang; $("su_country").value = SU.country; $("su_flang").value = SU.folder_lang;
@@ -564,7 +644,7 @@ function renderSetup() {
       await api("/api/companies", Object.assign({}, co || {}, {id: co ? co.id : null, name: SU.name.trim(), short: co && co.short !== co.name ? co.short : SU.name.trim(),
                 tax_id: SU.tax.trim(), country: SU.country, currency: co && co.count ? co.currency : cur}));
       await loadState();
-      ov.remove(); SU = null; lockNav(false); applyT(); rows = {}; order = []; await loadInbox(); renderInbox();
+      ov.remove(); SU = null; lockNav(false); applyT(); rows = {}; order = []; await loadInbox(); renderInbox(); show("board");
       if (S.library_error) renderLibError();
     } catch (e) { $("su_err").textContent = t(e.message); }
   };
@@ -633,6 +713,7 @@ $("picker").onchange = () => { upload($("picker").files); $("picker").value = ""
 async function upload(files, pid) {
   const fd = new FormData();
   for (const f of files) fd.append("files", f);
+  if (pid) fd.append("property", pid);
   let j = {};
   try {
     const r = await fetch("/api/inbox/upload", {method: "POST", body: fd});
@@ -640,7 +721,15 @@ async function upload(files, pid) {
     if (!r.ok) { toast(t(j.error || "err_upload") + (j.detail ? " " + j.detail : ""), true); return; }
   } catch (e) { toast(t("err_upload"), true); return; }
   if (j.refused && j.refused.length) toast(j.refused.join(", ") + ": PDF, JPG, PNG, TIFF", true);
-  if (j.saved && j.saved.length) { if (pid) j.saved.forEach(n => uploadProp[n] = pid); show("inbox"); await loadInbox(); }
+  if (j.saved && j.saved.length) {
+    if (pid) j.saved.forEach(n => uploadProp[n] = pid);
+    show("inbox"); await loadInbox();
+    if (pid) { sortWaiting(pid); return; }
+    for (let i = 0; i < 120 && j.saved.some(n => !rows[n] || rows[n].item.reading); i++) {      // wait until every new file is read
+      await new Promise(r => setTimeout(r, 500)); await loadInbox();
+    }
+    await askProcess(j.saved.filter(n => rows[n]));
+  }
 }
 
 /* the same rules as the program uses for file names, to show the new name while typing */
@@ -667,11 +756,7 @@ function buildName(f) {
 function monthFolder(d) { const w = S.folder_words, m = parseInt(d.slice(5, 7)); return (S.settings.month_folder || "number_name") === "number_name" ? String(m).padStart(2, "0") + ". " + w.months[m - 1] : w.months[m - 1]; }
 function destOf(r) {
   const f = r.f, w = S.folder_words;
-  if (f.family === "property") {
-    const p = propById(f.property_id);
-    if (!p || !f.doc_type) return null;
-    return [S.prop_words.props + " / " + propFolderName(p) + " / " + S.prop_words[propGroup(f.doc_type)]];
-  }
+  if (f.family === "property") { const d = propDest(f); return d ? [d] : null; }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.doc_date || "")) return null;
   const c = S.companies.find(x => String(x.id) === String(f.company_id)), first = S.companies.length ? Math.min(...S.companies.map(x => x.id)) : 0;
   const root = c && c.id !== first ? cleanPart(c.short, " ") + " / " : "";
@@ -772,10 +857,10 @@ async function loadInboxNow() {
     }
   }
   for (const k of Object.keys(rows)) if (!seen.has(k)) { delete rows[k]; changed = true; }
-  const newOrder = sortFiles(j.files.map(i => i.file));
+  const newOrder = sortFiles(j.files.map(i => i.file).filter(passFilter));
   if (newOrder.join("\n") !== order.join("\n")) changed = true;
   order = newOrder;
-  $("inboxCount").textContent = order.length || "";
+  $("inboxCount").textContent = j.files.length || "";
   if (changed && !filing && !editingInbox()) { if (!rows[selFile]) selFile = order[0] || null; renderInbox(); }
 }
 /* Don't redraw the list under the cursor while someone is typing in it. */
@@ -824,10 +909,10 @@ function renderInbox() {
   if (fullView && !rows[selFile]) closeFull();
   const wrap = $("rowsWrap");
   if (!order.length) {
-    wrap.innerHTML = `<div class="empty" style="margin:40px auto">${t("inbox_empty")}</div>`;
+    wrap.innerHTML = procFilterBar() + `<div class="empty" style="margin:40px auto">${t(procFilter ? "inbox_empty_proc" : "inbox_empty")}</div>`;
     $("inSide").style.display = "none"; $("fileBar").style.display = "none"; return;
   }
-  wrap.innerHTML = `<table><thead><tr><th><input type="checkbox" id="ckAll" title="${t("select_all")}"></th>${sortTh("file", t("col_file"))}${sortTh("kind", t("kind"))}
+  wrap.innerHTML = procFilterBar() + `<table><thead><tr><th><input type="checkbox" id="ckAll" title="${t("select_all")}"></th>${sortTh("file", t("col_file"))}${sortTh("kind", t("kind"))}
     ${sortTh("party", t("col_party_prop"))}${sortTh("number", t("col_number_type"))}${sortTh("date", t("col_date"))}<th>${t("col_new_name")}</th></tr></thead>
     <tbody>${order.map((fn, i) => rowHtml(fn, i)).join("")}</tbody></table>
     <p class="muted small" style="padding:4px 12px">${t("inbox_hint")}</p>${partyLists()}`;
@@ -1269,24 +1354,38 @@ function pageRetry(im) {
   setTimeout(() => { if (im.isConnected) im.src = im.dataset.src + "&r=" + Date.now(); }, 400 * (n + 1));
 }
 
-/* ---------------------------------------------------------------- properties: helpers used everywhere */
-let uploadProp = {}, lastProp = null;
+/* ---------------------------------------------------------------- processes: helpers used everywhere */
+let uploadProp = {}, lastProp = null, procFilter = "";
 function propById(id) { return (S.properties || []).find(p => String(p.id) === String(id)) || null; }
 function propLabel(p) { return p ? p.ref + (p.address ? " - " + p.address : "") : ""; }
 function propTypeName(k, lang) { const N = S.prop_type_names || {}; return ((N[lang || L] || N.en || {})[k]) || k || ""; }
-function propGroup(k) { const x = (S.prop_types || []).find(a => a[0] === k); return x ? x[1] : "other"; }
-function propValidity(k) { const x = (S.prop_types || []).find(a => a[0] === k); return x ? x[2] : 0; }
+function stageName(k, lang) { const N = S.stage_names || {}; return ((N[lang || L] || N.en || {})[k]) || k || ""; }
+function stagesOf(p) { return (S.stages || {})[p && p.business === "rent" ? "rent" : "sale"] || []; }
+function ptype(k) { return (S.prop_types || []).find(a => a[0] === k) || [k, "", 0, ""]; }
+function propValidity(k) { return ptype(k)[2]; }
 function folderLang() { return S.settings.folder_lang || S.settings.ui_lang || "pt"; }
+function isOpen(p) { return p && p.state === "open" && !p.archived_year; }
+/* The stage a kind of document belongs to in this process (same rule as the program's core). */
+function typeStage(k, p, cur) {
+  const st = stagesOf(p), home = ptype(k)[1];
+  if (st.includes(home)) return home;
+  if (["reserva", "escritura"].includes(home) && st.includes("arrendamento")) return "arrendamento";
+  if (home === "arrendamento" && st.includes("reserva")) return "reserva";
+  const c = cur || (p && p.stage);
+  return st.includes(c) ? c : st[0];
+}
+function stageFolder(p, st, lang) { const i = stagesOf(p).indexOf(st); return String(i + 1).padStart(2, "0") + " " + stageName(st, lang || folderLang()); }
 function propFolderName(p) {
   const ref = cleanPart(p.ref || "", " "), addr = cleanPart(p.address || "", " ");
-  return cleanPart((addr ? ref + " - " + addr : ref).slice(0, 60), " ") || "Property " + p.id;
+  return cleanPart((addr ? ref + " - " + addr : ref).slice(0, 60), " ") || "Process " + p.id;
 }
+function procPath(p) { const w = S.prop_words; return (p.archived_year ? w.archive + " / " + p.archived_year : w.processes) + " / " + propFolderName(p); }
 function famOptions(f) {
   const v = f.family === "property" ? "property" : f.kind;
   return [["property", t("fam_property_short")], ["expense", t("expense")], ["income", t("income")]]
     .map(([k, l]) => `<option value="${k}" ${v === k ? "selected" : ""}>${esc(l)}</option>`).join("");
 }
-/* Switching a row between property document and invoice keeps what was read for each. */
+/* Switching a row between process document and invoice keeps what was read for each. */
 function setFamily(f, v) {
   if (v === "property") {
     if (f.family !== "property") { f.inv_type_guess = f.doc_type || f.inv_type_guess; f.doc_type = f.prop_type_guess || ""; }
@@ -1297,15 +1396,24 @@ function setFamily(f, v) {
   }
 }
 function propOptions(sel, withNew) {
-  const P = (S.properties || []).slice().sort((a, b) => (["closed", "withdrawn"].includes(a.status) - ["closed", "withdrawn"].includes(b.status)) || a.ref.localeCompare(b.ref, undefined, {numeric: true}));
+  const P = (S.properties || []).slice().sort((a, b) => (!isOpen(a) - !isOpen(b)) || a.ref.localeCompare(b.ref, undefined, {numeric: true}));
   return (withNew ? `<option value="">${t("choose_property")}</option>` : "") +
-    P.map(p => `<option value="${p.id}" ${String(p.id) === String(sel) ? "selected" : ""}>${esc(propLabel(p))}${["closed", "withdrawn"].includes(p.status) ? " (" + esc(t("pst_" + p.status)) + ")" : ""}</option>`).join("") +
-    (withNew ? `<option value="new">+ ${t("prop_new")}</option>` : "");
+    P.map(p => `<option value="${p.id}" ${String(p.id) === String(sel) ? "selected" : ""}>${esc(propLabel(p))}${!isOpen(p) ? " (" + esc(t("proc_closed_short")) + ")" : ""}</option>`).join("") +
+    (withNew ? `<option value="new">+ ${t("proc_new")}</option>` : "");
 }
-function propTypeOptions(sel, withEmpty) {
-  const groups = S.prop_groups || [];
-  return (withEmpty ? `<option value="">${t("choose_type")}</option>` : "") + groups.map(g => `<optgroup label="${esc(t("pg_" + g))}">` +
-    (S.prop_types || []).filter(x => x[1] === g).map(x => `<option value="${x[0]}" ${x[0] === sel ? "selected" : ""}>${esc(propTypeName(x[0]))}</option>`).join("") + `</optgroup>`).join("");
+/* Kinds of document grouped by stage; the stages of the chosen process when there is one. */
+function propTypeOptions(sel, withEmpty, p) {
+  const st = p ? stagesOf(p) : ["angariacao", "mediacao", "preparacao", "comercializacao", "reserva", "escritura", "arrendamento"];
+  const types = (S.prop_types || []).filter(x => x[0] !== "prop_other");
+  const used = new Set();
+  let html = withEmpty ? `<option value="">${t("choose_type")}</option>` : "";
+  st.forEach(s => {
+    const mine = types.filter(x => !used.has(x[0]) && (p ? typeStage(x[0], p) === s : x[1] === s));
+    if (!mine.length) return;
+    mine.forEach(x => used.add(x[0]));
+    html += `<optgroup label="${esc(stageName(s))}">` + mine.map(x => `<option value="${x[0]}" ${x[0] === sel ? "selected" : ""}>${esc(propTypeName(x[0]))}</option>`).join("") + `</optgroup>`;
+  });
+  return html + `<option value="prop_other" ${sel === "prop_other" ? "selected" : ""}>${esc(propTypeName("prop_other"))}</option>`;
 }
 function addMonths(iso, n) {
   const y = +iso.slice(0, 4), m = +iso.slice(5, 7) - 1 + n, d = +iso.slice(8, 10);
@@ -1322,23 +1430,43 @@ function autoExpiry(f) {
 }
 function buildPropName(f) {
   const p = propById(f.property_id), rep = S.settings.replace_char, pattern = S.settings.prop_name_pattern || "{type}_{ref}_{date}";
+  if (f.doc_type === "photos") return cleanPart(p ? p.ref : "", rep) + "_###." + ((f.ext || "jpg").replace("jpeg", "jpg"));
   const vals = {type: f.doc_type ? propTypeName(f.doc_type, folderLang()) : "", ref: p ? p.ref : "", date: fmtD(f.doc_date || "", "-"),
                 number: f.number || "", address: p ? p.address || "" : "", issuer: f.party_short || ""};
   let name = pattern.split(/(\{[a-z]+\})/).map(x => { const m = x.match(/^\{([a-z]+)\}$/); return m ? cleanPart(vals[m[1]] || "", rep) : (/^[ _\-.]*$/.test(x) ? x : cleanPart(x, rep)); }).join("");
   name = name.replace(/(^[_\- ]+|[_\- ]+$)/g, "").replace(/([_\-])[_\- ]*\1+/g, "$1").replace(/ {2,}/g, " ");
   return (cleanPart(name, rep) || "document").slice(0, 140).replace(/[ .]+$/, "") + ".pdf";
 }
+function propDest(f) {
+  const p = propById(f.property_id);
+  if (!p || !f.doc_type) return null;
+  const sp = ptype(f.doc_type)[3], w = S.prop_words;
+  return procPath(p) + " / " + (sp ? w[sp] : stageFolder(p, f.doc_type === "prop_other" ? p.stage : typeStage(f.doc_type, p)));
+}
 function stateLabel(c) {
-  const left = c.left;
-  if (c.state === "soon") return t("cl_soon").replace("{n}", left);
-  if (c.state === "expired") return t("cl_expired").replace("{n}", -left);
+  if (c.state === "soon") return t("cl_soon").replace("{n}", c.left);
+  if (c.state === "expired") return t("cl_expired").replace("{n}", -c.left);
   return t("cl_" + c.state);
 }
+/* The buttons of the full view: the documents of the process's current stage first, then identification, photos, other. */
+function quickTypes(p) {
+  const common = ["caderneta", "certidao_permanente", "certificado_energetico", "licenca_utilizacao", "contrato_mediacao", "cpcv", "escritura", "plantas"];
+  if (!p) return [...common.slice(0, 6), "id_owner", "photos", "prop_other"];
+  const st = p.stage, skip = ["prop_other", "photos", "id_owner", "id_client"];
+  const list = (S.prop_types || []).filter(x => typeStage(x[0], p) === st && !skip.includes(x[0])).map(x => x[0]).slice(0, 5);
+  const idk = stagesOf(p).indexOf(st) >= stagesOf(p).indexOf(p.business === "rent" ? "arrendamento" : "reserva") ? "id_client" : "id_owner";
+  const out = [...list, idk, "photos"];
+  for (const k of common) { if (out.length >= 8) break; if (!out.includes(k) && typeStage(k, p) !== "") out.push(k); }
+  return [...out.slice(0, 8), "prop_other"];
+}
+function isTyping() { const a = document.activeElement; return !!(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName) && a.type !== "checkbox"); }
+function passFilter(fn) { return !procFilter || String(uploadProp[fn] || "") === procFilter || (rows[fn] && String(rows[fn].f.property_id) === String(procFilter)); }
 
-/* ---- inbox: the side panel (and full view) of a property document */
+/* ---- inbox: the side panel (and full view) of a process document */
 function renderPropSide(r, idx) {
-  const f = r.f, warn = k => r.need.includes(k) ? " warn" : "", d = destOf(r);
+  const f = r.f, warn = k => r.need.includes(k) ? " warn" : "", p = propById(f.property_id), d = propDest(f);
   const how = f.property_id && f.property_how && f.property_how !== "chosen" ? `<div class="muted small" style="margin-top:4px">${t("found_by_" + f.property_how)}</div>` : "";
+  const chips = quickTypes(p).map((k, i) => `<button class="btn ${f.doc_type === k ? "" : "ghost"} small qt" data-k="${k}"><span class="kbd">${i + 1}</span> ${esc(propTypeName(k))}</button>`).join("");
   const top = !fullView ? "" : `
     <div class="fvbar"><button class="btn ghost small" id="fv_back">&larr; ${t("back_inbox")}</button><span class="grow"></span>
       <button class="btn ghost small" id="fv_zoom">${t("zoom")} ${Math.round(zoom * 100)}%</button>
@@ -1352,14 +1480,16 @@ function renderPropSide(r, idx) {
     <div class="fvneeds">${esc(needText(r))}</div>`;
   $("inInfo").innerHTML = top + `
     <label>${t("kind")}</label><select id="p_fam">${famOptions(f)}</select>
-    <label>${t("property")}</label>
+    <label>${t("process")}</label>
     <div class="row"><select id="p_prop" class="${warn("property")}">${propOptions(f.property_id, true)}</select></div>${how}
-    <label>${t("prop_doc_type")}</label><select id="p_type" class="${warn("doc_type")}">${propTypeOptions(f.doc_type, true)}</select>
+    <label>${t("prop_doc_type")}</label>
+    ${fullView ? `<div class="qts">${chips}</div><div class="muted small" style="margin:4px 0 6px">${t("qt_help")}</div>` : ""}
+    <select id="p_type" class="${warn("doc_type")}">${propTypeOptions(f.doc_type, true, p)}</select>
     <div class="row">
       <div><label>${t("issue_date")}</label><input type="text" id="p_date" class="${warn("date")}" placeholder="${datePh()}" value="${esc(fmtD(f.doc_date))}"></div>
       <div><label>${t("valid_until")}</label><input type="text" id="p_exp" class="${warn("expires")}" placeholder="${datePh()}" value="${esc(fmtD(f.expires || ""))}"></div>
     </div>
-    <div class="muted small" id="p_exphelp" style="margin-top:4px">${f.expires_auto ? esc(t("exp_auto").replace("{n}", propValidity(f.doc_type))) : (f.expires ? "" : esc(t("exp_none")))}</div>
+    <div class="muted small" id="p_exphelp" style="margin-top:4px"></div>
     <div class="row">
       <div><label>${t("doc_number_opt")}</label><input type="text" id="p_num" value="${esc(f.number || "")}"></div>
       <div><label>${t("issuer_opt")}</label><input type="text" id="p_iss" value="${esc(f.party_short || "")}"></div>
@@ -1367,24 +1497,19 @@ function renderPropSide(r, idx) {
     <label>${t("note")}</label><textarea id="p_note">${esc(f.note || "")}</textarea>
     ${fullView ? `<label class="check"><input type="checkbox" id="f_ck" ${r.checked ? "checked" : ""} ${r.item.reading ? "disabled" : ""}> ${t("fv_ready")}</label>` : ""}
     <label>${t("dest_title")}</label>
-    <div class="dest">${d ? `<b>${esc(d[0])}</b><br>${esc(buildName(f))}` : t("need_prop_dest")}</div>
+    <div class="dest">${d ? `<b>${esc(d)}</b><br>${esc(buildName(f))}` : t("need_prop_dest")}</div>
     ${fullView ? `<div class="fvfoot"><button class="btn ghost" id="fv_discard">${t("discard")}</button><span style="flex:1"></span>
-       <button class="btn" id="fv_file" ${filing || r.item.reading ? "disabled" : ""}>${t("file_this")}</button></div>`
+       <button class="btn" id="fv_file" ${filing || r.item.reading ? "disabled" : ""}>${t("file_this")} <span class="kbd">Enter</span></button></div>`
      : `<div class="actions"><button class="btn ghost small" id="d_discard">${t("discard")}</button></div>`}`;
-  const refresh = () => {                        // keep the list row, the warnings and the destination up to date
+  renderPropHelp(f);
+  const refresh = () => {
     recheck(r); if (!r.need.length && !r.status && !r.item.reading) r.checked = true;
-    if (fullView) {
-      $("inInfo").querySelector(".fvneeds").textContent = needText(r);
-      if ($("f_ck")) $("f_ck").checked = r.checked;
-      const dd = destOf(r), box = $("inInfo").querySelector(".dest");
-      box.innerHTML = dd ? `<b>${esc(dd[0])}</b><br>${esc(buildName(f))}` : t("need_prop_dest");
-      [["p_prop", "property"], ["p_type", "doc_type"], ["p_date", "date"], ["p_exp", "expires"]].forEach(([id, k]) => $(id).classList.toggle("warn", r.need.includes(k)));
-      renderFileBar();
-    } else { const a = document.activeElement && document.activeElement.id; renderInbox(); if (a && $(a)) $(a).focus(); }
+    if (fullView) { renderSide(); renderFileBar(); }
+    else { const a = document.activeElement && document.activeElement.id; renderInbox(); if (a && $(a)) $(a).focus(); }
   };
   $("p_fam").onchange = e => { setFamily(f, e.target.value); recheck(r); renderInbox(); };
   $("p_prop").onchange = e => { if (e.target.value === "new") { newPropFor(selFile); return; } f.property_id = +e.target.value || null; f.property_how = "chosen"; lastProp = f.property_id; refresh(); };
-  $("p_type").onchange = e => { f.doc_type = e.target.value; autoExpiry(f); $("p_exp").value = fmtD(f.expires || ""); refresh(); renderPropHelp(f); };
+  $("p_type").onchange = e => { setPType(r, e.target.value, false); };
   $("p_date").oninput = e => { f.doc_date = parseD(e.target.value); autoExpiry(f); $("p_exp").value = fmtD(f.expires || ""); renderPropHelp(f); };
   $("p_date").onchange = refresh;
   $("p_exp").oninput = e => { const v = e.target.value.trim(); f.expires = v ? parseD(v) : ""; f.expires_auto = false; renderPropHelp(f); };
@@ -1392,7 +1517,8 @@ function renderPropSide(r, idx) {
   $("p_num").oninput = e => { f.number = e.target.value; };
   $("p_iss").oninput = e => { f.party_short = f.party_name = e.target.value; };
   $("p_note").oninput = e => { f.note = e.target.value; };
-  ["p_num", "p_iss"].forEach(id => $(id).onchange = () => { if (fullView) refresh(); else { const dd = $("inInfo").querySelector(".dest"); if (dd && destOf(r)) dd.innerHTML = `<b>${esc(destOf(r)[0])}</b><br>${esc(buildName(f))}`; const tr = $("rowsWrap").querySelector(`tr.ir[data-i="${order.indexOf(selFile)}"] .newname`); if (tr) tr.textContent = buildName(f); } });
+  ["p_num", "p_iss"].forEach(id => $(id).onchange = refresh);
+  $("inInfo").querySelectorAll(".qt").forEach(b => b.onclick = () => setPType(r, b.dataset.k, false));
   $("inPreview").onclick = () => { if (!fullView) openFull(); };
   if ($("d_discard")) $("d_discard").onclick = () => discardRow(selFile);
   if (!fullView) return;
@@ -1406,100 +1532,276 @@ function renderPropSide(r, idx) {
   $("fv_discard").onclick = () => { fvIdx = order.indexOf(selFile); discardRow(selFile); };
   if ($("fv_dupfile")) $("fv_dupfile").onclick = fileThis;
 }
+/* One click (or one number key) sets the kind of document; a photo needs no date. */
+function setPType(r, k, fromKey) {
+  const f = r.f;
+  f.doc_type = k;
+  if (k === "photos" && !f.doc_date) f.doc_date = new Date().toISOString().slice(0, 10);
+  autoExpiry(f); recheck(r);
+  if (!r.need.length && !r.status && !r.item.reading) r.checked = true;
+  if (fullView) { renderSide(); renderFileBar(); } else renderInbox();
+  if (fromKey) toast(propTypeName(k));
+}
 function renderPropHelp(f) {
   const h = $("p_exphelp"); if (!h) return;
   h.textContent = f.expires_auto ? t("exp_auto").replace("{n}", propValidity(f.doc_type)) : (f.expires ? "" : t("exp_none"));
 }
-/* A new property from the inbox: what the reader found (article, registry number) is filled in, and every other
-   document in the inbox with the same article or registry number gets the new property too. */
+document.addEventListener("keydown", e => {
+  if (!fullView || isTyping() || e.ctrlKey || e.metaKey || e.altKey) return;
+  const r = rows[selFile]; if (!r) return;
+  if (e.key === "Enter") { e.preventDefault(); fileThis(); return; }
+  if (r.f.family !== "property") return;
+  if (/^[1-9]$/.test(e.key)) {
+    const k = quickTypes(propById(r.f.property_id))[+e.key - 1];
+    if (k) { e.preventDefault(); setPType(r, k, true); }
+  }
+});
+/* A new process from the inbox: what the reader found (article, registry number) is filled in, and every other
+   document in the inbox with the same article or registry number gets the new process too. */
 async function newPropFor(fn) {
   const r = rows[fn], f = r ? r.f : {};
   const pid = await propForm({artigo: f.artigo || "", descricao: f.descricao || ""}, true);
   if (!pid) { renderInbox(); return; }
   const same = x => x && ((f.artigo && x.artigo === f.artigo) || (f.descricao && x.descricao === f.descricao));
   order.forEach(k => { const o = rows[k] && rows[k].f; if (o && (k === fn || (o.family === "property" && !o.property_id && same(o)))) { o.property_id = pid; o.property_how = "chosen"; recheck(rows[k]); } });
-  lastProp = pid; renderInbox();
+  lastProp = pid; renderInbox(); if (fullView) renderSide();
+}
+/* Inbox filter by process (the process screen opens the inbox on its own files). */
+function setProcFilter(pid) {
+  procFilter = pid ? String(pid) : "";
+  order = sortFiles(Object.keys(rows).filter(passFilter));
+  if (!order.includes(selFile)) selFile = order[0] || null;
+  renderInbox();
+}
+function procFilterBar() {
+  const n = Object.keys(rows).length;
+  if (!procFilter) return "";
+  const p = propById(procFilter);
+  return `<div class="procbar">${t("inbox_only")} <b>${esc(p ? propLabel(p) : "")}</b> (${order.length} / ${n})
+    <button class="btn link" onclick="setProcFilter('')">${t("inbox_show_all")}</button>
+    ${p ? `<button class="btn link" onclick="openProc(${p.id})">${t("back_to_proc")}</button>` : ""}</div>`;
+}
+/* After files land in the inbox from outside a process: ask once which process they are for. */
+async function askProcess(names) {
+  const fresh = names.filter(n => rows[n] && rows[n].f.family === "property" && !rows[n].f.property_id);
+  if (!fresh.length) return;
+  const hits = {};
+  names.forEach(n => { const pid = rows[n] && rows[n].f.property_id; if (pid) hits[pid] = (hits[pid] || 0) + 1; });
+  const open = (S.properties || []).filter(isOpen).sort((a, b) => (hits[b.id] || 0) - (hits[a.id] || 0) || a.ref.localeCompare(b.ref, undefined, {numeric: true}));
+  const ans = await new Promise(res => {
+    modal(`<h2>${t("ask_proc_title").replace("{n}", names.length)}</h2><p class="muted small">${t("ask_proc_help")}</p>
+      <div class="pick">${open.map(p => `<button class="btn ghost pickrow" data-id="${p.id}"><b>${esc(p.ref)}</b> ${esc(p.address || "")}
+        ${hits[p.id] ? `<span class="chip st-active">${t("ask_proc_found").replace("{n}", hits[p.id])}</span>` : ""}<span class="muted small" style="margin-left:auto">${esc(stageName(p.stage))}</span></button>`).join("")}</div>
+      <div class="actions"><button class="btn" id="ap_new">+ ${t("proc_new")}</button><button class="btn ghost" id="ap_mixed">${t("ask_proc_mixed")}</button></div>`);
+    $("modalBox").querySelectorAll(".pickrow").forEach(b => b.onclick = () => { closeModal(); res(+b.dataset.id); });
+    $("ap_new").onclick = () => { closeModal(); res("new"); };
+    $("ap_mixed").onclick = () => { closeModal(); res(null); };
+  });
+  let pid = ans;
+  if (ans === "new") {
+    const g = fresh.map(n => rows[n].f).find(f => f.artigo || f.descricao) || {};
+    pid = await propForm({artigo: g.artigo || "", descricao: g.descricao || ""}, true);
+  }
+  if (!pid) return;
+  names.forEach(n => { const r = rows[n]; if (r && r.f.family === "property" && (!r.f.property_id || r.f.property_how !== "chosen")) { r.f.property_id = pid; r.f.property_how = "chosen"; recheck(r); if (!r.need.length && !r.status) r.checked = true; } });
+  lastProp = pid; setProcFilter(pid);
+  selFile = order[0] || null; if (selFile) openFull();
 }
 
-/* ---------------------------------------------------------------- properties tab */
-let curProp = null, propData = null;
-function renderProps() {
-  const st = $("pStatus"), keep = st.value || "open";
-  st.innerHTML = `<option value="open">${t("pst_open")}</option><option value="">${t("pst_all")}</option>` +
-    (S.prop_statuses || []).map(x => `<option value="${x}">${t("pst_" + x)}</option>`).join("");
-  st.value = keep;
-  const q = plainTxt($("pQ").value);
-  const list = (S.properties || []).filter(p => (keep === "" || (keep === "open" ? ["prospect", "active", "reserved"].includes(p.status) : p.status === keep)) &&
-    (!q || plainTxt([p.ref, p.address, p.place, p.owner_name, p.artigo].join(" ")).includes(q)));
+/* ---------------------------------------------------------------- board */
+function procFlags(sm) {
+  const out = [];
+  if (sm.expired) out.push(`<span class="state expired">${sm.expired} ${t("cl_expired_n")}</span>`);
+  if (sm.overdue) out.push(`<span class="state expired">${sm.overdue} ${t("task_overdue_n")}</span>`);
+  if (sm.soon) out.push(`<span class="state soon">${sm.soon} ${t("cl_soon_n")}</span>`);
+  if (sm.deed_days != null && sm.deed_days >= 0 && sm.deed_days <= 7) out.push(`<span class="state soon">${t("deed_in").replace("{n}", sm.deed_days)}</span>`);
+  return out.join(" ");
+}
+function renderBoard() {
+  const q = plainTxt($("bQ").value);
+  const list = (S.properties || []).filter(p => isOpen(p) && (!q || plainTxt([p.ref, p.address, p.place, p.artigo, (p.summary.owners || []).join(" ")].join(" ")).includes(q)));
+  const hasRent = list.some(p => p.business === "rent");
+  const cols = ["angariacao", "mediacao", "preparacao", "comercializacao", "reserva", "escritura", ...(hasRent ? ["arrendamento"] : []), "fecho"];
   const al = S.alerts || [];
-  $("alertBox").innerHTML = al.length ? `<div class="alerts">${al.map(a => `<div class="alertline" onclick="pickProp(${a.property_id})">
+  $("alertBox").innerHTML = al.length ? `<div class="alerts">${al.slice(0, 40).map(a => `<div class="alertline" onclick="openProc(${a.property_id})">
       <span class="dotw ${a.state}"></span><b>${esc(a.ref)}</b><span class="muted">${esc(a.address || "")}</span><span style="flex:1"></span>
-      <span>${esc(propTypeName(a.doc_type))}</span><span class="state ${a.state}">${esc(stateLabel(a))}</span><span class="muted small">${esc(fmtD(a.expires))}</span></div>`).join("")}</div>` : "";
-  $("propRows").innerHTML = list.length ? list.map(p => {
-    const sm = p.summary || {}, pct = sm.needed ? Math.round(100 * sm.done / sm.needed) : 100;
-    const warnTxt = [sm.expired ? `<span class="state expired">${sm.expired} ${t("cl_expired_n")}</span>` : "", sm.soon ? `<span class="state soon">${sm.soon} ${t("cl_soon_n")}</span>` : ""].filter(Boolean).join(" ");
-    return `<tr class="r ${curProp === p.id ? "on" : ""}" onclick="pickProp(${p.id})">
-      <td><b>${esc(p.ref)}</b></td><td class="wrap">${esc(p.address || "")}${p.place ? `<div class="muted small">${esc(p.place)}</div>` : ""}</td>
-      <td>${t("biz_" + p.business)}</td><td><span class="chip st-${p.status}">${t("pst_" + p.status)}</span></td>
-      <td><span class="bar ${pct >= 100 ? "full" : ""}"><i style="width:${pct}%"></i></span>${sm.done}/${sm.needed}</td><td>${warnTxt}</td></tr>`;
-  }).join("") : `<tr><td colspan="6" class="muted" style="padding:24px 12px">${(S.properties || []).length ? t("prop_none_filter") : t("prop_none")}</td></tr>`;
-  if (curProp && propById(curProp)) loadProp(curProp); else { curProp = null; $("propSide").style.display = "none"; }
+      <span>${esc(a.kind === "doc" ? propTypeName(a.doc_type) : a.kind === "task" ? a.task : t("deed"))}</span>
+      <span class="state ${a.state}">${esc(a.kind === "doc" ? stateLabel(a) : a.left < 0 ? t("late_days").replace("{n}", -a.left) : a.left === 0 ? t("today") : t("in_days").replace("{n}", a.left))}</span>
+      <span class="muted small">${esc(fmtD(a.expires))}</span></div>`).join("")}</div>` : "";
+  $("board").innerHTML = cols.map(c => {
+    const mine = list.filter(p => p.stage === c);
+    return `<div class="bcol"><div class="bhead">${esc(stageName(c))} <span class="muted">${mine.length || ""}</span></div>${mine.map(p => {
+      const sm = p.summary || {};
+      return `<div class="card pc" onclick="openProc(${p.id})"><div class="pcref">${esc(p.ref)} <span class="muted small">${t("biz_" + p.business)}</span></div>
+        <div class="small">${esc(p.address || "")}</div>${(sm.owners || []).length ? `<div class="muted small">${esc(sm.owners.join(", "))}</div>` : ""}
+        <div class="small" style="margin-top:6px"><span class="bar ${sm.stage_needed && sm.stage_done >= sm.stage_needed ? "full" : ""}"><i style="width:${sm.stage_needed ? Math.round(100 * sm.stage_done / sm.stage_needed) : 100}%"></i></span>${sm.stage_done}/${sm.stage_needed} ${t("docs_short")}</div>
+        ${sm.next_task ? `<div class="small muted" style="margin-top:4px">&#9656; ${esc(sm.next_task.title)}${sm.next_task.due ? " | " + esc(fmtD(sm.next_task.due)) : ""}</div>` : ""}
+        <div style="margin-top:4px">${procFlags(sm)}</div></div>`;
+    }).join("")}</div>`;
+  }).join("");
+  $("boardEmpty").style.display = (S.properties || []).filter(isOpen).length ? "none" : "";
 }
-$("pStatus").onchange = renderProps;
-$("pQ").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(renderProps, 200); };
-function pickProp(id) { curProp = id; show("props"); }
-async function loadProp(id) {
-  try { propData = await api("/api/properties/" + id); } catch (e) { fail(e); return; }
-  document.querySelectorAll("#propRows tr.r").forEach(tr => tr.classList.toggle("on", tr.getAttribute("onclick") === `pickProp(${id})`));
-  $("propSide").style.display = "flex";
-  renderPropInfo();
+$("bQ").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(renderBoard, 200); };
+
+/* ---------------------------------------------------------------- process screen */
+let curProp = null, propData = null, procTab = null;
+async function openProc(id, tab) {
+  curProp = id; procTab = tab || null;
+  show("proc");
 }
-function renderPropInfo() {
-  const {property: p, docs, invoices, checklist: cl, totals, summary: sm} = propData;
-  const byId = Object.fromEntries(docs.map(d => [d.id, d]));
-  const inList = new Set(cl.map(c => c.type));
-  const extra = docs.filter(d => !inList.has(d.doc_type));
-  const older = docs.filter(d => inList.has(d.doc_type) && !cl.some(c => c.doc && c.doc.id === d.id));
-  const docLine = d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(propTypeName(d.doc_type))}</td><td>${esc(fmtD(d.doc_date))}</td>
-      <td>${d.expires ? esc(fmtD(d.expires)) : ""}</td><td class="muted small wrap">${esc(d.note || d.number || "")}</td></tr>`;
-  $("propInfo").innerHTML = `
-    <div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1">
-      <h2 style="margin-bottom:4px">${esc(p.ref)}</h2><div>${esc(p.address || "")}${p.place ? ", " + esc(p.place) : ""}</div>
-      <div class="muted small" style="margin-top:4px">${t("biz_" + p.business)}${p.typology ? " | " + esc(p.typology) : ""}${p.price ? " | " + fmtMoney(p.price) + " EUR" : ""}
-        ${p.artigo ? " | " + t("prop_artigo_s") + " " + esc(p.artigo) : ""}${p.descricao ? " | " + t("prop_descricao_s") + " " + esc(p.descricao) : ""}</div>
-      ${p.owner_name ? `<div class="muted small">${t("prop_owner")}: ${esc(p.owner_name)}${p.owner_tax ? " (" + esc(p.owner_tax) + ")" : ""}</div>` : ""}
-      </div><span class="chip st-${p.status}">${t("pst_" + p.status)}</span></div>
-    ${p.note ? `<div class="notice">${esc(p.note)}</div>` : ""}
-    <div class="btns">
-      <button class="btn small" onclick="addDocsFor(${p.id})">+ ${t("prop_add_docs")}</button>
+async function loadProc() {
+  if (!curProp) { show("board"); return; }
+  try { propData = await api("/api/properties/" + curProp); } catch (e) { fail(e); show("board"); return; }
+  if (!procTab || !stagesOf(propData.property).includes(procTab)) procTab = propData.property.stage;
+  renderProc();
+}
+function pickProp(id) { openProc(id); }
+function renderProc() {
+  const {property: p, docs, invoices, checklist: cl, totals, tasks, notes, people, history, waiting} = propData;
+  const st = stagesOf(p), cur = st.indexOf(p.stage), open = isOpen(p);
+  const byId = Object.fromEntries([...docs, ...invoices].map(d => [d.id, d]));
+  const stageCl = cl.filter(c => c.stage === procTab);
+  const listed = new Set(cl.filter(c => c.doc).map(c => c.doc.id));
+  const stageDocs = docs.filter(d => !listed.has(d.id) && (d.stage === procTab || (!d.stage && typeStage(d.doc_type, p) === procTab)));
+  const stageTasks = tasks.filter(x => x.stage === procTab);
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const stepper = st.map((s, i) => {
+    const c = cl.filter(x => x.stage === s && !["na", "later"].includes(x.state)), done = c.filter(x => ["ok", "soon"].includes(x.state)).length;
+    const tOpen = tasks.filter(x => x.stage === s && !x.done_at).length;
+    return `<button class="step ${i < cur ? "past" : ""} ${i === cur ? "now" : ""} ${s === procTab ? "sel" : ""}" onclick="procTab='${s}';renderProc()">
+      <span class="sn">${i + 1}</span><span class="sl">${esc(stageName(s))}</span>
+      <span class="sm">${c.length ? done + "/" + c.length : ""}${tOpen && i <= cur ? ` &middot; ${tOpen} ${t("tasks_short")}` : ""}</span></button>`;
+  }).join("");
+  const docRow = d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(propTypeName(d.doc_type))}</td><td class="muted small">${esc(fmtD(d.doc_date))}${d.expires ? " &rarr; " + esc(fmtD(d.expires)) : ""}</td>
+      <td class="muted small wrap">${esc(d.note || d.number || "")}</td></tr>`;
+  const photos = docs.filter(d => d.doc_type === "photos");
+  $("procPage").innerHTML = `
+    <div class="phead">
+      <button class="btn ghost small" onclick="show('${open ? "board" : "closed"}')">&larr; ${open ? t("tab_board") : t("tab_closed")}</button>
+      <div style="flex:1;min-width:0"><h1 class="ptitle">${esc(p.ref)} <span class="muted" style="font-size:15px">${esc(p.address || "")}${p.place ? ", " + esc(p.place) : ""}</span></h1>
+        <div class="muted small">${t("biz_" + p.business)}${p.typology ? " | " + esc(p.typology) : ""}${p.price ? " | " + fmtMoney(p.price) + " EUR" : ""}${p.commission ? " | " + t("commission") + " " + esc(p.commission) : ""}
+        ${p.artigo ? " | " + t("prop_artigo_s") + " " + esc(p.artigo) : ""}${p.descricao ? " | " + t("prop_descricao_s") + " " + esc(p.descricao) : ""}</div></div>
+      ${open ? "" : `<span class="chip st-closed">${t(p.state === "withdrawn" ? "proc_withdrawn" : "proc_done")} ${esc(p.archived_year || "")}</span>`}
       <button class="btn ghost small" onclick="propForm(propData.property)">${t("edit")}</button>
       <button class="btn ghost small" onclick="api('/api/properties/${p.id}/open', {}).catch(fail)">${t("show_folder")}</button>
       <button class="btn ghost small" onclick="dossier(${p.id})">${t("prop_dossier")}</button>
+      ${open ? (cur < st.length - 1 ? `<button class="btn small" onclick="moveStage(${p.id}, '${st[cur + 1]}')">${t("stage_next")}: ${esc(stageName(st[cur + 1]))} &rarr;</button>`
+                : `<button class="btn small" onclick="closeProc(${p.id}, 'done')">${t("proc_close")}</button>`)
+             : `<button class="btn small" onclick="reopenProc(${p.id})">${t("proc_reopen")}</button>`}
     </div>
-    <h3>${t("prop_checklist")} <span class="muted" style="text-transform:none;letter-spacing:0">${sm.done}/${sm.needed}</span></h3>
-    <table class="cl"><tbody>${cl.map(c => {
-      const d = c.doc ? byId[c.doc.id] : null;
-      return `<tr><td class="st"><span class="state ${c.state}">${esc(stateLabel(c))}</span></td>
-        <td>${d ? `<a href="#" onclick="previewDoc(${d.id});return false">${esc(propTypeName(c.type))}</a>` : esc(propTypeName(c.type))}${c.count > 1 ? ` <span class="muted small">(${c.count})</span>` : ""}</td>
-        <td class="muted small">${d ? esc(fmtD(d.doc_date)) : ""}${d && d.expires ? " &rarr; " + esc(fmtD(d.expires)) : ""}</td>
-        <td style="text-align:right">${!d ? `<button class="btn link" onclick="toggleNa(${p.id}, '${c.type}', ${c.state !== "na"})">${c.state === "na" ? t("cl_applies") : t("cl_set_na")}</button>` : ""}</td></tr>`;
-    }).join("")}</tbody></table>
-    ${extra.length ? `<h3>${t("prop_other_docs")}</h3><table><tbody>${extra.map(docLine).join("")}</tbody></table>` : ""}
-    ${older.length ? `<h3>${t("prop_older_docs")}</h3><table><tbody>${older.map(docLine).join("")}</tbody></table>` : ""}
-    <h3>${t("prop_invoices")}</h3>
-    ${invoices.length ? `<table><tbody>${invoices.map(d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(fmtD(d.doc_date))}</td><td><span class="kdot ${d.kind}"></span>${t(d.kind)}</td>
-        <td class="wrap">${esc(d.party_name)}</td><td class="num">${fmtMoney(d.total)} ${esc(d.currency)}</td></tr>`).join("")}</tbody></table>
-        <p class="muted small">${totals.map(x => `${t(x.kind)}: ${fmtMoney(x.sum)} ${esc(x.currency)}`).join(" &nbsp;|&nbsp; ")}</p>` : `<p class="muted small">${t("prop_no_invoices")}</p>`}
-    ${!docs.length && !invoices.length ? `<div class="actions"><button class="btn link" onclick="delProp(${p.id})">${t("prop_delete")}</button></div>` : ""}`;
+    <div class="stepper">${stepper}</div>
+    <div class="pgrid">
+      <div class="pmain">
+        <div class="card">
+          <div class="chead"><h2>${esc(stageName(procTab))}</h2>
+            ${open && procTab !== p.stage ? `<button class="btn link" onclick="moveStage(${p.id}, '${procTab}')">${t("stage_set_here")}</button>` : ""}
+            ${open && procTab === p.stage ? `<span class="chip st-active">${t("stage_current")}</span>` : ""}</div>
+          <h3>${t("prop_checklist")}</h3>
+          ${stageCl.length ? `<table class="cl"><tbody>${stageCl.map(c => {
+            const d = c.doc ? byId[c.doc.id] : null;
+            return `<tr><td class="st"><span class="state ${c.state}">${esc(stateLabel(c))}</span></td>
+              <td>${d ? `<a href="#" onclick="previewDoc(${d.id});return false">${esc(propTypeName(c.type))}</a>` : esc(propTypeName(c.type))}${c.count > 1 ? ` <span class="muted small">(${c.count})</span>` : ""}</td>
+              <td class="muted small">${d ? esc(fmtD(d.doc_date)) : ""}${d && d.expires ? " &rarr; " + esc(fmtD(d.expires)) : ""}</td>
+              <td style="text-align:right">${!d && open ? `<button class="btn link" onclick="toggleNa(${p.id}, '${c.type}', ${c.state !== "na"})">${c.state === "na" ? t("cl_applies") : t("cl_set_na")}</button>` : ""}</td></tr>`;
+          }).join("")}</tbody></table>` : `<p class="muted small">${t("stage_no_docs")}</p>`}
+          ${stageDocs.length ? `<h3>${t("prop_other_docs")}</h3><table><tbody>${stageDocs.map(docRow).join("")}</tbody></table>` : ""}
+          <h3>${t("tasks")}</h3>
+          <div class="tasks">${stageTasks.map(x => `<div class="task ${x.done_at ? "done" : ""}">
+            <input type="checkbox" ${x.done_at ? "checked" : ""} ${open ? "" : "disabled"} onchange="taskDone(${x.id}, this.checked)">
+            <span class="tt">${esc(x.title)}${x.done_at && x.done_by && x.done_by !== "-" ? ` <span class="muted small">(${esc(x.done_by)})</span>` : ""}</span>
+            ${open ? `<input type="text" class="due ${!x.done_at && x.due && x.due < todayIso ? "late" : ""}" placeholder="${t("due")}" value="${esc(fmtD(x.due || ""))}" onchange="taskDue(${x.id}, this.value)">
+            <button class="btn link" title="${t("remove")}" onclick="taskDel(${x.id})">&times;</button>` : ""}</div>`).join("") || `<p class="muted small">${t("no_tasks")}</p>`}</div>
+          ${open ? `<div class="row" style="margin-top:8px"><input type="text" id="newTask" placeholder="${t("task_add_ph")}" onkeydown="if(event.key==='Enter')taskAdd()">
+            <button class="btn ghost small narrow" onclick="taskAdd()">+</button></div>` : ""}
+        </div>
+        ${photos.length ? `<div class="card"><h2>${t("photos")} <span class="muted">${photos.length}</span></h2>
+          <div class="thumbs">${photos.slice(0, 24).map(d => `<img loading="lazy" src="/preview/doc/${d.id}?w=220" onclick="previewDoc(${d.id})">`).join("")}</div></div>` : ""}
+        <div class="card"><h2>${t("prop_invoices")}</h2>
+          ${invoices.length ? `<table><tbody>${invoices.map(d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(fmtD(d.doc_date))}</td><td><span class="kdot ${d.kind}"></span>${t(d.kind)}</td>
+            <td class="wrap">${esc(d.party_name)}</td><td class="num">${fmtMoney(d.total)} ${esc(d.currency)}</td></tr>`).join("")}</tbody></table>
+            <p class="muted small">${totals.map(x => `${t(x.kind)}: ${fmtMoney(x.sum)} ${esc(x.currency)}`).join(" &nbsp;|&nbsp; ")}</p>` : `<p class="muted small">${t("prop_no_invoices")}</p>`}</div>
+      </div>
+      <div class="pside">
+        ${open ? `<div class="drop small" id="procDrop"><b>${t("proc_drop")}</b><div class="muted small">${t("proc_drop_help")}</div>
+          <div class="actions" style="margin-top:8px"><button class="btn small" onclick="addDocsFor(${p.id})">+ ${t("prop_add_docs")}</button>
+          ${waiting.length ? `<button class="btn small" onclick="sortWaiting(${p.id})">${t("proc_sort_n").replace("{n}", waiting.length)}</button>` : ""}</div></div>` : ""}
+        <div class="card"><h2>${t("people")}</h2>
+          ${people.map(x => `<div class="person"><div><span class="chip">${t("role_" + x.role)}</span> <b>${esc(x.name)}</b>
+            <div class="muted small">${[x.tax, x.phone, x.email].filter(Boolean).map(esc).join(" | ")}</div></div>
+            <button class="btn link" onclick="unlinkPerson(${p.id}, ${x.id}, '${x.role}')">&times;</button></div>`).join("") || `<p class="muted small">${t("no_people")}</p>`}
+          <button class="btn ghost small" onclick="addPersonTo(${p.id})">+ ${t("person_add")}</button></div>
+        <div class="card"><h2>${t("key_dates")}</h2>
+          <div class="grid2">
+            <div><label>${t("cpcv_date")}</label><input type="text" id="kd_cpcv" placeholder="${datePh()}" value="${esc(fmtD(p.cpcv_date || ""))}"></div>
+            <div><label>${t("deed_date")}</label><input type="text" id="kd_deed" placeholder="${datePh()}" value="${esc(fmtD(p.deed_date || ""))}"></div>
+          </div>
+          ${(() => { const m = docs.find(d => d.doc_type === "contrato_mediacao" && d.expires); return m ? `<div class="muted small" style="margin-top:6px">${t("mediation_until")} ${esc(fmtD(m.expires))}</div>` : ""; })()}
+        </div>
+        <div class="card"><h2>${t("notes")}</h2>
+          <div class="row"><textarea id="newNote" rows="2" placeholder="${t("note_ph")}"></textarea></div>
+          <div class="actions" style="margin-top:6px"><button class="btn ghost small" onclick="noteAdd(${p.id})">${t("note_add")}</button></div>
+          <div class="notes">${notes.map(n => `<div class="note"><div class="muted small">${esc(n.ts.replace("T", " ").slice(0, 16))}${n.user ? " | " + esc(n.user) : ""}</div>${esc(n.text)}</div>`).join("")}</div></div>
+        <div class="card"><h2>${t("history")}</h2><div class="hist">${history.map(h => `<div>${esc(h.ts.replace("T", " ").slice(0, 16))} &nbsp; ${t("h_" + h.action) || esc(h.action)}${h.what ? ": " + esc(h.what) : ""}${h.user ? ` <span class="muted">(${esc(h.user)})</span>` : ""}</div>`).join("")}</div></div>
+        ${open ? `<div class="actions"><button class="btn link" onclick="closeProc(${p.id}, 'withdrawn')">${t("proc_withdraw")}</button>
+          ${!docs.length && !invoices.length ? `<button class="btn link" onclick="delProp(${p.id})">${t("prop_delete")}</button>` : ""}</div>` : ""}
+      </div>
+    </div>`;
+  const saveDates = async () => {
+    const c = $("kd_cpcv").value.trim(), d = $("kd_deed").value.trim();
+    const body = Object.assign({}, propData.property, {cpcv_date: c ? parseD(c) || "x" : "", deed_date: d ? parseD(d) || "x" : ""});
+    try { await api("/api/properties", body); toast(t("saved")); await loadState(); await loadProc(); } catch (e) { fail(e); }
+  };
+  $("kd_cpcv").onchange = saveDates; $("kd_deed").onchange = saveDates;
+  if (!open) { $("kd_cpcv").disabled = $("kd_deed").disabled = true; }
+  const dz = $("procDrop");
+  if (!dz) return;
+  ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); dz.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("over"); }));
+  dz.addEventListener("drop", e => { e.stopPropagation(); if (e.dataTransfer.files.length) upload(e.dataTransfer.files, p.id); });
+}
+async function moveStage(pid, stage) {
+  try { await api("/api/properties/" + pid + "/stage", {stage}); procTab = stage; await loadState(); await loadProc(); toast(t("stage_moved").replace("{s}", stageName(stage))); } catch (e) { fail(e); }
+}
+async function closeProc(pid, state) {
+  const p = propData.property;
+  const miss = propData.checklist.filter(c => c.state === "missing").length, tOpen = propData.tasks.filter(x => !x.done_at).length;
+  const q = t(state === "withdrawn" ? "proc_withdraw_q" : "proc_close_q") + ((miss || tOpen) && state === "done" ? "\n\n" + t("proc_close_open").replace("{d}", miss).replace("{t}", tOpen) : "");
+  if (!await confirmBox(q, t(state === "withdrawn" ? "proc_withdraw" : "proc_close"))) return;
+  try { const j = await api("/api/properties/" + pid + "/archive", {state, lang: L}); S = j; toast(t("proc_archived")); await loadState(); await loadProc(); } catch (e) { fail(e); }
+}
+async function reopenProc(pid) {
+  if (!await confirmBox(t("proc_reopen_q"), t("proc_reopen"))) return;
+  try { await api("/api/properties/" + pid + "/reopen", {}); await loadState(); await loadProc(); } catch (e) { fail(e); }
+}
+async function taskDone(id, done) { try { await api("/api/tasks", {id, property_id: curProp, done}); await loadState(); await loadProc(); } catch (e) { fail(e); } }
+async function taskDue(id, v) {
+  v = v.trim(); const due = v ? parseD(v) : "";
+  if (v && !due) { toast(t("err_date"), true); return; }
+  try { await api("/api/tasks", {id, property_id: curProp, due}); await loadState(); await loadProc(); } catch (e) { fail(e); }
+}
+async function taskDel(id) { if (!await confirmBox(t("task_del_q"), t("remove"))) return; await api("/api/tasks/" + id, undefined, "DELETE"); await loadState(); await loadProc(); }
+async function taskAdd() {
+  const v = $("newTask").value.trim(); if (!v) return;
+  try { await api("/api/tasks", {property_id: curProp, stage: procTab, title: v}); await loadState(); await loadProc(); setTimeout(() => $("newTask") && $("newTask").focus(), 50); } catch (e) { fail(e); }
+}
+async function noteAdd(pid) {
+  const v = $("newNote").value.trim(); if (!v) return;
+  try { await api("/api/properties/" + pid + "/note", {text: v}); await loadProc(); } catch (e) { fail(e); }
 }
 async function toggleNa(pid, type, na) {
-  try { await api("/api/properties/" + pid + "/na", {type, na}); await loadState(); renderProps(); } catch (e) { fail(e); }
+  try { await api("/api/properties/" + pid + "/na", {type, na}); await loadState(); await loadProc(); } catch (e) { fail(e); }
 }
 function addDocsFor(pid) {
   const inp = document.createElement("input");
   inp.type = "file"; inp.multiple = true; inp.accept = ".pdf,.jpg,.jpeg,.png,.tif,.tiff";
   inp.onchange = () => { if (inp.files.length) upload(inp.files, pid); };
   inp.click();
+}
+/* The files dropped into a process: the inbox shows only them, in the large view, with the stage's buttons. */
+function sortWaiting(pid) {
+  show("inbox"); setProcFilter(pid);
+  const first = order.find(fn => !rows[fn].item.reading) || order[0];
+  if (first) { selFile = first; openFull(); }
 }
 async function dossier(pid) {
   try {
@@ -1512,53 +1814,131 @@ async function dossier(pid) {
 }
 async function delProp(pid) {
   if (!await confirmBox(t("prop_delete_q"), t("prop_delete"))) return;
-  try { await api("/api/properties/" + pid, undefined, "DELETE"); curProp = null; await loadState(); renderProps(); } catch (e) { fail(e); }
+  try { await api("/api/properties/" + pid, undefined, "DELETE"); curProp = null; await loadState(); show("board"); } catch (e) { fail(e); }
 }
-/* New or changed property. Resolves with the property id, or null when cancelled. */
-function propForm(p, fromInbox) {
-  p = Object.assign({business: "sale", status: "active"}, p || {});
+/* New or changed process. Resolves with the process id, or null when cancelled. */
+function propForm(p, fromInbox, old) {
+  const isNew = !(p && p.id);
+  p = Object.assign({business: "sale"}, p || {});
   return new Promise(res => {
     const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
-    modal(`<div class="propform"><h2>${p.id ? t("prop_edit") : t("prop_new")}</h2>
-      <div class="grid2">
+    const stageOpts = b => (S.stages[b] || []).map(x => [x, stageName(x)]);
+    modal(`<div class="propform"><h2>${isNew ? (old ? t("proc_old") : t("proc_new")) : t("proc_edit")}</h2>
+      ${old ? `<p class="muted small">${t("proc_old_help")}</p>` : ""}
+      <div class="grid3">
         <div><label>${t("prop_ref")} *</label><input type="text" id="pf_ref" value="${esc(p.ref || "")}" placeholder="${esc(t("prop_ref_ph"))}"></div>
-        <div><label>${t("prop_typology")}</label><input type="text" id="pf_typ" value="${esc(p.typology || "")}" placeholder="${esc(t("prop_typology_ph"))}"></div>
+        <div><label>${t("prop_business")}</label>${sel("pf_biz", [["sale", t("biz_sale")], ["rent", t("biz_rent")]], p.business)}</div>
+        ${isNew ? `<div><label>${t(old ? "stage_reached" : "stage_start")}</label><span id="pf_stw">${sel("pf_stage", stageOpts(p.business), old ? "fecho" : "angariacao")}</span></div>` :
+                  `<div><label>${t("prop_typology")}</label><input type="text" id="pf_typ" value="${esc(p.typology || "")}" placeholder="${esc(t("prop_typology_ph"))}"></div>`}
       </div>
       <label>${t("prop_address")}</label><input type="text" id="pf_addr" value="${esc(p.address || "")}">
       <div class="grid3">
         <div><label>${t("prop_place")}</label><input type="text" id="pf_place" value="${esc(p.place || "")}"></div>
-        <div><label>${t("prop_business")}</label>${sel("pf_biz", [["sale", t("biz_sale")], ["rent", t("biz_rent")]], p.business)}</div>
-        <div><label>${t("prop_status")}</label>${sel("pf_st", (S.prop_statuses || []).map(x => [x, t("pst_" + x)]), p.status)}</div>
         <div><label>${t("prop_artigo")}</label><input type="text" id="pf_art" value="${esc(p.artigo || "")}"></div>
         <div><label>${t("prop_descricao")}</label><input type="text" id="pf_desc" value="${esc(p.descricao || "")}"></div>
+        ${isNew ? `<div><label>${t("prop_typology")}</label><input type="text" id="pf_typ" value="${esc(p.typology || "")}" placeholder="${esc(t("prop_typology_ph"))}"></div>` : ""}
         <div><label>${t("prop_price")}</label><input type="text" id="pf_price" value="${esc(p.price || "")}"></div>
-        <div><label>${t("prop_owner")}</label><input type="text" id="pf_own" value="${esc(p.owner_name || "")}"></div>
-        <div><label>${t("prop_owner_tax")}</label><input type="text" id="pf_otax" value="${esc(p.owner_tax || "")}"></div>
+        <div><label>${t("commission")}</label><input type="text" id="pf_comm" value="${esc(p.commission || "")}" placeholder="${esc(t("commission_ph"))}"></div>
+        ${isNew ? `<div><label>${t("prop_owner")}</label><input type="text" id="pf_own" list="peopleNames"></div>
+        <div><label>${t("prop_owner_tax")}</label><input type="text" id="pf_otax"></div>` : ""}
       </div>
+      <datalist id="peopleNames"></datalist>
       <label>${t("note")}</label><textarea id="pf_note">${esc(p.note || "")}</textarea>
       <p class="muted small">${t("prop_form_help")}</p>
       <div class="actions"><button class="btn" id="pf_save">${t("save")}</button><button class="btn ghost" id="pf_no">${t("cancel")}</button><span class="status bad" id="pf_err"></span></div></div>`);
     $("modalBox").classList.add("wide");
+    let people = [];
+    if (isNew) api("/api/people").then(list => { people = list; $("peopleNames").innerHTML = list.map(x => `<option value="${esc(x.name)}">`).join(""); }).catch(() => {});
+    if (isNew) $("pf_biz").onchange = e => { $("pf_stw").innerHTML = sel("pf_stage", stageOpts(e.target.value), old ? "fecho" : "angariacao"); };
+    if (isNew) $("pf_own").onchange = e => { const x = people.find(y => y.name === e.target.value); if (x) $("pf_otax").value = x.tax || ""; };
     const close = v => { $("modalBox").classList.remove("wide"); closeModal(); res(v); };
     $("pf_no").onclick = () => close(null);
     $("pf_ref").focus();
     $("pf_save").onclick = async () => {
-      const body = {id: p.id || null, ref: $("pf_ref").value, typology: $("pf_typ").value, address: $("pf_addr").value, place: $("pf_place").value,
-        business: $("pf_biz").value, status: $("pf_st").value, artigo: $("pf_art").value, descricao: $("pf_desc").value, price: $("pf_price").value,
-        owner_name: $("pf_own").value, owner_tax: $("pf_otax").value, note: $("pf_note").value};
+      const body = Object.assign({}, isNew ? {} : p, {id: p.id || null, ref: $("pf_ref").value, typology: $("pf_typ").value, address: $("pf_addr").value, place: $("pf_place").value,
+        business: $("pf_biz").value, artigo: $("pf_art").value, descricao: $("pf_desc").value, price: $("pf_price").value, commission: $("pf_comm").value, note: $("pf_note").value});
+      if (isNew) {
+        body.stage = $("pf_stage").value; body.owner_name = $("pf_own").value.trim(); body.owner_tax = $("pf_otax").value.trim();
+        const x = people.find(y => y.name === body.owner_name); if (x) body.owner_id = x.id;
+      }
       if (!body.ref.trim()) { $("pf_err").textContent = t("err_prop_ref"); $("pf_ref").focus(); return; }
       try {
         const j = await api("/api/properties", body);
         S = j; await loadState();
         if (j.warn) toast(t(j.warn).replace("{n}", j.failed), true); else toast(t("saved"));
         close(j.saved_id);
-        if (!fromInbox) { curProp = j.saved_id; if ($("v-props").classList.contains("on")) renderProps(); else show("props"); }
+        if (!fromInbox) openProc(j.saved_id);
         renderInbox();
       } catch (e) { $("pf_err").textContent = t(e.message); }
     };
   });
 }
-/* A document shown large over everything (from a property or the archive), with Open in the system viewer. */
+/* ---- people */
+let peopleList = [];
+async function renderPeople() {
+  try { peopleList = await api("/api/people?q=" + encodeURIComponent($("peQ").value)); } catch (e) { fail(e); return; }
+  $("peopleRows").innerHTML = peopleList.length ? peopleList.map(x => `<tr class="r" onclick="personForm(${x.id})"><td><b>${esc(x.name)}</b></td><td>${esc(x.tax || "")}</td>
+    <td>${esc(x.phone || "")}</td><td>${esc(x.email || "")}</td>
+    <td class="wrap">${x.processes.map(pp => `<a href="#" onclick="event.stopPropagation();openProc(${pp.id});return false">${esc(pp.ref)}</a> <span class="muted small">${t("role_" + pp.role)}</span>`).join(", ")}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="muted" style="padding:24px 12px">${t("no_people_all")}</td></tr>`;
+}
+$("peQ").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(renderPeople, 200); };
+function personForm(id, link) {
+  const x = (peopleList.find(y => y.id === id)) || {};
+  return new Promise(res => {
+    modal(`<h2>${id ? t("person_edit") : t("person_new")}</h2>
+      <div class="grid2"><div><label>${t("person_name")} *</label><input type="text" id="pe_name" value="${esc(x.name || "")}"></div>
+        <div><label>${t("person_tax")}</label><input type="text" id="pe_tax" value="${esc(x.tax || "")}"></div>
+        <div><label>${t("person_phone")}</label><input type="text" id="pe_phone" value="${esc(x.phone || "")}"></div>
+        <div><label>${t("person_email")}</label><input type="text" id="pe_email" value="${esc(x.email || "")}"></div></div>
+      <label>${t("prop_address")}</label><input type="text" id="pe_addr" value="${esc(x.address || "")}">
+      <label>${t("note")}</label><textarea id="pe_note">${esc(x.note || "")}</textarea>
+      <div class="actions"><button class="btn" id="pe_save">${t("save")}</button><button class="btn ghost" id="pe_no">${t("cancel")}</button>
+        ${id && !(x.processes || []).length ? `<button class="btn link" id="pe_del">${t("remove")}</button>` : ""}<span class="status bad" id="pe_err"></span></div>`);
+    $("pe_no").onclick = () => { closeModal(); res(null); };
+    if ($("pe_del")) $("pe_del").onclick = async () => { try { await api("/api/people/" + id, undefined, "DELETE"); closeModal(); renderPeople(); res(null); } catch (e) { $("pe_err").textContent = t(e.message); } };
+    $("pe_name").focus();
+    $("pe_save").onclick = async () => {
+      const body = {id: id || null, name: $("pe_name").value, tax: $("pe_tax").value, phone: $("pe_phone").value, email: $("pe_email").value,
+                    address: $("pe_addr").value, note: $("pe_note").value};
+      if (link) { body.link_property = link.pid; body.role = link.role; }
+      try { const j = await api("/api/people", body); closeModal(); toast(t("saved")); if ($("v-people").classList.contains("on")) renderPeople(); res(j.id); }
+      catch (e) { $("pe_err").textContent = t(e.message); }
+    };
+  });
+}
+async function addPersonTo(pid) {
+  let list = [];
+  try { list = await api("/api/people"); } catch (e) { fail(e); return; }
+  peopleList = list;
+  modal(`<h2>${t("person_add")}</h2>
+    <label>${t("person_role")}</label><select id="ap_role">${(S.roles || []).map(r => `<option value="${r}">${t("role_" + r)}</option>`).join("")}</select>
+    <label>${t("person_existing")}</label><input type="text" id="ap_q" placeholder="${t("search")}">
+    <div class="pick" id="ap_list"></div>
+    <div class="actions"><button class="btn" id="ap_new">+ ${t("person_new")}</button><button class="btn ghost" onclick="closeModal()">${t("cancel")}</button></div>`);
+  const draw = () => { const q = plainTxt($("ap_q").value);
+    $("ap_list").innerHTML = list.filter(x => !q || plainTxt([x.name, x.tax, x.phone].join(" ")).includes(q)).slice(0, 30).map(x =>
+      `<button class="btn ghost pickrow" data-id="${x.id}"><b>${esc(x.name)}</b> <span class="muted small">${esc([x.tax, x.phone].filter(Boolean).join(" | "))}</span></button>`).join("") || `<p class="muted small">${t("no_people_all")}</p>`;
+    $("ap_list").querySelectorAll(".pickrow").forEach(b => b.onclick = async () => {
+      try { await api("/api/properties/" + pid + "/people", {person_id: +b.dataset.id, role: $("ap_role").value}); closeModal(); await loadState(); await loadProc(); } catch (e) { fail(e); } }); };
+  $("ap_q").oninput = draw; draw();
+  $("ap_new").onclick = async () => { const role = $("ap_role").value; closeModal(); const id = await personForm(null, {pid, role}); if (id) { await loadState(); await loadProc(); } };
+}
+async function unlinkPerson(pid, person_id, role) {
+  try { await api("/api/properties/" + pid + "/people", {person_id, role, on: false}); await loadState(); await loadProc(); } catch (e) { fail(e); }
+}
+/* ---- closed processes */
+function renderClosed() {
+  const q = plainTxt($("cQ").value);
+  const list = (S.properties || []).filter(p => !isOpen(p) && (!q || plainTxt([p.ref, p.address, p.place, (p.summary.owners || []).join(" "), p.archived_year].join(" ")).includes(q)))
+    .sort((a, b) => (b.closed_at || "").localeCompare(a.closed_at || ""));
+  $("closedRows").innerHTML = list.length ? list.map(p => `<tr class="r" onclick="openProc(${p.id})"><td><b>${esc(p.ref)}</b></td><td class="wrap">${esc(p.address || "")}</td>
+    <td>${t("biz_" + p.business)}</td><td>${t(p.state === "withdrawn" ? "proc_withdrawn" : "proc_done")}</td><td>${esc(p.archived_year || "")}</td>
+    <td>${esc(fmtD((p.closed_at || "").slice(0, 10)))}</td><td>${p.summary.docs}</td></tr>`).join("")
+    : `<tr><td colspan="7" class="muted" style="padding:24px 12px">${t("closed_none")}</td></tr>`;
+}
+$("cQ").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(renderClosed, 200); };
+/* A document shown large over everything (from a process or the documents tab), with Open in the system viewer. */
 function previewDoc(id) {
   const d = (propData && [...propData.docs, ...propData.invoices].find(x => x.id === id)) || docs.find(x => x.id === id) || {};
   $("pvTitle").textContent = d.family === "property" ? propTypeName(d.doc_type) + "  |  " + fmtD(d.doc_date) : [d.party_name, d.number, fmtD(d.doc_date)].filter(Boolean).join("  |  ");
@@ -1568,6 +1948,13 @@ function previewDoc(id) {
 }
 function closePv() { $("pvModal").style.display = "none"; $("pvBody").innerHTML = ""; }
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("pvModal").style.display === "flex") closePv(); });
+/* Who is working (two people on one computer): every task, note and filed document records the name. */
+function renderUserSel() {
+  const u = S.users || [], el = $("userSel");
+  el.style.display = u.length ? "" : "none";
+  el.innerHTML = u.map(x => `<option value="${esc(x)}" ${x === S.current_user ? "selected" : ""}>${esc(x)}</option>`).join("");
+}
+$("userSel").onchange = async e => { try { await api("/api/settings", {current_user: e.target.value}); await loadState(); toast(t("user_now").replace("{u}", e.target.value)); } catch (x) { fail(x); } };
 
 /* ---------------------------------------------------------------- archive */
 function fillFilters() {
@@ -1879,17 +2266,20 @@ function renderSettings() {
       <div class="actions"><button class="btn" onclick="saveNames()">${t("save")}</button></div>
     </div>
     <div class="card"><h2>${t("set_props")}</h2>
-      <div class="grid2">
+      <div class="grid3">
         <div><label>${t("set_alert_days")}</label><input type="number" id="s_alert" min="0" max="365" value="${esc(s.alert_days || 30)}"></div>
         <div><label>${t("set_prop_pattern")}</label><input type="text" id="s_ppat" value="${esc(s.prop_name_pattern || "{type}_{ref}_{date}")}"></div>
+        <div><label>${t("set_users")}</label><input type="text" id="s_users" value="${esc((s.users || []).join(", "))}" placeholder="${esc(t("set_users_ph"))}"></div>
       </div>
-      <div class="muted small" style="margin-top:4px">${esc(t("set_prop_pattern_help"))}</div>
+      <div class="muted small" style="margin-top:4px">${esc(t("set_prop_pattern_help"))} ${esc(t("set_users_help"))}</div>
       <label>${t("example")}</label><div class="fname" id="s_pexample"></div>
-      <h3>${t("set_checklists")}</h3><p class="muted small">${t("set_checklists_help")}</p>
-      <div class="grid2">${["sale", "rent"].map(b => `<div><label>${t("biz_" + b)}</label>${(S.prop_types || []).map(x =>
-        `<label class="check" style="margin:4px 0"><input type="checkbox" class="clk" data-b="${b}" value="${x[0]}" ${(S.checklists[b] || []).includes(x[0]) ? "checked" : ""}> ${esc(propTypeName(x[0]))}${x[2] ? ` <span class="muted small">(${x[2]} ${t("months_short")})</span>` : ""}</label>`).join("")}
-        <button class="btn link" onclick="resetChecklist('${b}')">${t("set_checklist_default")}</button></div>`).join("")}</div>
-      <div class="actions"><button class="btn" onclick="saveProps()">${t("save")}</button></div>
+      <h3>${t("set_stages")}</h3><p class="muted small">${t("set_stages_help")}</p>
+      ${["angariacao", "mediacao", "preparacao", "comercializacao", "reserva", "escritura", "arrendamento", "fecho"].map(st => `<div class="stagecfg">
+        <div class="bhead">${esc(stageName(st))}</div>
+        <div class="grid2"><div><label>${t("set_stage_docs")}</label><div class="clgrid">${(S.check_keys || []).filter(k => k !== "prop_other").map(k =>
+          `<label class="check" style="margin:2px 0"><input type="checkbox" class="sdk" data-s="${st}" value="${k}" ${(S.stage_docs[st] || []).includes(k) ? "checked" : ""}> ${esc(propTypeName(k))}</label>`).join("")}</div></div>
+        <div><label>${t("set_stage_tasks")}</label><textarea class="stk" data-s="${st}" rows="5">${esc((S.stage_tasks[st] || []).join("\n"))}</textarea></div></div></div>`).join("")}
+      <div class="actions"><button class="btn" onclick="saveProps()">${t("save")}</button><button class="btn link" onclick="resetStages()">${t("set_stages_default")}</button></div>
     </div>
     <div class="card"><h2>${t("set_online")}</h2>
       <label class="check"><input type="checkbox" id="s_online" ${s.online_lookup ? "checked" : ""}> ${t("set_online_on")}</label>
@@ -1926,7 +2316,7 @@ function renderSettings() {
   const pex = () => { const keep = S.settings.prop_name_pattern; S.settings.prop_name_pattern = $("s_ppat").value;
     const p0 = (S.properties || [])[0] || {ref: "REF-0123", address: "Rua da Liberdade 23"};
     const old = S.properties; S.properties = [Object.assign({}, p0, {id: -1})];
-    $("s_pexample").textContent = S.prop_words.props + " / " + propFolderName(p0) + " / " + S.prop_words.property + " / " +
+    $("s_pexample").textContent = S.prop_words.processes + " / " + propFolderName(p0) + " / " + stageFolder(Object.assign({business: "sale"}, p0), "preparacao") + " / " +
       buildPropName({family: "property", property_id: -1, doc_type: "certidao_permanente", doc_date: new Date().toISOString().slice(0, 10), number: "PP-1234"});
     S.properties = old; S.settings.prop_name_pattern = keep; };
   $("s_ppat").oninput = pex; pex();
@@ -1978,13 +2368,17 @@ async function saveNames() {
   try { await api("/api/settings", {name_pattern: $("s_pattern").value, replace_char: $("s_rep").value, folder_lang: $("s_flang").value}); toast(t("saved")); await loadState(); renderInbox(); }
   catch (e) { fail(e); }
 }
-function resetChecklist(b) {
-  const def = (S.default_checklists || {})[b] || [];
-  document.querySelectorAll(`.clk[data-b="${b}"]`).forEach(c => c.checked = def.includes(c.value));
+async function resetStages() {
+  if (!await confirmBox(t("set_stages_default_q"), t("set_stages_default"))) return;
+  try { await api("/api/settings", {stage_docs: null, stage_tasks: null}); toast(t("saved")); await loadState(); renderSettings(); } catch (e) { fail(e); }
 }
 async function saveProps() {
-  const list = b => [...document.querySelectorAll(`.clk[data-b="${b}"]`)].filter(c => c.checked).map(c => c.value);
-  try { await api("/api/settings", {alert_days: +$("s_alert").value || 0, prop_name_pattern: $("s_ppat").value, checklist_sale: list("sale"), checklist_rent: list("rent")});
+  const docs = {}, tasks = {};
+  document.querySelectorAll(".sdk").forEach(c => { (docs[c.dataset.s] = docs[c.dataset.s] || []); if (c.checked) docs[c.dataset.s].push(c.value); });
+  document.querySelectorAll(".stk").forEach(x => { tasks[x.dataset.s] = x.value.split("\n").map(v => v.trim()).filter(Boolean); });
+  const users = $("s_users").value.split(",").map(v => v.trim()).filter(Boolean);
+  try { await api("/api/settings", {alert_days: +$("s_alert").value || 0, prop_name_pattern: $("s_ppat").value, users, stage_docs: docs, stage_tasks: tasks,
+                                    current_user: users.includes(S.current_user) ? S.current_user : (users[0] || "")});
     toast(t("saved")); await loadState(); renderSettings(); } catch (e) { fail(e); }
 }
 async function saveLookup() {
@@ -2004,6 +2398,7 @@ $("modal").onclick = e => { if (e.target === $("modal")) closeModal(); };
   if (needSetup()) { lockNav(true); renderSetup(); }
   await loadInbox();
   renderInbox();
+  if (!needSetup()) show("board");
   checkUnify();
 })();
 </script>

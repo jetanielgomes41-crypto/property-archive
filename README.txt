@@ -43,63 +43,74 @@ folder name language, month folders and archive folder (Documents/Property
 Archive). Settings > Setup opens it again.
 
 
-PROPERTIES
-Properties tab > + New property. The reference is your own (from your CRM or
-the portal). Fill in the matrix article (artigo matricial) and the land
-registry number (descrição predial) when you have them: with those the program
-recognises the property's documents by itself.
-Business: sale or rent. Status: listing in progress, on the market, reserved
-(CPCV), sold / rented, withdrawn. Sold, rented and withdrawn properties stop
-giving expiry warnings.
+PROCESSES (V2)
+Every mediation is a process tied to a property, from the first contact to
+the archive. Sale: Angariação, Contrato de mediação, Preparação,
+Comercialização, Reserva e CPCV, Escritura, Fecho. Rent: the same up to
+Comercialização, then Arrendamento and Fecho.
 
+Board (home): every open process in the column of its stage, with what
+needs attention: expired or expiring documents, overdue tasks, a deed in
+the next 7 days.
 
-DAILY USE
-1. Drop PDFs or scans onto the window, click + Add files, or let the scanner
-   save into the inbox folder. From a property, "Add documents" files them
-   straight to that property.
-2. Every file is read on its own. The program works out whether it is a
-   property document or an invoice (an AT QR code means an invoice), which
-   document it is, the issue date and the valid-until date, and which property
-   it belongs to (artigo, descrição, reference or address).
-   Scans without text are filled by hand: choose the property and the
-   document. "Property for the ticked files" sets one property on many rows.
-   A document of a property that does not exist yet: choose "+ New property"
-   in the list; the article and registry number already read are filled in.
-3. File selected.
-     Imóveis / REF-0123 - Rua da Liberdade 23 / 01 Imóvel / Certidão permanente_REF-0123_03-11-2026.pdf
-   Folders inside each property: 01 Imóvel, 02 Proprietário, 03 Mediação,
-   04 Negócio, 05 Outros.
-   Invoices are filed twice, as in Invoice Archive:
-     Contabilidade / 2026 / 11. Novembro / Despesas (or Receitas)
-     Fornecedores (or Clientes) / name / 2026 / 11. Novembro
++ New process: reference (your own), address, article and registry number
+(with those the program recognises the property's documents by itself),
+price, commission, owner. All folders of the process are created at once:
+  Processos / REF-0123 - Rua da Liberdade 23 / 01 Angariação ... 07 Fecho
+  plus Fotografias and Identificação, used in every stage.
 
+Organize an old process: the same form, with the stage it reached. The
+tasks of the earlier stages are marked done; drop the old files in and
+close it.
+
+THE PROCESS SCREEN
+Stage tabs along the top. Each stage shows the documents it asks for
+(OK, missing, expires soon, expired, not applicable, later), its tasks
+with due dates, and the other documents filed in it. On the right: drop
+zone, people (owner, buyer, tenant, notary, bank, lawyer), key dates (CPCV,
+deed), notes, history. "Next" moves the process to the following stage.
+
+FILING DOCUMENTS
+- Inside a process: drop files on its drop zone or click Add documents. They
+  belong to that process at once. The large view opens with one button per
+  kind of document of the current stage: keys 1 to 9 choose, Enter files and
+  opens the next one.
+- Anywhere else (window, inbox, scanner folder): the program recognises the
+  process from the article, registry number, reference or address. When it
+  cannot, it asks once for the whole batch: which process, a new one, or
+  decide one by one.
+- Photos (large camera images) are recognised as photos and kept as JPG,
+  named REF-0123_001.jpg, _002...
+- Invoices (AT QR code) are filed as before for the accountant and can be
+  linked to a process; an income invoice ticks "Commission invoice".
 
 VALIDITY AND WARNINGS
 The valid-until date is read from the document when it is printed on it.
-Otherwise the program proposes one from the kind of document:
-  certidão permanente 6 months, caderneta predial 12 months,
-  certificado energético 10 years (housing).
-Always check it against the document: large commercial buildings have 8-year
-energy certificates, and some offices ask for a more recent caderneta.
-A mediation contract or an ID card gets its end date by hand.
-The Properties tab lists what expired or expires within 30 days (Settings >
-Properties changes the number of days). The red number on the tab counts them.
+Otherwise the program proposes one: certidão permanente 6 months, caderneta
+predial 12 months, certificado energético 10 years (housing). Always check it
+against the document. Settings > Processes sets how many days before.
 
+CLOSING
+Close and archive (Fecho) or Withdraw: the whole folder moves to
+  Arquivo / 2026 / REF-0123 - ...
+with the final dossier zip (documents, invoices, checklist in Excel) inside.
+Archived processes are in the Archive tab and can be reopened.
 
-CHECKLISTS
-Each property shows the documents it needs (Settings > Properties sets the
-list for sales and for rentals). A document that does not apply to one
-property (no ficha técnica for a building licensed before 2004, no condominium
-for a house) is marked "Not applicable" on that property. The CPCV is asked
-for from "reserved", the deed and the lease from "sold / rented".
+TWO PEOPLE, ONE COMPUTER
+Settings > Processes > Who works in the program: with names there, the top
+bar asks who is working, and every task, note and filed document records the
+name. The archive must not be opened from two computers at the same time.
+
+SETTINGS > PROCESSES
+Documents each stage asks for and the tasks it starts with (changed tasks
+apply to new processes), warning days, document name pattern, users.
 These lists are a starting point, not legal advice: what the notary, the bank
 or the buyer's lawyer asks for decides.
 
-
-DOSSIER
-Properties tab > a property > Dossier zip: all its documents in their
-folders, its invoices, and the document checklist in Excel. Ready for the
-notary, the bank or the buyer's lawyer.
+FROM V1
+On the first start of V2 the V1 properties become processes (stage from
+their status, owner as a person) and their documents move from Imóveis/ to
+Processos/. Nothing is deleted; every move is in the history.
 
 
 EXPORT FOR THE ACCOUNTANT

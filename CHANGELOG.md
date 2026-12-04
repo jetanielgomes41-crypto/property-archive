@@ -4,6 +4,25 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V2.0.0
+Install: full download (new screens and new archive layout)
+- The program now manages the whole mediation process, archiving is the last step
+- Processes with stages: sale (Angariação, Contrato de mediação, Preparação, Comercialização, Reserva e CPCV, Escritura, Fecho) and rent (with Arrendamento)
+- Board as the home screen: open processes by stage, with expired or expiring documents, overdue tasks and deeds within 7 days
+- Process screen: stage tabs, documents asked per stage, tasks with due dates, other documents, people, CPCV and deed dates, notes, history, photo strip, invoices
+- Starting tasks for every stage, editable in Settings; documents asked per stage editable in Settings
+- People (owner, buyer, tenant, notary, bank, lawyer, other), saved once and linked to any process
+- Drop documents into a process: they belong to it at once; the large view shows one button per document of the stage, keys 1 to 9 and Enter
+- Files dropped elsewhere: the process is recognised or asked once for the whole batch (existing, new, or one by one)
+- Photos kept as JPG, numbered REF_001, REF_002
+- Folders: Processos/REF - address/01 Angariação ... 07 Fecho, Fotografias, Identificação, all created with the process
+- Close and archive or withdraw: the folder moves to Arquivo/<year> with the final dossier zip; archived processes can be reopened
+- Organize an old process: start at the stage it reached, earlier tasks marked done
+- Who is working: names in Settings, every task, note and filed document records who did it
+- Commission invoice (income invoice linked to the process) ticks the Fecho checklist
+- Typed dates also accepted as 8 digits (01122026)
+- V1 data moves over by itself on the first start
+
 ## V1.0.2
 Install: full download (the part that starts the program changed)
 - The downloaded folder is never written to on Windows: settings, fonts, updates and the log always go to the installed program folder, even before installing. The same downloaded folder or zip can install any number of computers

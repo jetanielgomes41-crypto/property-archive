@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import re
@@ -60,8 +61,9 @@ app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "1.0.2"
+APP_VERSION = "2.0.0"
 read_cache = {}
+uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
 
 def err(key, code=400, **extra):
@@ -178,10 +180,14 @@ def property_state(s):
             p["summary"] = core.property_summary(s, con, p)
     finally:
         con.close()
-    return {"properties": props, "alerts": core.alerts(s), "prop_types": core.PROP_TYPES, "prop_groups": core.PROP_GROUPS,
-            "prop_statuses": core.PROP_STATUSES, "default_checklists": core.PROP_CHECKLIST,
-            "checklists": {"sale": core.checklist_types(s, "sale"), "rent": core.checklist_types(s, "rent")},
-            "prop_words": core.prop_words(s), "prop_words_all": core.PROP_WORDS, "prop_type_names": core.PROP_TYPE_NAMES}
+    lang = s.get("ui_lang") or "pt"
+    return {"properties": props, "alerts": core.alerts(s), "prop_types": core.PROP_TYPES, "stages": core.STAGES,
+            "stage_names": core.STAGE_NAMES, "roles": core.ROLES, "check_keys": core.CHECK_KEYS,
+            "stage_docs": {st: core.stage_docs(s, st) for st in core.ALL_STAGES}, "default_stage_docs": core.STAGE_DOCS,
+            "stage_tasks": {st: core.stage_tasks(s, st) for st in core.ALL_STAGES},
+            "default_stage_tasks": core.STAGE_TASKS.get(lang, core.STAGE_TASKS["en"]),
+            "prop_words": core.prop_words(s), "prop_words_all": core.PROP_WORDS, "prop_type_names": core.PROP_TYPE_NAMES,
+            "users": s.get("users") or [], "current_user": core.current_user(s)}
 
 
 @app.route("/api/state")
@@ -208,11 +214,24 @@ def settings_api():
             s["alert_days"] = max(0, min(365, int(s.get("alert_days") or 30)))
         except (TypeError, ValueError):
             s["alert_days"] = 30
-        for k in ("checklist_sale", "checklist_rent"):
-            if isinstance(s.get(k), list):
-                s[k] = [x for x in s[k] if x in core.PROP_TYPE_KEYS]
-            else:
-                s[k] = None
+        if isinstance(s.get("stage_docs"), dict):
+            s["stage_docs"] = {st: [x for x in v if x in core.CHECK_KEYS] for st, v in s["stage_docs"].items()
+                               if st in core.ALL_STAGES and isinstance(v, list)}
+        else:
+            s["stage_docs"] = None
+        if isinstance(s.get("stage_tasks"), dict):
+            s["stage_tasks"] = {st: [str(x).strip()[:200] for x in v if str(x).strip()] for st, v in s["stage_tasks"].items()
+                                if st in core.ALL_STAGES and isinstance(v, list)}
+        else:
+            s["stage_tasks"] = None
+        users = []
+        for u in s.get("users") or []:
+            u = str(u).strip()[:40]
+            if u and u not in users:
+                users.append(u)
+        s["users"] = users
+        if s.get("current_user") not in users:
+            s["current_user"] = users[0] if users else ""
         if "{" not in (s.get("prop_name_pattern") or ""):
             s["prop_name_pattern"] = core.DEFAULT_SETTINGS["prop_name_pattern"]
         if s["replace_char"] not in (" ", "-", "_"):
@@ -391,14 +410,44 @@ def name_from_text(lines):
     return ""
 
 
+def big_photo(filename):
+    """A camera photo is large (3000 px and more); a scanned card or page is much smaller."""
+    try:
+        from PIL import Image
+        with Image.open(os.path.join(core.inbox_dir(), filename)) as im:
+            return max(im.size) >= 2000
+    except Exception:
+        return False
+
+
+def photo_date(filename):
+    """The day a photo was taken (from the camera's data), or today."""
+    try:
+        from PIL import Image
+        with Image.open(os.path.join(core.inbox_dir(), filename)) as im:
+            ex = im.getexif()
+            v = ex.get_ifd(0x8769).get(36867) or ex.get(306) or ""
+        m = re.match(r"(\d{4}):(\d{2}):(\d{2})", str(v))
+        if m:
+            return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    except Exception:
+        pass
+    return date.today().isoformat()
+
+
 def prop_suggestion(r, filename, sug, con):
     """Adds what a property document needs: invoice or property document, the kind of document, its property,
     its dates. The property is found from the matrix article, the land registry number, the reference or the address."""
     found = r.get("found") or {}
     prop = found.get("prop") or {}
     sug["family"] = found.get("family") or "property"
-    pid, how = core.match_property(con, {"artigo": prop.get("artigo"), "descricao": prop.get("descricao"),
-                                          "filename": filename, "text": r.get("text") or ""})
+    if uploads_for.get(filename):                      # dropped inside a process: that process, whatever the text says
+        pid, how = uploads_for[filename], "chosen"
+        if found.get("source") not in ("at_qr", "es_qr", "swiss_qr", "facturx"):
+            sug["family"] = "property"
+    else:
+        pid, how = core.match_property(con, {"artigo": prop.get("artigo"), "descricao": prop.get("descricao"),
+                                              "filename": filename, "text": r.get("text") or ""})
     sug["property_id"] = pid
     sug["property_how"] = how
     sug["inv_type_guess"] = sug.get("doc_type") or "invoice"
@@ -406,8 +455,13 @@ def prop_suggestion(r, filename, sug, con):
     sug["artigo"] = prop.get("artigo") or ""
     sug["descricao"] = prop.get("descricao") or ""
     if sug["family"] == "property":
+        if os.path.splitext(filename)[1].lower() in core.IMAGE_EXT and not r.get("has_text") and not prop.get("prop_type") \
+                and big_photo(filename):
+            prop = dict(prop, prop_type="photos")      # a large camera image without text: a photo of the property, not a scan
         sug["doc_type"] = prop.get("prop_type") or ""
         sug["doc_date"] = prop.get("doc_date") or sug.get("doc_date") or ""
+        if sug["doc_type"] == "photos" and not prop.get("doc_date"):
+            sug["doc_date"] = photo_date(filename)
         sug["expires"] = prop.get("expires") or ""
         if not sug["expires"] and sug["doc_type"] and sug["doc_date"]:
             sug["expires"] = core.default_expiry(sug["doc_type"], sug["doc_date"])
@@ -800,6 +854,11 @@ def inbox_upload():
             print("Upload failed:", repr(e), flush=True)
             return err("err_upload", 500, detail=f"{e.strerror or e}: {d}", saved=saved)
         saved.append(os.path.basename(dest))
+        try:
+            if request.form.get("property"):
+                uploads_for[os.path.basename(dest)] = int(request.form["property"])
+        except ValueError:
+            pass
     return jsonify(saved=saved, refused=refused)
 
 
@@ -894,6 +953,17 @@ def _preview_response(path):
     last = None
     for i in range(3):                              # a page that failed once usually works a moment later
         try:
+            w = int(request.args.get("w", 0) or 0)
+            if w and os.path.splitext(path)[1].lower() in core.IMAGE_EXT:     # small picture for the photo strip
+                from PIL import Image, ImageOps
+                with Image.open(path) as im:
+                    im = ImageOps.exif_transpose(im).convert("RGB")
+                    im.thumbnail((w * 2, w * 2))
+                    bio = io.BytesIO()
+                    im.save(bio, "JPEG", quality=80)
+                r = Response(bio.getvalue(), mimetype="image/jpeg")
+                r.headers["Cache-Control"] = "max-age=3600"
+                return r
             png, _ = render_page(path, page)
             r = Response(png, mimetype="image/png")
             r.headers["Cache-Control"] = "no-store"
@@ -1073,6 +1143,7 @@ def lookup_api():
 @app.route("/api/properties", methods=["POST"])
 def property_save():
     b = request.get_json() or {}
+    new = not b.get("id")
     try:
         pid = core.save_property_and_move(b)
     except core.PartialMove as e:
@@ -1081,6 +1152,19 @@ def property_save():
         return err(str(e))
     except PermissionError:
         return err("err_file_locked")
+    s = core.get_settings()
+    con = core.db(s)
+    try:
+        p = core.get_property(con, pid)
+        if new and b.get("owner_name"):                 # the owner typed in the form becomes a person of the process
+            person = core.save_person({"name": b["owner_name"], "tax": b.get("owner_tax") or ""}) if not b.get("owner_id") else int(b["owner_id"])
+            core.link_person(pid, person, "owner")
+    except ValueError:
+        pass
+    finally:
+        con.close()
+    if p and not p.get("archived_year"):
+        core.make_process_folders(s, p)
     return jsonify(dict(state(), saved_id=pid))
 
 
@@ -1094,9 +1178,13 @@ def property_detail(pid):
             return err("err_not_found", 404)
         docs = core.property_docs(con, pid)
         inv = core.property_invoices(con, pid)
-        cl = core.checklist(s, p, docs)
+        cl = core.checklist(s, p, docs, invoices=inv)
         summary = core.property_summary(s, con, p)
-        hist = core.rows(con.execute("SELECT ts, action, detail FROM audit WHERE action LIKE 'property_%' OR action='dossier_exported' ORDER BY id DESC LIMIT 400"))
+        tasks = core.process_tasks(con, pid)
+        notes = core.rows(con.execute("SELECT * FROM notes WHERE property_id=? ORDER BY id DESC", (pid,)))
+        people = core.process_people(con, pid)
+        hist = core.rows(con.execute("SELECT ts, action, detail, doc_id FROM audit WHERE detail LIKE ? ORDER BY id DESC LIMIT 600",
+                                     ('%"property": ' + str(pid) + "%",)))
     finally:
         con.close()
     mine = []
@@ -1106,17 +1194,19 @@ def property_detail(pid):
         except ValueError:
             continue
         if dd.get("property") == pid:
-            mine.append({"ts": h["ts"], "action": h["action"]})
+            mine.append({"ts": h["ts"], "action": h["action"], "user": dd.get("user", ""),
+                         "what": dd.get("task") or dd.get("person") or dd.get("to") or (os.path.basename(dd.get("file", "")) if dd.get("file") else "")})
     totals = {}
     for d in inv:
         v = core.signed_total(d)
         if v is not None:
             k = (d["kind"], d["currency"] or "")
             totals[k] = totals.get(k, 0) + v
-    folder = core.property_folder(s, p)
-    return jsonify(property=p, docs=docs, invoices=inv, checklist=cl, summary=summary,
+    waiting = [k[0] for k, r in list(read_cache.items()) if os.path.exists(os.path.join(core.inbox_dir(), k[0]))
+               and uploads_for.get(k[0]) == pid]
+    return jsonify(property=p, docs=docs, invoices=inv, checklist=cl, summary=summary, tasks=tasks, notes=notes, people=people,
                    totals=[{"kind": k[0], "currency": k[1], "sum": round(v, 2)} for k, v in sorted(totals.items())],
-                   folder=folder, history=mine[:30])
+                   folder=core.property_folder(s, p), history=mine[:60], waiting=waiting)
 
 
 @app.route("/api/properties/<int:pid>", methods=["DELETE"])
@@ -1128,9 +1218,47 @@ def property_delete(pid):
     return jsonify(state())
 
 
+@app.route("/api/properties/<int:pid>/stage", methods=["POST"])
+def property_stage(pid):
+    try:
+        core.set_stage(pid, (request.get_json() or {}).get("stage"))
+    except ValueError as e:
+        return err(str(e))
+    return jsonify(state())
+
+
+@app.route("/api/properties/<int:pid>/archive", methods=["POST"])
+def property_archive(pid):
+    b = request.get_json() or {}
+    try:
+        r = core.archive_process(pid, b.get("state") or "done", b.get("lang") or core.get_settings().get("ui_lang") or "pt")
+    except ValueError as e:
+        return err(str(e))
+    except OSError as e:
+        return err("err_file_locked", detail=str(e))
+    return jsonify(dict(state(), dossier=r.get("dossier", "")))
+
+
+@app.route("/api/properties/<int:pid>/reopen", methods=["POST"])
+def property_reopen(pid):
+    try:
+        core.reopen_process(pid)
+        s = core.get_settings()
+        con = core.db(s)
+        try:
+            core.make_process_folders(s, core.get_property(con, pid))
+        finally:
+            con.close()
+    except ValueError as e:
+        return err(str(e))
+    except OSError as e:
+        return err("err_file_locked", detail=str(e))
+    return jsonify(state())
+
+
 @app.route("/api/properties/<int:pid>/na", methods=["POST"])
 def property_na(pid):
-    """Marks one checklist document as not applicable for this property (or applicable again)."""
+    """Marks one checklist document as not applicable for this process (or applicable again)."""
     b = request.get_json() or {}
     with core.lock:
         con = core.db()
@@ -1141,7 +1269,7 @@ def property_na(pid):
             na = [x for x in p["na"] if x != b.get("type")]
             if b.get("na"):
                 na.append(b.get("type"))
-            con.execute("UPDATE properties SET na=?, updated=? WHERE id=?", (json.dumps([x for x in na if x in core.PROP_TYPE_KEYS]), core.now(), pid))
+            con.execute("UPDATE properties SET na=?, updated=? WHERE id=?", (json.dumps([x for x in na if x in core.CHECK_KEYS]), core.now(), pid))
             con.commit()
         finally:
             con.close()
@@ -1175,6 +1303,70 @@ def property_dossier(pid):
     except ValueError as e:
         return err(str(e))
     return jsonify(path=r["path"], name=os.path.basename(r["path"]), count=r["count"], missing=r["missing"])
+
+
+@app.route("/api/properties/<int:pid>/note", methods=["POST"])
+def property_note(pid):
+    try:
+        core.add_note(pid, (request.get_json() or {}).get("text"))
+    except ValueError as e:
+        return err(str(e))
+    return jsonify(ok=True)
+
+
+@app.route("/api/tasks", methods=["POST"])
+def task_save():
+    try:
+        tid = core.save_task(request.get_json() or {})
+    except ValueError as e:
+        return err(str(e))
+    return jsonify(id=tid)
+
+
+@app.route("/api/tasks/<int:tid>", methods=["DELETE"])
+def task_delete(tid):
+    core.delete_task(tid)
+    return jsonify(ok=True)
+
+
+@app.route("/api/people")
+def people_api():
+    con = core.db()
+    try:
+        return jsonify(core.list_people(con, request.args.get("q", "").strip()))
+    finally:
+        con.close()
+
+
+@app.route("/api/people", methods=["POST"])
+def person_save():
+    b = request.get_json() or {}
+    try:
+        person = core.save_person(b)
+        if b.get("link_property"):
+            core.link_person(int(b["link_property"]), person, b.get("role") or "other")
+    except ValueError as e:
+        return err(str(e))
+    return jsonify(id=person)
+
+
+@app.route("/api/people/<int:person_id>", methods=["DELETE"])
+def person_delete(person_id):
+    try:
+        core.delete_person(person_id)
+    except ValueError as e:
+        return err(str(e))
+    return jsonify(ok=True)
+
+
+@app.route("/api/properties/<int:pid>/people", methods=["POST"])
+def property_people(pid):
+    b = request.get_json() or {}
+    try:
+        core.link_person(pid, int(b.get("person_id") or 0), b.get("role") or "other", on=b.get("on", True) is not False)
+    except ValueError as e:
+        return err(str(e))
+    return jsonify(ok=True)
 
 
 @app.route("/api/suppliers")
@@ -1427,6 +1619,12 @@ def free_port():
 
 
 def serve(port):
+    try:
+        r = core.migrate_v1()
+        if r.get("moved"):
+            print("V2 layout: moved", r["moved"], "documents", flush=True)
+    except Exception as e:
+        print("V2 layout move failed:", repr(e), flush=True)
     import logging
     import importlib.metadata as md
     try:                                   # Werkzeug 3.1.9 asks for its own version at start; a build without the

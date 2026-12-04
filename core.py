@@ -105,8 +105,11 @@ DEFAULT_SETTINGS = {
     "month_folders_v": 2,            # Property Archive starts with numbered month folders, nothing to move
     "prop_name_pattern": "{type}_{ref}_{date}",
     "alert_days": 30,                # a document that expires within this many days is shown as "expires soon"
-    "checklist_sale": None,          # None: the default lists below (PROP_CHECKLIST)
-    "checklist_rent": None,
+    "stage_docs": None,              # None: the default lists (STAGE_DOCS); else {stage: [document kinds]}
+    "stage_tasks": None,             # None: the default starting tasks (STAGE_TASKS); else {stage: [titles]}
+    "users": [],                     # the people who work in the program (same computer); empty: nobody is asked
+    "current_user": "",
+    "layout_v": 0,                   # 2: Processos / Arquivo folders. Set by migrate_v1 on the first start of V2
     "online_lookup": True,
     "nifpt_key": "",
     "setup_done": False,
@@ -203,6 +206,11 @@ CREATE TABLE IF NOT EXISTS properties(
   id INTEGER PRIMARY KEY, ref TEXT NOT NULL, address TEXT, place TEXT, business TEXT, status TEXT, typology TEXT,
   owner_name TEXT, owner_tax TEXT, artigo TEXT, descricao TEXT, price TEXT, note TEXT, na TEXT DEFAULT '[]',
   folder TEXT, created TEXT, updated TEXT, closed_at TEXT);
+CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY, property_id INTEGER, stage TEXT, title TEXT, due TEXT, done_at TEXT,
+  done_by TEXT, created TEXT, sort INTEGER);
+CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, property_id INTEGER, ts TEXT, user TEXT, text TEXT);
+CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY, name TEXT, tax TEXT, phone TEXT, email TEXT, address TEXT, note TEXT, created TEXT);
+CREATE TABLE IF NOT EXISTS process_people(property_id INTEGER, person_id INTEGER, role TEXT);
 """
 
 
@@ -231,6 +239,14 @@ def db(s=None):
         con.execute("ALTER TABLE documents ADD COLUMN property_id INTEGER")
         con.execute("ALTER TABLE documents ADD COLUMN expires TEXT")
         con.commit()
+    if "stage" not in cols:                           # V2: the stage of the process a document belongs to
+        con.execute("ALTER TABLE documents ADD COLUMN stage TEXT")
+        con.commit()
+    pcols = [r[1] for r in con.execute("PRAGMA table_info(properties)")]
+    for c in ("stage", "state", "archived_year", "commission", "cpcv_date", "deed_date"):
+        if c not in pcols:
+            con.execute(f"ALTER TABLE properties ADD COLUMN {c} TEXT")
+    con.commit()
     return con
 
 
@@ -794,10 +810,10 @@ def find_duplicates(con, company_id, party_tax, number, digest):
     return out
 
 
-def _place_copy(source_file, folder, base, digest, skip=None):
+def _place_copy(source_file, folder, base, digest, skip=None, ext=".pdf"):
     """Copies (or keeps) one archived copy, checks it against the fingerprint and locks it. Returns the path."""
     os.makedirs(folder, exist_ok=True)
-    dest = unique_path(folder, base, ".pdf", skip=skip)
+    dest = unique_path(folder, base, ext, skip=skip)
     if skip and os.path.normcase(os.path.abspath(dest)) == os.path.normcase(os.path.abspath(skip)):
         return dest
     shutil.copy2(source_file, dest)
@@ -1058,7 +1074,10 @@ def restore_document(doc_id):
                 src = doc_abs(s, d, 0)
                 if not (src and os.path.exists(src)):
                     raise ValueError("err_file_missing")
-                rel = _rel(s, _move_locked(src, property_folder(s, p, PROP_GROUP.get(d["doc_type"], "other")), prop_doc_name(s, p, d), library(s)))
+                d["stage"] = d.get("stage") or type_stage(d["doc_type"], p)
+                folder = doc_folder(s, p, d)
+                base = photo_base(folder, p["ref"], s["replace_char"]) if d["doc_type"] == "photos" else prop_doc_name(s, p, d)
+                rel = _rel(s, _move_locked(src, folder, base, library(s)))
                 con.execute("UPDATE documents SET removed=0, rel_path=?, updated_at=? WHERE id=?", (rel, now(), doc_id))
                 log(con, doc_id, "restored", {"file": rel})
                 con.commit()
@@ -1153,37 +1172,80 @@ def years_available(con):
     return [r[0] for r in con.execute("SELECT DISTINCT substr(doc_date,1,4) FROM documents WHERE removed=0 ORDER BY 1 DESC")]
 
 
-# ---------------------------------------------------------------- properties (imóveis) and their documents
+# ---------------------------------------------------------------- processes (V2): one mediation process per property
 
-# Every kind of property document: (key, folder group, default validity in months; 0 = no fixed validity).
-# The validity only proposes a "valid until" date when a document is filed; it can always be changed by hand.
-PROP_TYPES = [
-    ("caderneta", "property", 12), ("certidao_permanente", "property", 6), ("licenca_utilizacao", "property", 0),
-    ("certificado_energetico", "property", 120), ("ficha_tecnica", "property", 0), ("plantas", "property", 0),
-    ("condominio", "property", 0), ("imi", "property", 0), ("distrate", "property", 0),
-    ("id_owner", "owner", 0), ("procuracao", "owner", 0), ("habilitacao", "owner", 0),
-    ("contrato_mediacao", "mediation", 0), ("ficha_angariacao", "mediation", 0), ("ficha_visita", "mediation", 0),
-    ("proposta", "deal", 0), ("cpcv", "deal", 0), ("sinal", "deal", 0), ("credito", "deal", 0),
-    ("escritura", "deal", 0), ("contrato_arrendamento", "deal", 0), ("id_client", "deal", 0),
-    ("photos", "other", 0), ("prop_other", "other", 0),
-]
-PROP_TYPE_KEYS = [k for k, g, m in PROP_TYPES]
-PROP_GROUP = {k: g for k, g, m in PROP_TYPES}
-PROP_VALIDITY = {k: m for k, g, m in PROP_TYPES}
-PROP_GROUPS = ["property", "owner", "mediation", "deal", "other"]
-PROP_STATUSES = ["prospect", "active", "reserved", "closed", "withdrawn"]
-OPEN_STATUSES = ("prospect", "active", "reserved")
-
-# The default checklists. Settings can replace them. A document needed only from a later stage of the deal
-# (for example the deed) is shown as "later" until the property reaches that stage.
-PROP_CHECKLIST = {
-    "sale": ["caderneta", "certidao_permanente", "licenca_utilizacao", "certificado_energetico", "ficha_tecnica", "plantas",
-             "condominio", "id_owner", "contrato_mediacao", "cpcv", "escritura"],
-    "rent": ["caderneta", "certidao_permanente", "licenca_utilizacao", "certificado_energetico", "id_owner",
-             "contrato_mediacao", "contrato_arrendamento"],
+# The stages of a process. A sale runs through seven, a rental through six.
+STAGES = {
+    "sale": ["angariacao", "mediacao", "preparacao", "comercializacao", "reserva", "escritura", "fecho"],
+    "rent": ["angariacao", "mediacao", "preparacao", "comercializacao", "arrendamento", "fecho"],
 }
-STAGE_NEEDED = {"cpcv": "reserved", "escritura": "closed", "contrato_arrendamento": "closed", "sinal": "reserved"}
-STAGE_ORDER = {"prospect": 0, "active": 1, "reserved": 2, "closed": 3, "withdrawn": 1}
+ALL_STAGES = ["angariacao", "mediacao", "preparacao", "comercializacao", "reserva", "escritura", "arrendamento", "fecho"]
+STATES = ["open", "done", "withdrawn"]
+
+# Every kind of document: (key, stage it belongs to, default validity in months, own folder or "").
+# Identification and photos have their own folders because every stage uses them.
+PROP_TYPES = [
+    ("id_owner", "angariacao", 0, "ids"), ("caderneta", "angariacao", 12, ""), ("ficha_angariacao", "angariacao", 0, ""),
+    ("avaliacao", "angariacao", 0, ""),
+    ("contrato_mediacao", "mediacao", 0, ""),
+    ("certidao_permanente", "preparacao", 6, ""), ("licenca_utilizacao", "preparacao", 0, ""), ("certificado_energetico", "preparacao", 120, ""),
+    ("ficha_tecnica", "preparacao", 0, ""), ("plantas", "preparacao", 0, ""), ("condominio", "preparacao", 0, ""), ("imi", "preparacao", 0, ""),
+    ("procuracao", "preparacao", 0, ""), ("habilitacao", "preparacao", 0, ""), ("photos", "preparacao", 0, "photos"),
+    ("ficha_visita", "comercializacao", 0, ""), ("proposta", "comercializacao", 0, ""),
+    ("id_client", "reserva", 0, "ids"), ("cpcv", "reserva", 0, ""), ("sinal", "reserva", 0, ""), ("credito", "reserva", 0, ""),
+    ("escritura", "escritura", 0, ""), ("distrate", "escritura", 0, ""),
+    ("contrato_arrendamento", "arrendamento", 0, ""), ("caucao", "arrendamento", 0, ""),
+    ("prop_other", "", 0, ""),
+]
+PROP_TYPE_KEYS = [t[0] for t in PROP_TYPES]
+PROP_HOME = {t[0]: t[1] for t in PROP_TYPES}
+PROP_VALIDITY = {t[0]: t[2] for t in PROP_TYPES}
+PROP_SPECIAL = {t[0]: t[3] for t in PROP_TYPES}
+IMAGE_EXT = (".jpg", ".jpeg", ".png", ".tif", ".tiff")
+
+# What each stage needs before it can be called complete. "fatura_comissao" is met by an income invoice linked to the process.
+STAGE_DOCS = {
+    "angariacao": ["id_owner", "caderneta"], "mediacao": ["contrato_mediacao"],
+    "preparacao": ["certidao_permanente", "licenca_utilizacao", "certificado_energetico", "ficha_tecnica", "plantas", "condominio", "photos"],
+    "comercializacao": [], "reserva": ["id_client", "cpcv", "sinal"], "escritura": ["escritura"],
+    "arrendamento": ["id_client", "contrato_arrendamento"], "fecho": ["fatura_comissao"],
+}
+CHECK_KEYS = PROP_TYPE_KEYS + ["fatura_comissao"]
+
+STAGE_TASKS = {
+    "pt": {"angariacao": ["Visitar o imóvel", "Fazer a avaliação", "Pedir a identificação do proprietário", "Pedir a caderneta predial"],
+           "mediacao": ["Assinar o contrato de mediação", "Arquivar o contrato assinado"],
+           "preparacao": ["Pedir a certidão permanente", "Marcar o certificado energético", "Sessão fotográfica", "Confirmar a licença de utilização e a ficha técnica"],
+           "comercializacao": ["Publicar o anúncio", "Registar as visitas"],
+           "reserva": ["Assinar o CPCV", "Confirmar o pagamento do sinal", "Acompanhar o crédito do comprador"],
+           "escritura": ["Marcar a escritura", "Enviar o dossiê ao notário ou solicitador"],
+           "arrendamento": ["Assinar o contrato de arrendamento", "Receber a caução e a primeira renda", "Confirmar a comunicação do contrato às Finanças"],
+           "fecho": ["Emitir a fatura da comissão", "Confirmar o pagamento da comissão", "Fechar e arquivar o processo"]},
+    "en": {"angariacao": ["Visit the property", "Valuation", "Get the owner's identification", "Get the caderneta predial"],
+           "mediacao": ["Sign the mediation contract", "File the signed contract"],
+           "preparacao": ["Request the certidão permanente", "Book the energy certificate", "Photo session", "Check the use licence and technical sheet"],
+           "comercializacao": ["Publish the listing", "Log the visits"],
+           "reserva": ["Sign the CPCV", "Confirm the deposit payment", "Follow the buyer's loan"],
+           "escritura": ["Book the deed", "Send the dossier to the notary or solicitor"],
+           "arrendamento": ["Sign the lease", "Receive the deposit and first rent", "Check the lease was reported to the tax office"],
+           "fecho": ["Issue the commission invoice", "Confirm the commission payment", "Close and archive the process"]},
+    "fr": {"angariacao": ["Visiter le bien", "Faire l'estimation", "Obtenir l'identité du propriétaire", "Obtenir la caderneta predial"],
+           "mediacao": ["Signer le mandat", "Classer le mandat signé"],
+           "preparacao": ["Demander la certidão permanente", "Commander le certificat énergétique", "Séance photo", "Vérifier le permis d'habiter et la fiche technique"],
+           "comercializacao": ["Publier l'annonce", "Noter les visites"],
+           "reserva": ["Signer le CPCV", "Confirmer le paiement de l'acompte", "Suivre le prêt de l'acheteur"],
+           "escritura": ["Fixer la date de l'acte", "Envoyer le dossier au notaire"],
+           "arrendamento": ["Signer le bail", "Recevoir la caution et le premier loyer", "Vérifier la déclaration du bail aux impôts"],
+           "fecho": ["Émettre la facture de commission", "Confirmer le paiement de la commission", "Clôturer et archiver le dossier"]},
+    "es": {"angariacao": ["Visitar el inmueble", "Hacer la valoración", "Pedir la identificación del propietario", "Pedir la caderneta predial"],
+           "mediacao": ["Firmar el contrato de mediación", "Archivar el contrato firmado"],
+           "preparacao": ["Pedir la certidão permanente", "Encargar el certificado energético", "Sesión de fotos", "Comprobar la licencia de uso y la ficha técnica"],
+           "comercializacao": ["Publicar el anuncio", "Registrar las visitas"],
+           "reserva": ["Firmar el CPCV", "Confirmar el pago de las arras", "Seguir el préstamo del comprador"],
+           "escritura": ["Fijar la escritura", "Enviar el dosier al notario"],
+           "arrendamento": ["Firmar el contrato de alquiler", "Recibir la fianza y la primera renta", "Comprobar la comunicación del contrato a Hacienda"],
+           "fecho": ["Emitir la factura de comisión", "Confirmar el pago de la comisión", "Cerrar y archivar el proceso"]},
+}
 
 PROP_TYPE_NAMES = {
     "pt": {"caderneta": "Caderneta predial", "certidao_permanente": "Certidão permanente", "licenca_utilizacao": "Licença de utilização",
@@ -1191,68 +1253,125 @@ PROP_TYPE_NAMES = {
            "condominio": "Declaração do condomínio", "imi": "IMI e impostos", "distrate": "Hipoteca e distrate",
            "id_owner": "Identificação do proprietário", "procuracao": "Procuração", "habilitacao": "Habilitação de herdeiros",
            "contrato_mediacao": "Contrato de mediação", "ficha_angariacao": "Ficha de angariação", "ficha_visita": "Ficha de visita",
-           "proposta": "Proposta", "cpcv": "CPCV", "sinal": "Comprovativo de sinal", "credito": "Crédito e avaliação bancária",
-           "escritura": "Escritura ou DPA", "contrato_arrendamento": "Contrato de arrendamento", "id_client": "Identificação do cliente",
-           "photos": "Fotografias", "prop_other": "Outro documento"},
+           "avaliacao": "Avaliação", "proposta": "Proposta", "cpcv": "CPCV", "sinal": "Comprovativo de sinal", "credito": "Crédito e avaliação bancária",
+           "escritura": "Escritura ou DPA", "contrato_arrendamento": "Contrato de arrendamento", "caucao": "Caução e rendas",
+           "id_client": "Identificação do cliente", "photos": "Fotografias", "prop_other": "Outro documento", "fatura_comissao": "Fatura da comissão"},
     "en": {"caderneta": "Property tax record (caderneta)", "certidao_permanente": "Land registry certificate", "licenca_utilizacao": "Use licence",
            "certificado_energetico": "Energy certificate", "ficha_tecnica": "Housing technical sheet", "plantas": "Floor plans",
            "condominio": "Condominium statement", "imi": "Property tax (IMI)", "distrate": "Mortgage and release",
            "id_owner": "Owner identification", "procuracao": "Power of attorney", "habilitacao": "Heirs certificate",
            "contrato_mediacao": "Mediation contract", "ficha_angariacao": "Listing sheet", "ficha_visita": "Visit sheet",
-           "proposta": "Offer", "cpcv": "Promissory contract (CPCV)", "sinal": "Deposit receipt", "credito": "Loan and bank valuation",
-           "escritura": "Deed", "contrato_arrendamento": "Lease contract", "id_client": "Client identification",
-           "photos": "Photos", "prop_other": "Other document"},
+           "avaliacao": "Valuation", "proposta": "Offer", "cpcv": "Promissory contract (CPCV)", "sinal": "Deposit receipt", "credito": "Loan and bank valuation",
+           "escritura": "Deed", "contrato_arrendamento": "Lease contract", "caucao": "Deposit and rents",
+           "id_client": "Client identification", "photos": "Photos", "prop_other": "Other document", "fatura_comissao": "Commission invoice"},
     "es": {"caderneta": "Ficha catastral (caderneta)", "certidao_permanente": "Nota del registro (certidão)", "licenca_utilizacao": "Licencia de uso",
            "certificado_energetico": "Certificado energético", "ficha_tecnica": "Ficha técnica de la vivienda", "plantas": "Planos",
            "condominio": "Certificado de la comunidad", "imi": "IMI e impuestos", "distrate": "Hipoteca y cancelación",
            "id_owner": "Identificación del propietario", "procuracao": "Poder notarial", "habilitacao": "Declaración de herederos",
            "contrato_mediacao": "Contrato de mediación", "ficha_angariacao": "Ficha de captación", "ficha_visita": "Ficha de visita",
-           "proposta": "Oferta", "cpcv": "Contrato de arras (CPCV)", "sinal": "Justificante de arras", "credito": "Préstamo y tasación",
-           "escritura": "Escritura", "contrato_arrendamento": "Contrato de alquiler", "id_client": "Identificación del cliente",
-           "photos": "Fotos", "prop_other": "Otro documento"},
+           "avaliacao": "Valoración", "proposta": "Oferta", "cpcv": "Contrato de arras (CPCV)", "sinal": "Justificante de arras", "credito": "Préstamo y tasación",
+           "escritura": "Escritura", "contrato_arrendamento": "Contrato de alquiler", "caucao": "Fianza y rentas",
+           "id_client": "Identificación del cliente", "photos": "Fotos", "prop_other": "Otro documento", "fatura_comissao": "Factura de comisión"},
     "fr": {"caderneta": "Fiche fiscale (caderneta)", "certidao_permanente": "Extrait du registre foncier", "licenca_utilizacao": "Permis d'habiter",
            "certificado_energetico": "Certificat énergétique", "ficha_tecnica": "Fiche technique du logement", "plantas": "Plans",
            "condominio": "Attestation de copropriété", "imi": "Impôt foncier (IMI)", "distrate": "Hypothèque et mainlevée",
            "id_owner": "Identité du propriétaire", "procuracao": "Procuration", "habilitacao": "Certificat d'héritiers",
            "contrato_mediacao": "Mandat de vente", "ficha_angariacao": "Fiche de rentrée", "ficha_visita": "Bon de visite",
-           "proposta": "Offre", "cpcv": "Promesse de vente (CPCV)", "sinal": "Reçu d'acompte", "credito": "Prêt et estimation bancaire",
-           "escritura": "Acte de vente", "contrato_arrendamento": "Bail", "id_client": "Identité du client",
-           "photos": "Photos", "prop_other": "Autre document"},
+           "avaliacao": "Estimation", "proposta": "Offre", "cpcv": "Promesse de vente (CPCV)", "sinal": "Reçu d'acompte", "credito": "Prêt et estimation bancaire",
+           "escritura": "Acte de vente", "contrato_arrendamento": "Bail", "caucao": "Caution et loyers",
+           "id_client": "Identité du client", "photos": "Photos", "prop_other": "Autre document", "fatura_comissao": "Facture de commission"},
+}
+STAGE_NAMES = {
+    "pt": {"angariacao": "Angariação", "mediacao": "Contrato de mediação", "preparacao": "Preparação", "comercializacao": "Comercialização",
+           "reserva": "Reserva e CPCV", "escritura": "Escritura", "arrendamento": "Arrendamento", "fecho": "Fecho"},
+    "en": {"angariacao": "Listing", "mediacao": "Mediation contract", "preparacao": "Preparation", "comercializacao": "Marketing",
+           "reserva": "Reservation and CPCV", "escritura": "Deed", "arrendamento": "Lease", "fecho": "Closing"},
+    "es": {"angariacao": "Captación", "mediacao": "Contrato de mediación", "preparacao": "Preparación", "comercializacao": "Comercialización",
+           "reserva": "Reserva y CPCV", "escritura": "Escritura", "arrendamento": "Alquiler", "fecho": "Cierre"},
+    "fr": {"angariacao": "Rentrée du bien", "mediacao": "Mandat", "preparacao": "Préparation", "comercializacao": "Commercialisation",
+           "reserva": "Réservation et CPCV", "escritura": "Acte", "arrendamento": "Location", "fecho": "Clôture"},
 }
 PROP_WORDS = {
-    "pt": {"props": "Imóveis", "property": "01 Imóvel", "owner": "02 Proprietário", "mediation": "03 Mediação", "deal": "04 Negócio",
-           "other": "05 Outros", "invoices": "Faturas", "checklist": "Lista de documentos"},
-    "en": {"props": "Properties", "property": "01 Property", "owner": "02 Owner", "mediation": "03 Mediation", "deal": "04 Deal",
-           "other": "05 Other", "invoices": "Invoices", "checklist": "Document checklist"},
-    "es": {"props": "Inmuebles", "property": "01 Inmueble", "owner": "02 Propietario", "mediation": "03 Mediación", "deal": "04 Operación",
-           "other": "05 Otros", "invoices": "Facturas", "checklist": "Lista de documentos"},
-    "fr": {"props": "Biens", "property": "01 Bien", "owner": "02 Propriétaire", "mediation": "03 Mandat", "deal": "04 Transaction",
-           "other": "05 Autres", "invoices": "Factures", "checklist": "Liste des documents"},
+    "pt": {"processes": "Processos", "archive": "Arquivo", "photos": "Fotografias", "ids": "Identificação", "invoices": "Faturas",
+           "checklist": "Lista de documentos", "withdrawn": "Retirados"},
+    "en": {"processes": "Processes", "archive": "Archive", "photos": "Photos", "ids": "Identification", "invoices": "Invoices",
+           "checklist": "Document checklist", "withdrawn": "Withdrawn"},
+    "es": {"processes": "Procesos", "archive": "Archivo", "photos": "Fotos", "ids": "Identificación", "invoices": "Facturas",
+           "checklist": "Lista de documentos", "withdrawn": "Retirados"},
+    "fr": {"processes": "Dossiers", "archive": "Archives", "photos": "Photos", "ids": "Identité", "invoices": "Factures",
+           "checklist": "Liste des documents", "withdrawn": "Retirés"},
 }
+ROLES = ["owner", "buyer", "tenant", "notary", "bank", "lawyer", "other"]
+
+
+def flang(s):
+    return s.get("folder_lang") or s.get("ui_lang") or "pt"
 
 
 def prop_words(s):
-    lang = s.get("folder_lang") or s.get("ui_lang") or "pt"
-    return PROP_WORDS.get(lang, PROP_WORDS["en"])
+    return PROP_WORDS.get(flang(s), PROP_WORDS["en"])
 
 
 def prop_type_name(key, lang):
     return PROP_TYPE_NAMES.get(lang, PROP_TYPE_NAMES["en"]).get(key, key)
 
 
-def checklist_types(s, business):
-    """The documents a property of this business needs: the list from Settings, or the default one."""
-    want = s.get("checklist_rent" if business == "rent" else "checklist_sale")
+def stage_name(key, lang):
+    return STAGE_NAMES.get(lang, STAGE_NAMES["en"]).get(key, key)
+
+
+def stages_of(p):
+    return STAGES["rent" if (p or {}).get("business") == "rent" else "sale"]
+
+
+def stage_docs(s, stage):
+    """What a stage needs: the list from Settings, or the default one."""
+    want = (s.get("stage_docs") or {}).get(stage)
     if not isinstance(want, list):
-        want = PROP_CHECKLIST["rent" if business == "rent" else "sale"]
-    return [k for k in want if k in PROP_TYPE_KEYS]
+        want = STAGE_DOCS.get(stage, [])
+    return [k for k in want if k in CHECK_KEYS]
+
+
+def stage_tasks(s, stage):
+    want = (s.get("stage_tasks") or {}).get(stage)
+    if isinstance(want, list):
+        return [str(x).strip() for x in want if str(x).strip()]
+    lang = s.get("ui_lang") or "pt"
+    return STAGE_TASKS.get(lang, STAGE_TASKS["en"]).get(stage, [])
+
+
+def type_stage(doc_type, p, current=None):
+    """The stage a kind of document belongs to in this process. A document that fits nowhere goes to the current stage."""
+    st = stages_of(p)
+    home = PROP_HOME.get(doc_type) or ""
+    if home in st:
+        return home
+    if home in ("reserva", "escritura") and "arrendamento" in st:
+        return "arrendamento"
+    if home == "arrendamento" and "reserva" in st:
+        return "reserva"
+    cur = current or (p or {}).get("stage")
+    return cur if cur in st else st[0]
+
+
+def stage_folder_name(p, stage, lang):
+    st = stages_of(p)
+    n = st.index(stage) + 1 if stage in st else 99
+    return f"{n:02d} {stage_name(stage, lang)}"
+
+
+def checklist_types(s, business):                     # kept for older screens: every document the process needs
+    out = []
+    for st in STAGES["rent" if business == "rent" else "sale"]:
+        out += [k for k in stage_docs(s, st) if k not in out]
+    return out
 
 
 def add_months(iso, months):
+    import calendar
     y, m, d = int(iso[:4]), int(iso[5:7]), int(iso[8:10])
     m0 = m - 1 + months
     y, m = y + m0 // 12, m0 % 12 + 1
-    import calendar
     d = min(d, calendar.monthrange(y, m)[1])
     return f"{y:04d}-{m:02d}-{d:02d}"
 
@@ -1265,20 +1384,28 @@ def default_expiry(doc_type, doc_date):
 
 
 def prop_folder_name(p):
-    """REF-0123 - Rua da Liberdade 23, Rio Maior. The reference comes first so folders sort by it."""
+    """REF-0123 - Rua da Liberdade 23. The reference comes first so folders sort by it."""
     ref = clean_part(p.get("ref") or "", " ")
     addr = clean_part(p.get("address") or "", " ")
     name = f"{ref} - {addr}" if addr else ref
-    return clean_part(name[:60], " ") or f"Property {p.get('id')}"      # short: Windows paths stop at 260 characters
+    return clean_part(name[:60], " ") or f"Process {p.get('id')}"      # short: Windows paths stop at 260 characters
 
 
-def property_root(s):
-    return os.path.join(library(s), prop_words(s)["props"])
+def property_root(s, p=None):
+    w = prop_words(s)
+    if p and p.get("archived_year"):
+        return os.path.join(library(s), w["archive"], str(p["archived_year"]))
+    return os.path.join(library(s), w["processes"])
 
 
-def property_folder(s, p, group=None):
-    base = os.path.join(property_root(s), prop_folder_name(p))
-    return os.path.join(base, prop_words(s)[group]) if group else base
+def property_folder(s, p, stage=None, doc_type=None):
+    """The process folder, or the folder of one document inside it."""
+    base = os.path.join(property_root(s, p), prop_folder_name(p))
+    if doc_type and PROP_SPECIAL.get(doc_type):
+        return os.path.join(base, prop_words(s)[PROP_SPECIAL[doc_type]])
+    if stage:
+        return os.path.join(base, stage_folder_name(p, stage, flang(s)))
+    return base
 
 
 def get_property(con, pid):
@@ -1290,6 +1417,8 @@ def get_property(con, pid):
         p["na"] = json.loads(p.get("na") or "[]")
     except ValueError:
         p["na"] = []
+    p["stage"] = p.get("stage") if p.get("stage") in stages_of(p) else stages_of(p)[0]
+    p["state"] = p.get("state") if p.get("state") in STATES else "open"
     return p
 
 
@@ -1297,7 +1426,7 @@ def list_properties(con, include_closed=True):
     out = []
     for r in con.execute("SELECT id FROM properties ORDER BY ref COLLATE NOCASE"):
         p = get_property(con, r[0])
-        if include_closed or p["status"] in OPEN_STATUSES:
+        if include_closed or (p["state"] == "open" and not p.get("archived_year")):
             out.append(p)
     return out
 
@@ -1306,61 +1435,97 @@ def norm_ref(x):
     return re.sub(r"[^0-9a-z]", "", plain(x or ""))
 
 
+def current_user(s=None):
+    s = s or get_settings()
+    u = s.get("current_user") or ""
+    return u if u in (s.get("users") or []) else ""
+
+
+def plog(con, pid, action, detail=None):
+    """History line of a process, with who did it."""
+    d = dict(detail or {})
+    d["property"] = pid
+    u = current_user()
+    if u:
+        d["user"] = u
+    log(con, None, action, d)
+
+
+PROP_FIELDS = ("ref", "address", "place", "business", "typology", "owner_name", "owner_tax", "artigo", "descricao", "price", "note",
+               "commission", "cpcv_date", "deed_date")
+
+
 def save_property(con, p):
-    """Creates or changes a property. Returns (id, old_folder_name or None when the folder name stays)."""
+    """Creates or changes a process. Returns (id, old_folder_name or None when the folder name stays)."""
     ref = str(p.get("ref") or "").strip()
-    if not ref:
-        raise ValueError("err_prop_ref")
-    if not clean_part(ref, " "):
+    if not ref or not clean_part(ref, " "):
         raise ValueError("err_prop_ref")
     business = p.get("business") if p.get("business") in ("sale", "rent") else "sale"
-    status = p.get("status") if p.get("status") in PROP_STATUSES else "active"
-    same = [r for r in con.execute("SELECT id, ref FROM properties") if norm_ref(r["ref"]) == norm_ref(ref) and r["id"] != (int(p["id"]) if p.get("id") else -1)]
+    same = [r for r in con.execute("SELECT id, ref FROM properties")
+            if norm_ref(r["ref"]) == norm_ref(ref) and r["id"] != (int(p["id"]) if p.get("id") else -1)]
     if same:
         raise ValueError("err_prop_ref_used")
-    na = p.get("na")
-    vals = {"ref": ref, "address": str(p.get("address") or "").strip(), "place": str(p.get("place") or "").strip(),
-            "business": business, "status": status, "typology": str(p.get("typology") or "").strip(),
-            "owner_name": str(p.get("owner_name") or "").strip(), "owner_tax": str(p.get("owner_tax") or "").strip(),
-            "artigo": str(p.get("artigo") or "").strip(), "descricao": str(p.get("descricao") or "").strip(),
-            "price": str(p.get("price") or "").strip(), "note": str(p.get("note") or "").strip()}
-    if vals["price"]:
-        raw = re.sub(r"[\s€]|eur", "", vals["price"], flags=re.I)
-        if re.fullmatch(r"\d{1,3}([.\s']\d{3})+(,\d{1,2})?", raw):      # 185.000 or 1.250.000,00: dots are thousands
-            raw = re.sub(r"[.\s']", "", raw)
-        a = parse_amount(raw)
-        if a is None:
-            raise ValueError("err_total")
-        vals["price"] = a
+    vals = {k: str(p.get(k) or "").strip() for k in PROP_FIELDS}
+    vals["ref"], vals["business"] = ref, business
+    for k in ("price",):                              # the commission stays as typed: "5%" or "9 000 €"
+        if vals[k]:
+            raw = re.sub(r"[\s€%]|eur", "", vals[k], flags=re.I)
+            if re.fullmatch(r"\d{1,3}([.\s']\d{3})+(,\d{1,2})?", raw):      # 185.000 or 1.250.000,00: dots are thousands
+                raw = re.sub(r"[.\s']", "", raw)
+            a = parse_amount(raw)
+            if a is None:
+                raise ValueError("err_total")
+            vals[k] = a
+    for k in ("cpcv_date", "deed_date"):
+        if vals[k]:
+            try:
+                date.fromisoformat(vals[k])
+            except ValueError:
+                raise ValueError("err_date")
     if p.get("id"):
         old = get_property(con, int(p["id"]))
         if not old:
             raise ValueError("err_not_found")
-        if na is None:
-            na = old["na"]
-        closed = old.get("closed_at") or ""
-        if status in ("closed", "withdrawn") and old["status"] not in ("closed", "withdrawn"):
-            closed = now()
-        elif status in OPEN_STATUSES:
-            closed = ""
-        con.execute("UPDATE properties SET ref=?, address=?, place=?, business=?, status=?, typology=?, owner_name=?, owner_tax=?, artigo=?, "
-                    "descricao=?, price=?, note=?, na=?, updated=?, closed_at=? WHERE id=?",
-                    tuple(vals.values()) + (json.dumps([x for x in (na or []) if x in PROP_TYPE_KEYS]), now(), closed, old["id"]))
+        if business != old["business"] and old["stage"] not in STAGES[business]:
+            con.execute("UPDATE properties SET stage=? WHERE id=?", (STAGES[business][-2], old["id"]))
+        sets = ", ".join(f"{k}=?" for k in vals)
+        con.execute(f"UPDATE properties SET {sets}, updated=? WHERE id=?", tuple(vals.values()) + (now(), old["id"]))
         changes = {k: [old.get(k), v] for k, v in vals.items() if str(old.get(k) or "") != str(v)}
         if changes:
-            log(con, None, "property_edited", {"property": old["id"], "ref": ref, "changes": changes})
-        moved = prop_folder_name(old) != prop_folder_name(dict(old, **vals))
+            plog(con, old["id"], "property_edited", {"ref": ref, "changes": changes})
+        if business != old["business"]:
+            add_stage_tasks(con, dict(old, business=business))
+        moved = prop_folder_name(old) != prop_folder_name(dict(old, **vals)) or business != old["business"]
         return old["id"], (prop_folder_name(old) if moved else None)
-    cur = con.execute("INSERT INTO properties(ref, address, place, business, status, typology, owner_name, owner_tax, artigo, descricao, price, "
-                      "note, na, created, updated, closed_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                      tuple(vals.values()) + (json.dumps([x for x in (na or []) if x in PROP_TYPE_KEYS]), now(), now(),
-                                              now() if status in ("closed", "withdrawn") else ""))
-    log(con, None, "property_created", {"property": cur.lastrowid, "ref": ref})
-    return cur.lastrowid, None
+    stage = p.get("stage") if p.get("stage") in STAGES[business] else STAGES[business][0]
+    cols = list(vals) + ["stage", "state", "na", "created", "updated", "closed_at", "status"]
+    cur = con.execute(f"INSERT INTO properties({', '.join(cols)}) VALUES({', '.join('?' * len(cols))})",
+                      tuple(vals.values()) + (stage, "open", "[]", now(), now(), "", "open"))
+    pid = cur.lastrowid
+    pr = get_property(con, pid)
+    add_stage_tasks(con, pr, done_before=stage)
+    plog(con, pid, "property_created", {"ref": ref, "stage": stage})
+    return pid, None
+
+
+def add_stage_tasks(con, p, done_before=None):
+    """The starting tasks of every stage of the process that has none yet. Tasks of stages before done_before are
+    marked done: an old process organized now has already been through them."""
+    s = get_settings()
+    st = stages_of(p)
+    have = {r[0] for r in con.execute("SELECT DISTINCT stage FROM tasks WHERE property_id=?", (p["id"],))}
+    cut = st.index(done_before) if done_before in st else 0
+    for i, stage in enumerate(st):
+        if stage in have:
+            continue
+        for n, title in enumerate(stage_tasks(s, stage)):
+            done = now() if i < cut else ""
+            con.execute("INSERT INTO tasks(property_id, stage, title, due, done_at, done_by, created, sort) VALUES(?,?,?,?,?,?,?,?)",
+                        (p["id"], stage, title, "", done, "" if not done else "-", now(), n))
 
 
 def save_property_and_move(p):
-    """Saves the property; when its reference or address changed, every document of it moves to the new folder
+    """Saves the process; when its reference, address or business changed, every document of it moves to the new folder
     and gets the new reference in its name (through update_document, so each move is in the history)."""
     s = get_settings()
     with lock:
@@ -1368,34 +1533,30 @@ def save_property_and_move(p):
         try:
             pid, old_folder = save_property(con, p)
             con.commit()
-            prefix = _rel(s, property_folder(s, get_property(con, pid))) + "/"
+            pr = get_property(con, pid)
+            prefix = _rel(s, property_folder(s, pr)) + "/"
             ids = [r[0] for r in con.execute("SELECT id, rel_path FROM documents WHERE removed=0 AND property_id=? AND family='property'", (pid,))
                    if not (r[1] or "").startswith(prefix)]     # also files left behind by an earlier rename
         finally:
             con.close()
         failed = []
-        if ids:
-            for i in ids:
-                try:
-                    update_document(i, {})
-                except (OSError, ValueError) as e:            # a file open in another program stays where it is
-                    print("property move: document", i, repr(e), flush=True)
-                    failed.append(i)
-            old_dir = os.path.join(property_root(s), old_folder) if old_folder else ""
-            if old_dir and os.path.isdir(old_dir):
-                for root, dirs, files in os.walk(old_dir, topdown=False):
-                    if not files and not os.listdir(root):
-                        try:
-                            os.rmdir(root)
-                        except OSError:
-                            pass
+        for i in ids:
+            try:
+                update_document(i, {})
+            except (OSError, ValueError) as e:            # a file open in another program stays where it is
+                print("process move: document", i, repr(e), flush=True)
+                failed.append(i)
+        if old_folder:
+            old_dir = os.path.join(property_root(s, pr), old_folder)
+            if os.path.isdir(old_dir):
+                cleanup_tree(old_dir)
     if failed:
         raise PartialMove(pid, failed)
     return pid
 
 
 class PartialMove(Exception):
-    """The property was saved, but some of its files could not move (open in another program). Saving it again retries."""
+    """The process was saved, but some of its files could not move (open in another program). Saving it again retries."""
     def __init__(self, pid, failed):
         super().__init__("err_prop_move_partial")
         self.pid, self.failed = pid, failed
@@ -1413,8 +1574,10 @@ def delete_property(pid):
             if not p:
                 raise ValueError("err_not_found")
             con.execute("UPDATE documents SET property_id=NULL WHERE property_id=?", (pid,))
+            for t in ("tasks", "notes", "process_people"):
+                con.execute(f"DELETE FROM {t} WHERE property_id=?", (pid,))
             con.execute("DELETE FROM properties WHERE id=?", (pid,))
-            log(con, None, "property_deleted", {"property": pid, "ref": p["ref"]})
+            plog(con, pid, "property_deleted", {"ref": p["ref"]})
             con.commit()
             d = property_folder(s, p)
             if os.path.isdir(d):
@@ -1432,6 +1595,260 @@ def cleanup_tree(folder):
         except OSError:
             pass
 
+
+def make_process_folders(s, p):
+    """All folders of a process exist from the start, so documents can also be dropped in from Explorer or Finder."""
+    lang = flang(s)
+    try:
+        for st in stages_of(p):
+            os.makedirs(os.path.join(property_folder(s, p), stage_folder_name(p, st, lang)), exist_ok=True)
+        for k in ("photos", "ids"):
+            os.makedirs(os.path.join(property_folder(s, p), prop_words(s)[k]), exist_ok=True)
+    except OSError:
+        pass
+
+
+# ---- stage, state, archive
+
+def set_stage(pid, stage):
+    with lock:
+        con = db()
+        try:
+            p = get_property(con, pid)
+            if not p:
+                raise ValueError("err_not_found")
+            if stage not in stages_of(p):
+                raise ValueError("err_stage")
+            if p.get("archived_year"):
+                raise ValueError("err_archived")
+            con.execute("UPDATE properties SET stage=?, updated=? WHERE id=?", (stage, now(), pid))
+            plog(con, pid, "stage", {"from": p["stage"], "to": stage})
+            con.commit()
+        finally:
+            con.close()
+
+
+def _move_process_folder(s, con, p, new_p):
+    """Moves the whole process folder (open process <-> archive) and rewrites the paths of its documents."""
+    src, dst = property_folder(s, p), property_folder(s, new_p)
+    if os.path.normcase(src) == os.path.normcase(dst):
+        return
+    if os.path.exists(dst) and os.listdir(dst):
+        raise ValueError("err_folder_exists")
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if os.path.isdir(src):
+        try:
+            if os.path.isdir(dst):
+                os.rmdir(dst)
+            shutil.move(src, dst)
+        except PermissionError:
+            raise ValueError("err_file_locked")
+    old_rel, new_rel = _rel(s, src) + "/", _rel(s, dst) + "/"
+    for d in rows(con.execute("SELECT id, rel_path FROM documents WHERE property_id=? AND family='property' AND removed=0", (p["id"],))):
+        if (d["rel_path"] or "").startswith(old_rel):
+            con.execute("UPDATE documents SET rel_path=? WHERE id=?", (new_rel + d["rel_path"][len(old_rel):], d["id"]))
+    cleanup_empty(os.path.dirname(src), library(s))
+
+
+def archive_process(pid, state="done", lang="pt"):
+    """Closes the process: the folder moves to Arquivo/<year>, the final dossier zip is written inside it."""
+    s = get_settings()
+    if state not in ("done", "withdrawn"):
+        state = "done"
+    with lock:
+        con = db(s)
+        try:
+            p = get_property(con, pid)
+            if not p:
+                raise ValueError("err_not_found")
+            if p.get("archived_year"):
+                raise ValueError("err_archived")
+            year = str(date.today().year)
+            new_p = dict(p, archived_year=year)
+            _move_process_folder(s, con, p, new_p)
+            con.execute("UPDATE properties SET state=?, archived_year=?, closed_at=?, updated=? WHERE id=?", (state, year, now(), now(), pid))
+            plog(con, pid, "archived", {"state": state, "year": year})
+            con.commit()
+        finally:
+            con.close()
+    try:
+        r = export_dossier(pid, lang, into_process=True)
+        return {"dossier": r["path"]}
+    except ValueError:
+        return {"dossier": ""}
+
+
+def reopen_process(pid):
+    s = get_settings()
+    with lock:
+        con = db(s)
+        try:
+            p = get_property(con, pid)
+            if not p or not p.get("archived_year"):
+                raise ValueError("err_not_found")
+            new_p = dict(p, archived_year="")
+            _move_process_folder(s, con, p, new_p)
+            con.execute("UPDATE properties SET state='open', archived_year='', closed_at='', updated=? WHERE id=?", (now(), pid))
+            plog(con, pid, "reopened", {})
+            con.commit()
+        finally:
+            con.close()
+
+
+# ---- tasks, notes, people
+
+def process_tasks(con, pid):
+    return rows(con.execute("SELECT * FROM tasks WHERE property_id=? ORDER BY sort, id", (pid,)))
+
+
+def save_task(t):
+    with lock:
+        con = db()
+        try:
+            pid = int(t.get("property_id") or 0)
+            p = get_property(con, pid)
+            if not p:
+                raise ValueError("err_not_found")
+            due = (t.get("due") or "").strip()
+            if due:
+                try:
+                    date.fromisoformat(due)
+                except ValueError:
+                    raise ValueError("err_date")
+            if t.get("id"):
+                old = con.execute("SELECT * FROM tasks WHERE id=? AND property_id=?", (int(t["id"]), pid)).fetchone()
+                if not old:
+                    raise ValueError("err_not_found")
+                old = dict(old)
+                title = str(t.get("title", old["title"]) or "").strip() or old["title"]
+                done = old["done_at"]
+                by = old["done_by"]
+                if "done" in t:
+                    if t["done"] and not done:
+                        done, by = now(), current_user() or "-"
+                    elif not t["done"]:
+                        done, by = "", ""
+                con.execute("UPDATE tasks SET title=?, due=?, done_at=?, done_by=? WHERE id=?",
+                            (title, due if "due" in t else old["due"], done, by, old["id"]))
+                if "done" in t and bool(t["done"]) != bool(old["done_at"]):
+                    plog(con, pid, "task_done" if t["done"] else "task_undone", {"task": title})
+                tid = old["id"]
+            else:
+                title = str(t.get("title") or "").strip()
+                if not title:
+                    raise ValueError("err_task_title")
+                stage = t.get("stage") if t.get("stage") in stages_of(p) else p["stage"]
+                n = con.execute("SELECT COALESCE(MAX(sort),0)+1 FROM tasks WHERE property_id=? AND stage=?", (pid, stage)).fetchone()[0]
+                tid = con.execute("INSERT INTO tasks(property_id, stage, title, due, done_at, done_by, created, sort) VALUES(?,?,?,?,?,?,?,?)",
+                                  (pid, stage, title, due, "", "", now(), n)).lastrowid
+                plog(con, pid, "task_added", {"task": title})
+            con.commit()
+            return tid
+        finally:
+            con.close()
+
+
+def delete_task(tid):
+    with lock:
+        con = db()
+        try:
+            t = con.execute("SELECT * FROM tasks WHERE id=?", (tid,)).fetchone()
+            if t:
+                con.execute("DELETE FROM tasks WHERE id=?", (tid,))
+                plog(con, t["property_id"], "task_deleted", {"task": t["title"]})
+                con.commit()
+        finally:
+            con.close()
+
+
+def add_note(pid, text):
+    text = str(text or "").strip()
+    if not text:
+        raise ValueError("err_note_empty")
+    with lock:
+        con = db()
+        try:
+            if not get_property(con, pid):
+                raise ValueError("err_not_found")
+            con.execute("INSERT INTO notes(property_id, ts, user, text) VALUES(?,?,?,?)", (pid, now(), current_user(), text))
+            con.commit()
+        finally:
+            con.close()
+
+
+def list_people(con, q=""):
+    out = rows(con.execute("SELECT * FROM people ORDER BY name COLLATE NOCASE"))
+    if q:
+        pq = plain(q)
+        out = [x for x in out if pq in plain(" ".join(str(x.get(k) or "") for k in ("name", "tax", "phone", "email", "note")))]
+    for x in out:
+        x["processes"] = rows(con.execute("SELECT pp.role, p.id, p.ref, p.address FROM process_people pp JOIN properties p ON p.id=pp.property_id "
+                                          "WHERE pp.person_id=? ORDER BY p.ref", (x["id"],)))
+    return out
+
+
+def save_person(c):
+    name = str(c.get("name") or "").strip()
+    if not name:
+        raise ValueError("err_person_name")
+    tax = str(c.get("tax") or "").strip()
+    vals = (name, tax, str(c.get("phone") or "").strip(), str(c.get("email") or "").strip(), str(c.get("address") or "").strip(),
+            str(c.get("note") or "").strip())
+    with lock:
+        con = db()
+        try:
+            if tax:
+                same = con.execute("SELECT id FROM people WHERE tax<>'' AND id<>? ", (int(c.get("id") or 0),)).fetchall()
+                for r in same:
+                    if same_tax(con.execute("SELECT tax FROM people WHERE id=?", (r[0],)).fetchone()[0], tax):
+                        raise ValueError("err_person_tax_used")
+            if c.get("id"):
+                con.execute("UPDATE people SET name=?, tax=?, phone=?, email=?, address=?, note=? WHERE id=?", vals + (int(c["id"]),))
+                pid = int(c["id"])
+            else:
+                pid = con.execute("INSERT INTO people(name, tax, phone, email, address, note, created) VALUES(?,?,?,?,?,?,?)", vals + (now(),)).lastrowid
+            con.commit()
+            return pid
+        finally:
+            con.close()
+
+
+def delete_person(person_id):
+    with lock:
+        con = db()
+        try:
+            if con.execute("SELECT 1 FROM process_people WHERE person_id=?", (person_id,)).fetchone():
+                raise ValueError("err_person_linked")
+            con.execute("DELETE FROM people WHERE id=?", (person_id,))
+            con.commit()
+        finally:
+            con.close()
+
+
+def link_person(pid, person_id, role, on=True):
+    role = role if role in ROLES else "other"
+    with lock:
+        con = db()
+        try:
+            p = get_property(con, pid)
+            who = con.execute("SELECT name FROM people WHERE id=?", (person_id,)).fetchone()
+            if not p or not who:
+                raise ValueError("err_not_found")
+            con.execute("DELETE FROM process_people WHERE property_id=? AND person_id=? AND role=?", (pid, person_id, role))
+            if on:
+                con.execute("INSERT INTO process_people(property_id, person_id, role) VALUES(?,?,?)", (pid, person_id, role))
+            plog(con, pid, "person_linked" if on else "person_unlinked", {"person": who[0], "role": role})
+            con.commit()
+        finally:
+            con.close()
+
+
+def process_people(con, pid):
+    return rows(con.execute("SELECT pp.role, x.* FROM process_people pp JOIN people x ON x.id=pp.person_id WHERE pp.property_id=? "
+                            "ORDER BY pp.role, x.name", (pid,)))
+
+
+# ---- documents of a process
 
 def build_prop_name(pattern, values, rep=" ", date_fmt="YMD", max_len=140):
     vals = {"type": values.get("type", ""), "ref": values.get("ref", ""), "date": format_date(values.get("doc_date", ""), date_fmt),
@@ -1452,11 +1869,24 @@ def build_prop_name(pattern, values, rep=" ", date_fmt="YMD", max_len=140):
 
 
 def prop_doc_name(s, p, f):
-    lang = s.get("folder_lang") or s.get("ui_lang") or "pt"
+    if f.get("doc_type") == "photos":
+        return clean_part(p["ref"], s["replace_char"]) + "_001"        # unique_path counts on: _001, _001 (2)... see photo_base
     return build_prop_name(s.get("prop_name_pattern") or DEFAULT_SETTINGS["prop_name_pattern"],
-                           {"type": prop_type_name(f["doc_type"], lang), "ref": p["ref"], "doc_date": f["doc_date"],
+                           {"type": prop_type_name(f["doc_type"], flang(s)), "ref": p["ref"], "doc_date": f["doc_date"],
                             "number": f.get("number", ""), "address": p.get("address", ""), "issuer": f.get("party_name", "")},
                            s["replace_char"], date_fmt=s.get("date_format", "DMY"))
+
+
+def photo_base(folder, ref, rep):
+    """REF-0123_001, _002... the next free number in the photos folder."""
+    stem = clean_part(ref, rep) + "_"
+    n = 0
+    if os.path.isdir(folder):
+        for f in os.listdir(folder):
+            m = re.fullmatch(re.escape(stem) + r"(\d{3,})(?: \(\d+\))?\.[A-Za-z]+", f)
+            if m:
+                n = max(n, int(m.group(1)))
+    return f"{stem}{n + 1:03d}"
 
 
 def validate_prop_fields(con, f):
@@ -1470,6 +1900,8 @@ def validate_prop_fields(con, f):
     f["property_id"] = pid
     if f.get("doc_type") not in PROP_TYPE_KEYS:
         raise ValueError("err_prop_type")
+    if f["doc_type"] == "photos" and not f.get("doc_date"):
+        f["doc_date"] = date.today().isoformat()
     try:
         date.fromisoformat(f.get("doc_date", ""))
     except ValueError:
@@ -1483,6 +1915,8 @@ def validate_prop_fields(con, f):
         if exp < f["doc_date"]:
             raise ValueError("err_expires_before")
     f["expires"] = exp
+    st = f.get("stage")
+    f["stage"] = st if st in stages_of(p) and f["doc_type"] == "prop_other" else type_stage(f["doc_type"], p)
     return p
 
 
@@ -1491,8 +1925,13 @@ def first_company_id(con):
     return con.execute("SELECT MIN(id) FROM companies").fetchone()[0]
 
 
+def doc_folder(s, p, f):
+    return property_folder(s, p, f.get("stage"), f.get("doc_type"))
+
+
 def file_property_doc(src_path, f, force=False):
-    """Files one inbox file as a document of a property: one copy, in the property's own folder, checked and locked."""
+    """Files one inbox file as a document of a process: one copy, in the process folder, checked and locked.
+    Photos keep their image format; every other image becomes a PDF."""
     s = fix_folder_lang(get_settings())
     with lock:
         con = db(s)
@@ -1501,7 +1940,8 @@ def file_property_doc(src_path, f, force=False):
         try:
             p = validate_prop_fields(con, f)
             ext = os.path.splitext(src_path)[1].lower()
-            if ext != ".pdf":
+            keep_image = f["doc_type"] == "photos" and ext in IMAGE_EXT
+            if ext != ".pdf" and not keep_image:
                 tmp_pdf = src_path + ".converting.pdf"
                 image_to_pdf(src_path, tmp_pdf)
                 source_file = tmp_pdf
@@ -1511,19 +1951,20 @@ def file_property_doc(src_path, f, force=False):
             dups = rows(con.execute("SELECT id, rel_path FROM documents WHERE removed=0 AND sha256=?", (digest,)))
             if dups and not force:
                 return {"duplicate": dups}
-            base = prop_doc_name(s, p, f)
-            made = _place_copy(source_file, property_folder(s, p, PROP_GROUP[f["doc_type"]]), base, digest)
+            folder = doc_folder(s, p, f)
+            base = photo_base(folder, p["ref"], s["replace_char"]) if f["doc_type"] == "photos" else prop_doc_name(s, p, f)
+            made = _place_copy(source_file, folder, base, digest, ext=(".jpg" if ext == ".jpeg" else ext) if keep_image else ".pdf")
             rel = _rel(s, made)
             cur = con.execute(
                 "INSERT INTO documents(company_id, kind, doc_date, number, party_tax, party_name, total, currency, vat, category, paid, note, "
-                "rel_path, sha256, original_name, source, atcud, filed_at, updated_at, rel_path2, doc_type, family, property_id, expires) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "rel_path, sha256, original_name, source, atcud, filed_at, updated_at, rel_path2, doc_type, family, property_id, expires, stage) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (first_company_id(con), "doc", f["doc_date"], str(f.get("number", "")).strip(), "", str(f.get("party_name") or "").strip(),
                  "", "", "", "", 0, str(f.get("note", "")).strip(), rel, digest, os.path.basename(src_path), f.get("source", "manual"),
-                 "", now(), now(), "", f["doc_type"], "property", p["id"], f["expires"]))
+                 "", now(), now(), "", f["doc_type"], "property", p["id"], f["expires"], f["stage"]))
             doc_id = cur.lastrowid
-            log(con, doc_id, "filed", {"file": rel, "sha256": digest, "from": os.path.basename(src_path), "property": p["ref"],
-                                       "forced_duplicate": bool(dups)})
+            log(con, doc_id, "filed", {"file": rel, "sha256": digest, "from": os.path.basename(src_path), "property": p["id"],
+                                       "ref": p["ref"], "user": current_user(s), "forced_duplicate": bool(dups)})
             con.commit()
         except Exception:
             if made:
@@ -1554,24 +1995,31 @@ def update_property_doc(doc_id, f):
                 raise ValueError("err_not_found")
             old = dict(old)
             merged = dict(old)
-            merged.update({k: v for k, v in f.items() if k in ("doc_date", "number", "party_name", "note", "doc_type", "property_id", "expires")})
+            keys = ("doc_date", "number", "party_name", "note", "doc_type", "property_id", "expires", "stage")
+            merged.update({k: v for k, v in f.items() if k in keys})
             p = validate_prop_fields(con, merged)
-            base = prop_doc_name(s, p, merged)
             src = doc_abs(s, old, 0)
             if not (src and os.path.exists(src)):
                 raise ValueError("err_file_missing")
-            dest = _move_locked(src, property_folder(s, p, PROP_GROUP[merged["doc_type"]]), base, library(s))
+            folder = doc_folder(s, p, merged)
+            if merged["doc_type"] == "photos":
+                same_place = os.path.normcase(os.path.dirname(os.path.abspath(src))) == os.path.normcase(os.path.abspath(folder))
+                base = os.path.splitext(os.path.basename(src))[0] if same_place and re.fullmatch(
+                    re.escape(clean_part(p["ref"], s["replace_char"])) + r"_\d{3,}( \(\d+\))?", os.path.splitext(os.path.basename(src))[0]) \
+                    else photo_base(folder, p["ref"], s["replace_char"])
+            else:
+                base = prop_doc_name(s, p, merged)
+            dest = _move_locked(src, folder, base, library(s))
             rel = _rel(s, dest)
-            changes = {k: [old.get(k), merged.get(k)] for k in ("doc_date", "number", "party_name", "note", "doc_type", "property_id", "expires")
-                       if str(old.get(k) or "") != str(merged.get(k) or "")}
+            changes = {k: [old.get(k), merged.get(k)] for k in keys if str(old.get(k) or "") != str(merged.get(k) or "")}
             if rel != old["rel_path"]:
                 changes["file"] = [old["rel_path"], rel]
-            con.execute("UPDATE documents SET doc_date=?, number=?, party_name=?, note=?, doc_type=?, property_id=?, expires=?, rel_path=?, "
+            con.execute("UPDATE documents SET doc_date=?, number=?, party_name=?, note=?, doc_type=?, property_id=?, expires=?, stage=?, rel_path=?, "
                         "updated_at=? WHERE id=?",
                         (merged["doc_date"], str(merged.get("number") or "").strip(), str(merged.get("party_name") or "").strip(),
-                         str(merged.get("note") or "").strip(), merged["doc_type"], p["id"], merged["expires"], rel, now(), doc_id))
+                         str(merged.get("note") or "").strip(), merged["doc_type"], p["id"], merged["expires"], merged["stage"], rel, now(), doc_id))
             if changes:
-                log(con, doc_id, "edited", changes)
+                log(con, doc_id, "edited", dict(changes, user=current_user(s)) if current_user(s) else changes)
             con.commit()
             return {"id": doc_id, "rel_path": rel, "rel_path2": ""}
         finally:
@@ -1599,45 +2047,71 @@ def doc_state(d, today, alert_days):
     return "ok", left
 
 
-def checklist(s, p, docs, today=None):
-    """One line per document the property needs: its newest document of that kind and how it stands."""
+def checklist(s, p, docs, today=None, invoices=None):
+    """One line per document the process needs, stage by stage: its newest document of that kind and how it stands.
+    Stages after the current one show their documents as "later"."""
     today = today or date.today()
     days = int(s.get("alert_days") or 30)
-    stage = STAGE_ORDER.get(p.get("status"), 1)
+    st = stages_of(p)
+    cur = st.index(p["stage"]) if p.get("stage") in st else 0
     out = []
-    for k in checklist_types(s, p.get("business")):
-        mine = [d for d in docs if d["doc_type"] == k]
-        best = max(mine, key=lambda d: (d.get("expires") or "9999", d["doc_date"], d["id"])) if mine else None
-        item = {"type": k, "doc": {"id": best["id"], "doc_date": best["doc_date"], "expires": best.get("expires") or ""} if best else None,
-                "count": len(mine), "left": None}
-        if k in (p.get("na") or []):
-            item["state"] = "na"
-        elif best:
-            item["state"], item["left"] = doc_state(best, today, days)
-        elif STAGE_ORDER.get(STAGE_NEEDED.get(k, "prospect"), 0) > stage:
-            item["state"] = "later"
-        else:
-            item["state"] = "missing"
-        out.append(item)
+    for i, stage in enumerate(st):
+        for k in stage_docs(s, stage):
+            if k == "fatura_comissao":
+                mine = [d for d in (invoices or []) if d.get("kind") == "income"]
+            else:
+                mine = [d for d in docs if d["doc_type"] == k]
+            best = max(mine, key=lambda d: (d.get("expires") or "9999", d["doc_date"], d["id"])) if mine else None
+            item = {"type": k, "stage": stage, "doc": {"id": best["id"], "doc_date": best["doc_date"], "expires": best.get("expires") or ""} if best else None,
+                    "count": len(mine), "left": None}
+            if k in (p.get("na") or []):
+                item["state"] = "na"
+            elif best:
+                item["state"], item["left"] = doc_state(best, today, days)
+            elif i > cur and not p.get("archived_year"):
+                item["state"] = "later"
+            else:
+                item["state"] = "missing"
+            out.append(item)
     return out
 
 
+def task_flags(tasks, p, today):
+    st = stages_of(p)
+    cur = st.index(p["stage"]) if p["stage"] in st else 0
+    open_ = [t for t in tasks if not t["done_at"]]
+    overdue = [t for t in open_ if t["due"] and t["due"] < today.isoformat()]
+    now_open = [t for t in open_ if t["stage"] in st and st.index(t["stage"]) <= cur]
+    nxt = sorted([t for t in open_ if t["due"]], key=lambda t: t["due"])
+    return overdue, now_open, (nxt[0] if nxt else (now_open[0] if now_open else None))
+
+
 def property_summary(s, con, p, today=None):
+    today = today or date.today()
     docs = property_docs(con, p["id"])
-    cl = checklist(s, p, docs, today)
+    inv = property_invoices(con, p["id"])
+    cl = checklist(s, p, docs, today, inv)
     need = [c for c in cl if c["state"] not in ("na", "later")]
     have = [c for c in need if c["state"] in ("ok", "soon")]
-    open_ = p.get("status") in OPEN_STATUSES
+    open_ = p["state"] == "open" and not p.get("archived_year")
+    tasks = process_tasks(con, p["id"])
+    overdue, now_open, nxt = task_flags(tasks, p, today)
+    stage_need = [c for c in cl if c["stage"] == p["stage"] and c["state"] not in ("na", "later")]
     return {"done": len(have), "needed": len(need),
             "missing": len([c for c in need if c["state"] == "missing"]),
             "soon": len([c for c in cl if c["state"] == "soon"]) if open_ else 0,
             "expired": len([c for c in cl if c["state"] == "expired"]) if open_ else 0,
-            "docs": len(docs)}
+            "overdue": len(overdue) if open_ else 0, "tasks_open": len(now_open),
+            "stage_done": len([c for c in stage_need if c["state"] in ("ok", "soon")]), "stage_needed": len(stage_need),
+            "next_task": {"title": nxt["title"], "due": nxt["due"]} if nxt else None,
+            "deed_days": (date.fromisoformat(p["deed_date"]) - today).days if p.get("deed_date") and open_ else None,
+            "docs": len(docs),
+            "owners": [x["name"] for x in process_people(con, p["id"]) if x["role"] == "owner"]}
 
 
 def alerts(s=None, today=None):
-    """Documents of open properties (prospect, active, reserved) that expired or expire soon, soonest first.
-    Every document with a valid-until date counts, not only the checklist ones (a mediation contract ending, an ID card)."""
+    """What needs attention in open processes, most urgent first: expired or expiring documents (every document with a
+    valid-until date, not only the checklist ones), overdue tasks, a deed within 7 days."""
     s = s or get_settings()
     today = today or date.today()
     days = int(s.get("alert_days") or 30)
@@ -1645,25 +2119,33 @@ def alerts(s=None, today=None):
     try:
         out = []
         for p in list_properties(con, include_closed=False):
-            docs = property_docs(con, p["id"])
+            base = {"property_id": p["id"], "ref": p["ref"], "address": p["address"]}
             newest = {}
-            for d in docs:                                  # an older document replaced by a newer one of the same kind is not an alert
+            for d in property_docs(con, p["id"]):           # an older document replaced by a newer one of the same kind is not an alert
                 if d.get("expires") and (d["doc_type"] not in newest or d["expires"] > newest[d["doc_type"]]["expires"]):
                     newest[d["doc_type"]] = d
             for d in newest.values():
                 st, left = doc_state(d, today, days)
                 if st in ("soon", "expired"):
-                    out.append({"property_id": p["id"], "ref": p["ref"], "address": p["address"], "doc_id": d["id"],
-                                "doc_type": d["doc_type"], "expires": d["expires"], "left": left, "state": st})
+                    out.append(dict(base, kind="doc", doc_id=d["id"], doc_type=d["doc_type"], expires=d["expires"], left=left, state=st))
+            for t in process_tasks(con, p["id"]):
+                if not t["done_at"] and t["due"]:
+                    left = (date.fromisoformat(t["due"]) - today).days
+                    if left < 0 or left <= 2:
+                        out.append(dict(base, kind="task", task=t["title"], expires=t["due"], left=left, state="expired" if left < 0 else "soon"))
+            if p.get("deed_date"):
+                left = (date.fromisoformat(p["deed_date"]) - today).days
+                if 0 <= left <= 7:
+                    out.append(dict(base, kind="deed", expires=p["deed_date"], left=left, state="soon"))
         return sorted(out, key=lambda a: a["left"])
     finally:
         con.close()
 
 
 def match_property(con, hints):
-    """Finds the property a document belongs to from what the reader found: matrix article, land registry number,
-    the property reference or the address. Returns (property id, how) or (None, '')."""
-    props = list_properties(con)
+    """Finds the process a document belongs to from what the reader found: matrix article, land registry number,
+    the reference or the address. Only open processes. Returns (id, how) or (None, '')."""
+    props = list_properties(con, include_closed=False)
     art, desc = hints.get("artigo") or "", hints.get("descricao") or ""
     if art:
         hit = [p for p in props if p.get("artigo") and re.sub(r"\D", "", p["artigo"]) == re.sub(r"\D", "", art)]
@@ -1681,8 +2163,7 @@ def match_property(con, hints):
     if text:
         hit = []
         for p in props:
-            a = plain(p.get("address") or "")
-            a = re.split(r",", a)[0].strip()
+            a = re.split(r",", plain(p.get("address") or ""))[0].strip()
             if len(a) >= 8 and a in text:
                 hit.append(p)
         if len(hit) == 1:
@@ -1693,17 +2174,17 @@ def match_property(con, hints):
 def build_checklist_xlsx(s, p, cl, docs, invoices, lang):
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill
-    W = {"pt": ["Documento", "Estado", "Data", "Válido até", "Ficheiro"], "en": ["Document", "Status", "Date", "Valid until", "File"],
-         "es": ["Documento", "Estado", "Fecha", "Válido hasta", "Archivo"], "fr": ["Document", "Statut", "Date", "Valable jusqu'au", "Fichier"]}
+    W = {"pt": ["Etapa", "Documento", "Estado", "Data", "Válido até", "Ficheiro"], "en": ["Stage", "Document", "Status", "Date", "Valid until", "File"],
+         "es": ["Etapa", "Documento", "Estado", "Fecha", "Válido hasta", "Archivo"], "fr": ["Étape", "Document", "Statut", "Date", "Valable jusqu'au", "Fichier"]}
     ST = {"pt": {"ok": "OK", "soon": "Expira em breve", "expired": "Expirado", "missing": "Em falta", "na": "Não se aplica", "later": "Mais tarde"},
           "en": {"ok": "OK", "soon": "Expires soon", "expired": "Expired", "missing": "Missing", "na": "Not applicable", "later": "Later"},
           "es": {"ok": "OK", "soon": "Caduca pronto", "expired": "Caducado", "missing": "Falta", "na": "No aplica", "later": "Más adelante"},
           "fr": {"ok": "OK", "soon": "Expire bientôt", "expired": "Expiré", "missing": "Manquant", "na": "Sans objet", "later": "Plus tard"}}
     head, st = W.get(lang, W["en"]), ST.get(lang, ST["en"])
-    by_id = {d["id"]: d for d in docs}
+    by_id = {d["id"]: d for d in docs + list(invoices or [])}
     wb = Workbook()
     ws = wb.active
-    ws.title = prop_words(dict(s, folder_lang=lang))["checklist"][:31]
+    ws.title = PROP_WORDS.get(lang, PROP_WORDS["en"])["checklist"][:31]
     ws.append([p["ref"], p.get("address") or "", p.get("place") or ""])
     ws["A1"].font = Font(bold=True, size=13)
     ws.append([])
@@ -1713,21 +2194,22 @@ def build_checklist_xlsx(s, p, cl, docs, invoices, lang):
         c.fill = PatternFill("solid", fgColor="000000")
     for c in cl:
         d = by_id.get(c["doc"]["id"]) if c["doc"] else None
-        ws.append([prop_type_name(c["type"], lang), st.get(c["state"], c["state"]),
+        f = d.get("rel_path") or d.get("rel_path2") or "" if d else ""
+        ws.append([stage_name(c["stage"], lang), prop_type_name(c["type"], lang), st.get(c["state"], c["state"]),
                    date.fromisoformat(d["doc_date"]) if d else None,
-                   date.fromisoformat(d["expires"]) if d and d.get("expires") else None,
-                   os.path.basename(d["rel_path"]) if d else ""])
-    extra = [d for d in docs if d["doc_type"] not in [c["type"] for c in cl]]
-    for d in extra:
-        ws.append([prop_type_name(d["doc_type"], lang), "", date.fromisoformat(d["doc_date"]),
-                   date.fromisoformat(d["expires"]) if d.get("expires") else None, os.path.basename(d["rel_path"])])
+                   date.fromisoformat(d["expires"]) if d and d.get("expires") else None, os.path.basename(f)])
+    listed = {c["doc"]["id"] for c in cl if c["doc"]}
+    for d in docs:
+        if d["id"] not in listed:
+            ws.append([stage_name(d.get("stage") or "", lang), prop_type_name(d["doc_type"], lang), "", date.fromisoformat(d["doc_date"]),
+                       date.fromisoformat(d["expires"]) if d.get("expires") else None, os.path.basename(d["rel_path"])])
     for row in ws.iter_rows(min_row=4):
-        for c in (row[2], row[3]):
+        for c in (row[3], row[4]):
             c.number_format = "yyyy-mm-dd"
-    for col, w in zip("ABCDE", (34, 16, 12, 14, 70)):
+    for col, w in zip("ABCDEF", (22, 34, 16, 12, 14, 60)):
         ws.column_dimensions[col].width = w
     if invoices:
-        ws2 = wb.create_sheet(prop_words(dict(s, folder_lang=lang))["invoices"][:31])
+        ws2 = wb.create_sheet(PROP_WORDS.get(lang, PROP_WORDS["en"])["invoices"][:31])
         ws2.append(SUMMARY_HEAD.get(lang, SUMMARY_HEAD["en"])[:9])
         for c in ws2[1]:
             c.font = Font(bold=True, color="FFFFFF")
@@ -1745,8 +2227,9 @@ def build_checklist_xlsx(s, p, cl, docs, invoices, lang):
     return bio.getvalue()
 
 
-def export_dossier(pid, lang="pt", with_invoices=True):
-    """One zip with everything about a property: its documents in their folders, its invoices, and the checklist."""
+def export_dossier(pid, lang="pt", with_invoices=True, into_process=False):
+    """One zip with everything about a process: its documents in their folders, its invoices, and the checklist.
+    into_process: the zip is written into the (archived) process folder itself, as its final dossier."""
     s = get_settings()
     con = db(s)
     try:
@@ -1760,13 +2243,18 @@ def export_dossier(pid, lang="pt", with_invoices=True):
     if not docs and not invoices:
         raise ValueError("err_nothing_to_export")
     w = PROP_WORDS.get(lang, PROP_WORDS["en"])
-    cl = checklist(s, p, docs)
-    out_dir = export_dir(s)
-    os.makedirs(out_dir, exist_ok=True)
+    cl = checklist(s, p, docs, invoices=invoices)
     stamp = date.today().isoformat()
-    out = unique_path(out_dir, clean_part(f"{prop_folder_name(p)} {stamp}", " "), ".zip")
+    if into_process:
+        out_dir = property_folder(s, p)
+        out = unique_path(out_dir, clean_part(f"Dossier {p['ref']} {stamp}", " "), ".zip")
+    else:
+        out_dir = export_dir(s)
+        out = unique_path(out_dir, clean_part(f"{prop_folder_name(p)} {stamp}", " "), ".zip")
+    os.makedirs(out_dir, exist_ok=True)
     missing = []
     used = set()
+
     def arc(folder, path):
         name = folder + "/" + os.path.basename(path)
         b, e = os.path.splitext(name)
@@ -1776,11 +2264,13 @@ def export_dossier(pid, lang="pt", with_invoices=True):
             n += 1
         used.add(name)
         return name
+    base = property_folder(s, p)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for d in docs:
             pth = doc_abs(s, d)
             if os.path.exists(pth):
-                z.write(pth, arc(w[PROP_GROUP.get(d["doc_type"], "other")], pth))
+                rel = os.path.relpath(os.path.dirname(pth), base).replace("\\", "/")
+                z.write(pth, arc(rel if not rel.startswith("..") else "Outros", pth))
             else:
                 missing.append(d["rel_path"])
         for d in invoices:
@@ -1790,13 +2280,67 @@ def export_dossier(pid, lang="pt", with_invoices=True):
             else:
                 missing.append(d.get("rel_path") or d.get("rel_path2") or "")
         z.writestr(clean_part(w["checklist"], " ") + ".xlsx", build_checklist_xlsx(s, p, cl, docs, invoices, lang))
+    if into_process:
+        make_readonly(out)
     con = db(s)
     try:
-        log(con, None, "dossier_exported", {"property": pid, "ref": p["ref"], "zip": out, "count": len(docs) + len(invoices), "missing": missing})
+        plog(con, pid, "dossier_exported", {"ref": p["ref"], "zip": out, "count": len(docs) + len(invoices), "missing": missing})
         con.commit()
     finally:
         con.close()
     return {"path": out, "count": len(docs) + len(invoices), "missing": missing}
+
+
+# ---- V1 to V2
+
+V1_STATUS_STAGE = {"prospect": "angariacao", "active": "comercializacao", "reserved": "reserva", "closed": "fecho", "withdrawn": "comercializacao"}
+
+
+def migrate_v1():
+    """Once: V1 properties become processes (stage from their status, owner as a person, starting tasks), and their
+    documents move from Imóveis/REF/01 Imóvel/... to Processos/REF/<stage folder>/..."""
+    s = get_settings()
+    if s.get("layout_v", 0) >= 2:
+        return {"moved": 0}
+    moved = 0
+    with lock:
+        con = db(s)
+        try:
+            for r in rows(con.execute("SELECT * FROM properties")):
+                if r.get("stage"):
+                    continue
+                stage = V1_STATUS_STAGE.get(r.get("status") or "", "comercializacao")
+                if r.get("business") == "rent" and stage == "reserva":
+                    stage = "arrendamento"
+                state = "withdrawn" if r.get("status") == "withdrawn" else "open"
+                con.execute("UPDATE properties SET stage=?, state=? WHERE id=?", (stage, state, r["id"]))
+                p = get_property(con, r["id"])
+                add_stage_tasks(con, p, done_before=stage)
+                if r.get("owner_name"):
+                    pe = con.execute("INSERT INTO people(name, tax, phone, email, address, note, created) VALUES(?,?,?,?,?,?,?)",
+                                     (r["owner_name"], r.get("owner_tax") or "", "", "", "", "", now())).lastrowid
+                    con.execute("INSERT INTO process_people(property_id, person_id, role) VALUES(?,?,?)", (r["id"], pe, "owner"))
+            for d in rows(con.execute("SELECT id, doc_type, property_id FROM documents WHERE family='property' AND (stage IS NULL OR stage='')")):
+                p = get_property(con, d["property_id"]) if d["property_id"] else None
+                if p:
+                    con.execute("UPDATE documents SET stage=? WHERE id=?", (type_stage(d["doc_type"], p), d["id"]))
+            con.commit()
+            ids = [r[0] for r in con.execute("SELECT id FROM documents WHERE family='property' AND removed=0")]
+        finally:
+            con.close()
+        for i in ids:
+            try:
+                update_document(i, {})
+                moved += 1
+            except (OSError, ValueError) as e:
+                print("V2 move: document", i, repr(e), flush=True)
+        old = os.path.join(library(s), {"pt": "Imóveis", "en": "Properties", "es": "Inmuebles", "fr": "Biens"}.get(flang(s), "Imóveis"))
+        if os.path.isdir(old):
+            cleanup_tree(old)
+        s = get_settings()
+        s["layout_v"] = 2
+        save_settings(s)
+    return {"moved": moved}
 
 
 # ---------------------------------------------------------------- export
