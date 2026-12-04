@@ -246,6 +246,14 @@ def db(s=None):
     for c in ("stage", "state", "archived_year", "commission", "cpcv_date", "deed_date"):
         if c not in pcols:
             con.execute(f"ALTER TABLE properties ADD COLUMN {c} TEXT")
+    tcols = [r[1] for r in con.execute("PRAGMA table_info(tasks)")]
+    if "doc_type" not in tcols:                       # V2.1: the document a task waits for, and the key of automatic tasks
+        con.execute("ALTER TABLE tasks ADD COLUMN doc_type TEXT DEFAULT ''")
+        con.execute("ALTER TABLE tasks ADD COLUMN auto_key TEXT DEFAULT ''")
+        for t in rows(con.execute("SELECT id, stage, title FROM tasks")):
+            k = task_doc(t["stage"], t["title"])
+            if k:
+                con.execute("UPDATE tasks SET doc_type=? WHERE id=?", (k, t["id"]))
     con.commit()
     return con
 
@@ -905,6 +913,8 @@ def file_document(src_path, f, force=False):
                  f.get("atcud", ""), now(), now(), rel2, doc_type_of(f.get("doc_type")), "invoice", pid))
             doc_id = cur.lastrowid
             log(con, doc_id, "filed", {"file": rel, "file2": rel2, "sha256": digest, "from": os.path.basename(src_path), "forced_duplicate": bool(dups)})
+            if pid and f["kind"] == "income":                # the commission invoice of a process
+                tick_tasks(con, pid, "fatura_comissao")
             con.commit()
         except Exception:
             for m in made:                                 # never leave half a filing behind
@@ -1332,6 +1342,70 @@ def stage_docs(s, stage):
     return [k for k in want if k in CHECK_KEYS]
 
 
+# The starting tasks that wait for a document: filing that document ticks the task. Position in STAGE_TASKS -> kind.
+TASK_DOCS = {
+    "angariacao": {2: "id_owner", 3: "caderneta"}, "mediacao": {1: "contrato_mediacao"},
+    "preparacao": {0: "certidao_permanente", 1: "certificado_energetico", 2: "photos"},
+    "reserva": {0: "cpcv", 1: "sinal"}, "arrendamento": {0: "contrato_arrendamento"}, "fecho": {0: "fatura_comissao"},
+}
+
+
+def task_doc(stage, title):
+    """The kind of document a task waits for: found by its title in any language (a task renamed in Settings has none)."""
+    t = plain(title)
+    for lang in STAGE_TASKS.values():
+        for i, x in enumerate(lang.get(stage, [])):
+            if plain(x) == t:
+                return TASK_DOCS.get(stage, {}).get(i, "")
+    return ""
+
+
+def tick_tasks(con, pid, doc_type):
+    """Filing a document ticks the open tasks of the process that wait for that kind of document."""
+    n = 0
+    for t in rows(con.execute("SELECT id, title FROM tasks WHERE property_id=? AND doc_type=? AND (done_at IS NULL OR done_at='')", (pid, doc_type))):
+        con.execute("UPDATE tasks SET done_at=?, done_by=? WHERE id=?", (now(), "auto", t["id"]))
+        plog(con, pid, "task_done", {"task": t["title"], "auto": True})
+        n += 1
+    return n
+
+
+def renewal_tasks(s=None, today=None):
+    """A document of an open process that expires within 15 days (or has expired) and has no newer one gets a task
+    "Renovar ..." in its stage, due on the expiry day. Filing the new document ticks it."""
+    s = s or get_settings()
+    today = today or date.today()
+    lang = s.get("ui_lang") or "pt"
+    word = {"pt": "Renovar", "en": "Renew", "fr": "Renouveler", "es": "Renovar"}.get(lang, "Renew")
+    made = 0
+    with lock:
+        con = db(s)
+        try:
+            for p in list_properties(con, include_closed=False):
+                newest = {}
+                for d in property_docs(con, p["id"]):
+                    if d["doc_type"] == "prop_other":
+                        continue
+                    if d["doc_type"] not in newest or (d.get("expires") or "9999") > (newest[d["doc_type"]].get("expires") or "9999"):
+                        newest[d["doc_type"]] = d
+                for k, d in newest.items():
+                    if not d.get("expires") or (date.fromisoformat(d["expires"]) - today).days > 15:
+                        continue
+                    key = f"renew:{d['id']}"
+                    if con.execute("SELECT 1 FROM tasks WHERE property_id=? AND auto_key=?", (p["id"], key)).fetchone():
+                        continue
+                    stage = d.get("stage") if d.get("stage") in stages_of(p) else type_stage(k, p)
+                    con.execute("INSERT INTO tasks(property_id, stage, title, due, done_at, done_by, created, sort, doc_type, auto_key) "
+                                "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                                (p["id"], stage, f"{word}: {prop_type_name(k, lang)}", d["expires"], "", "", now(), 99, k, key))
+                    plog(con, p["id"], "task_added", {"task": f"{word}: {prop_type_name(k, lang)}", "auto": True})
+                    made += 1
+            con.commit()
+        finally:
+            con.close()
+    return made
+
+
 def stage_tasks(s, stage):
     want = (s.get("stage_tasks") or {}).get(stage)
     if isinstance(want, list):
@@ -1520,8 +1594,8 @@ def add_stage_tasks(con, p, done_before=None):
             continue
         for n, title in enumerate(stage_tasks(s, stage)):
             done = now() if i < cut else ""
-            con.execute("INSERT INTO tasks(property_id, stage, title, due, done_at, done_by, created, sort) VALUES(?,?,?,?,?,?,?,?)",
-                        (p["id"], stage, title, "", done, "" if not done else "-", now(), n))
+            con.execute("INSERT INTO tasks(property_id, stage, title, due, done_at, done_by, created, sort, doc_type) VALUES(?,?,?,?,?,?,?,?,?)",
+                        (p["id"], stage, title, "", done, "" if not done else "-", now(), n, task_doc(stage, title)))
 
 
 def save_property_and_move(p):
@@ -1965,6 +2039,7 @@ def file_property_doc(src_path, f, force=False):
             doc_id = cur.lastrowid
             log(con, doc_id, "filed", {"file": rel, "sha256": digest, "from": os.path.basename(src_path), "property": p["id"],
                                        "ref": p["ref"], "user": current_user(s), "forced_duplicate": bool(dups)})
+            tick_tasks(con, p["id"], f["doc_type"])
             con.commit()
         except Exception:
             if made:

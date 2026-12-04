@@ -266,6 +266,35 @@ tr.ir .dupline{color:#FF4040}
 @media (max-width:1250px){.brand h1{font-size:17px}nav button{font-size:12px!important;padding-left:8px!important;padding-right:8px!important}}
 .procbar{padding:8px 12px;background:#140000;border-bottom:1px solid #400;font-size:13.5px}
 @media (max-width:1100px){.pgrid{grid-template-columns:1fr}}
+/* V2.1 review screen */
+#v-sort{flex-direction:column}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,46%);gap:16px;align-items:start}
+.sleft{position:sticky;top:0;max-height:calc(100vh - 190px);overflow:auto}
+.sthumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.sthumb{border:2px solid var(--shadow);border-radius:6px;padding:6px;cursor:pointer;background:#0a0a0a;user-select:none}
+.sthumb img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;background:#fff;border-radius:3px;pointer-events:none}
+.sthumb.sel{border-color:var(--red);background:#1a0000}
+.sthumb.reading{opacity:.5}
+.sthumb .sname{font-size:11.5px;color:var(--glacier);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sthumb .slabel{font-size:12px;font-family:var(--sub);font-weight:700}
+.selbar{position:sticky;bottom:0;background:#140000;border:1px solid #400;border-radius:4px;padding:8px 10px;margin-top:10px;font-size:13.5px}
+.sblock{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:12px;background:#070707}
+.sblock.now{border-color:#500}
+.slot{border:1px dashed #2a2a2a;border-radius:4px;padding:6px 8px;margin-top:6px;cursor:default}
+.slot.target{cursor:pointer;border-color:var(--shadow)}
+.slot.target:hover,.slot.over{border-color:var(--red);background:#140000}
+.shead{display:flex;align-items:center;gap:8px}
+.stitle{flex:1;font-size:13.5px}
+.schips{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.schips:empty{display:none}
+.schip{display:flex;align-items:center;gap:8px;background:#111;border:1px solid #222;border-radius:3px;padding:3px 6px;font-size:12px;cursor:pointer}
+.schip img{width:22px;height:28px;object-fit:cover;background:#fff;pointer-events:none}
+.schip .sname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.schip .sdate{color:var(--glacier);white-space:nowrap}
+.schip .sdate.bad{color:#FF4040}
+.schip.sel{border-color:var(--red)}
+.schip.warn{border-color:#a60}
+.notice.waitbar,.notice.stagedone{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -319,6 +348,9 @@ tr.ir .dupline{color:#FF4040}
 
   <!-- PROCESS -->
   <section class="view" id="v-proc"><div class="ppage" id="procPage"></div></section>
+
+  <!-- REVIEW SCREEN OF ONE PROCESS -->
+  <section class="view" id="v-sort"><div class="ppage" id="sortPage"></div></section>
 
   <!-- PEOPLE -->
   <section class="view" id="v-people">
@@ -478,6 +510,7 @@ function show(v) {
   if (v === "archive") { fillFilters(); loadDocs(); }
   if (v === "board") renderBoard();
   if (v === "proc") loadProc();
+  if (v === "sort") loadSort();
   if (v === "people") renderPeople();
   if (v === "closed") renderClosed();
   if (v === "export") renderExport();
@@ -724,7 +757,7 @@ async function upload(files, pid) {
   if (j.saved && j.saved.length) {
     if (pid) j.saved.forEach(n => uploadProp[n] = pid);
     show("inbox"); await loadInbox();
-    if (pid) { sortWaiting(pid); return; }
+    if (pid) { openSort(pid); return; }
     for (let i = 0; i < 120 && j.saved.some(n => !rows[n] || rows[n].item.reading); i++) {      // wait until every new file is read
       await new Promise(r => setTimeout(r, 500)); await loadInbox();
     }
@@ -862,6 +895,8 @@ async function loadInboxNow() {
   order = newOrder;
   $("inboxCount").textContent = j.files.length || "";
   if (changed && !filing && !editingInbox()) { if (!rows[selFile]) selFile = order[0] || null; renderInbox(); }
+  if (changed && !filing && !sortDrag && $("v-sort").classList.contains("on")) renderSort();
+  if (changed && $("v-board").classList.contains("on")) renderBoard();
 }
 /* Don't redraw the list under the cursor while someone is typing in it. */
 function editingInbox() {
@@ -948,11 +983,20 @@ function renderFileBar() {
   const dups = order.filter(fn => rows[fn].dup && rows[fn].status === "duplicate");
   $("fileBar").innerHTML = `<span><span class="big" style="font-size:22px">${ready}</span> / ${order.length} ${t("n_ready")}</span>
     ${dups.length ? `<button class="btn link" id="tickDups">${t("tick_dups").replace("{n}", dups.length)}</button>` : ""}<span style="flex:1"></span>
-    ${n && S.properties && S.properties.length ? `<select id="bulkProp" style="width:auto;max-width:300px"><option value="">${t("bulk_prop")} (${n})</option>${propOptions(null, false)}</select>` : ""}
+    ${n && S.properties && S.properties.length ? `<select id="bulkProp" style="width:auto;max-width:300px"><option value="">${t("bulk_prop")} (${n})</option>${propOptions(null, false)}</select>
+      <select id="bulkType" style="width:auto;max-width:260px"><option value="">${t("bulk_type")} (${n})</option>${propTypeOptions("", false)}</select>` : ""}
     <button class="btn ghost" id="goDiscard" ${n && !filing ? "" : "disabled"}>${t("discard_selected")} (${n})</button>
     <button class="btn" id="goFile" ${n && !filing ? "" : "disabled"}>${t("file_selected")} (${n})</button>`;
   if ($("tickDups")) $("tickDups").onclick = () => { undoRows(t("undo_ticks")); order.forEach(fn => rows[fn].checked = dups.includes(fn)); renderInbox(); };
   $("goDiscard").onclick = () => discardRows(order.filter(fn => rows[fn].checked));
+  if ($("bulkType")) $("bulkType").onchange = e => {
+    const k = e.target.value; if (!k) return;
+    const list = order.filter(fn => rows[fn].checked && !rows[fn].item.reading);
+    undoRows(t("bulk_type"), list);
+    list.forEach(fn => { const f = rows[fn].f; if (f.family !== "property") setFamily(f, "property"); f.doc_type = k;
+      if (k === "photos" && !f.doc_date) f.doc_date = new Date().toISOString().slice(0, 10); autoExpiry(f); recheck(rows[fn]); });
+    toast(t("bulk_type_done").replace("{n}", list.length).replace("{t}", propTypeName(k))); renderInbox();
+  };
   if ($("bulkProp")) $("bulkProp").onchange = e => {
     const pid = +e.target.value; if (!pid) return;
     const list = order.filter(fn => rows[fn].checked && !rows[fn].item.reading);
@@ -1122,6 +1166,7 @@ function openFull() {
 function closeFull() {
   fullView = false; $("inboxMain").classList.remove("focus"); $("v-inbox").classList.remove("fvmode");
   renderInbox(); $("rowsWrap").scrollTop = listScroll;
+  if (sortReturn) { const pid = sortReturn; sortReturn = null; setProcFilter(""); openSort(pid); }
 }
 /* File or discard the invoice open in the full view, then the next one opens. */
 async function fileThis() {
@@ -1584,7 +1629,11 @@ function procFilterBar() {
 /* After files land in the inbox from outside a process: ask once which process they are for. */
 async function askProcess(names) {
   const fresh = names.filter(n => rows[n] && rows[n].f.family === "property" && !rows[n].f.property_id);
-  if (!fresh.length) return;
+  if (!fresh.length) {
+    const pids = [...new Set(names.map(n => rows[n] && rows[n].f.property_id).filter(Boolean))];
+    if (pids.length === 1) openSort(pids[0]);
+    return;
+  }
   const hits = {};
   names.forEach(n => { const pid = rows[n] && rows[n].f.property_id; if (pid) hits[pid] = (hits[pid] || 0) + 1; });
   const open = (S.properties || []).filter(isOpen).sort((a, b) => (hits[b.id] || 0) - (hits[a.id] || 0) || a.ref.localeCompare(b.ref, undefined, {numeric: true}));
@@ -1604,8 +1653,7 @@ async function askProcess(names) {
   }
   if (!pid) return;
   names.forEach(n => { const r = rows[n]; if (r && r.f.family === "property" && (!r.f.property_id || r.f.property_how !== "chosen")) { r.f.property_id = pid; r.f.property_how = "chosen"; recheck(r); if (!r.need.length && !r.status) r.checked = true; } });
-  lastProp = pid; setProcFilter(pid);
-  selFile = order[0] || null; if (selFile) openFull();
+  lastProp = pid; openSort(pid);
 }
 
 /* ---------------------------------------------------------------- board */
@@ -1636,7 +1684,7 @@ function renderBoard() {
         <div class="small">${esc(p.address || "")}</div>${(sm.owners || []).length ? `<div class="muted small">${esc(sm.owners.join(", "))}</div>` : ""}
         <div class="small" style="margin-top:6px"><span class="bar ${sm.stage_needed && sm.stage_done >= sm.stage_needed ? "full" : ""}"><i style="width:${sm.stage_needed ? Math.round(100 * sm.stage_done / sm.stage_needed) : 100}%"></i></span>${sm.stage_done}/${sm.stage_needed} ${t("docs_short")}</div>
         ${sm.next_task ? `<div class="small muted" style="margin-top:4px">&#9656; ${esc(sm.next_task.title)}${sm.next_task.due ? " | " + esc(fmtD(sm.next_task.due)) : ""}</div>` : ""}
-        <div style="margin-top:4px">${procFlags(sm)}</div></div>`;
+        <div style="margin-top:4px">${procFlags(sm)}${waitingCount(p.id) ? ` <span class="state soon" onclick="event.stopPropagation();openSort(${p.id})">${t("waiting_n").replace("{n}", waitingCount(p.id))}</span>` : ""}</div></div>`;
     }).join("")}</div>`;
   }).join("");
   $("boardEmpty").style.display = (S.properties || []).filter(isOpen).length ? "none" : "";
@@ -1690,6 +1738,15 @@ function renderProc() {
              : `<button class="btn small" onclick="reopenProc(${p.id})">${t("proc_reopen")}</button>`}
     </div>
     <div class="stepper">${stepper}</div>
+    ${(() => {
+      if (!open || cur >= st.length - 1) return "";
+      const need = cl.filter(c => c.stage === p.stage && !["na", "later"].includes(c.state));
+      const left = need.filter(c => !["ok", "soon"].includes(c.state)).length + tasks.filter(x => x.stage === p.stage && !x.done_at).length;
+      return left ? "" : `<div class="notice same stagedone">${t("stage_done").replace("{s}", esc(stageName(p.stage)))}
+        <button class="btn small" onclick="moveStage(${p.id}, '${st[cur + 1]}')">${t("stage_next")}: ${esc(stageName(st[cur + 1]))} &rarr;</button></div>`;
+    })()}
+    ${waitingCount(p.id) ? `<div class="notice waitbar">${t("proc_waiting").replace("{n}", waitingCount(p.id))}
+        <button class="btn small" onclick="openSort(${p.id})">${t("proc_sort_open")}</button></div>` : ""}
     <div class="pgrid">
       <div class="pmain">
         <div class="card">
@@ -1708,7 +1765,7 @@ function renderProc() {
           <h3>${t("tasks")}</h3>
           <div class="tasks">${stageTasks.map(x => `<div class="task ${x.done_at ? "done" : ""}">
             <input type="checkbox" ${x.done_at ? "checked" : ""} ${open ? "" : "disabled"} onchange="taskDone(${x.id}, this.checked)">
-            <span class="tt">${esc(x.title)}${x.done_at && x.done_by && x.done_by !== "-" ? ` <span class="muted small">(${esc(x.done_by)})</span>` : ""}</span>
+            <span class="tt">${esc(x.title)}${x.done_at && x.done_by && x.done_by !== "-" ? ` <span class="muted small">(${esc(x.done_by === "auto" ? t("auto_done") : x.done_by)})</span>` : ""}</span>
             ${open ? `<input type="text" class="due ${!x.done_at && x.due && x.due < todayIso ? "late" : ""}" placeholder="${t("due")}" value="${esc(fmtD(x.due || ""))}" onchange="taskDue(${x.id}, this.value)">
             <button class="btn link" title="${t("remove")}" onclick="taskDel(${x.id})">&times;</button>` : ""}</div>`).join("") || `<p class="muted small">${t("no_tasks")}</p>`}</div>
           ${open ? `<div class="row" style="margin-top:8px"><input type="text" id="newTask" placeholder="${t("task_add_ph")}" onkeydown="if(event.key==='Enter')taskAdd()">
@@ -1724,7 +1781,7 @@ function renderProc() {
       <div class="pside">
         ${open ? `<div class="drop small" id="procDrop"><b>${t("proc_drop")}</b><div class="muted small">${t("proc_drop_help")}</div>
           <div class="actions" style="margin-top:8px"><button class="btn small" onclick="addDocsFor(${p.id})">+ ${t("prop_add_docs")}</button>
-          ${waiting.length ? `<button class="btn small" onclick="sortWaiting(${p.id})">${t("proc_sort_n").replace("{n}", waiting.length)}</button>` : ""}</div></div>` : ""}
+          ${waitingCount(p.id) ? `<button class="btn small" onclick="openSort(${p.id})">${t("proc_sort_n").replace("{n}", waitingCount(p.id))}</button>` : ""}</div></div>` : ""}
         <div class="card"><h2>${t("people")}</h2>
           ${people.map(x => `<div class="person"><div><span class="chip">${t("role_" + x.role)}</span> <b>${esc(x.name)}</b>
             <div class="muted small">${[x.tax, x.phone, x.email].filter(Boolean).map(esc).join(" | ")}</div></div>
@@ -1955,6 +2012,163 @@ function renderUserSel() {
   el.innerHTML = u.map(x => `<option value="${esc(x)}" ${x === S.current_user ? "selected" : ""}>${esc(x)}</option>`).join("");
 }
 $("userSel").onchange = async e => { try { await api("/api/settings", {current_user: e.target.value}); await loadState(); toast(t("user_now").replace("{u}", e.target.value)); } catch (x) { fail(x); } };
+
+/* ---------------------------------------------------------------- V2.1: a process's own inbox and the review screen */
+let sortPid = null, sortSel = new Set(), sortLast = null, sortDrag = null, sortCl = {};
+function procFiles(pid) {
+  return Object.keys(rows).filter(fn => String(uploadProp[fn] || "") === String(pid) || String(rows[fn].f.property_id || "") === String(pid))
+    .sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+}
+function waitingCount(pid) { return procFiles(pid).length; }
+async function openSort(pid) {
+  sortPid = pid; sortSel = new Set(); sortLast = null;
+  show("sort");
+}
+async function loadSort() {
+  if (!sortPid) { show("board"); return; }
+  try { const d = await api("/api/properties/" + sortPid); sortCl = {}; d.checklist.forEach(c => sortCl[c.type] = c); } catch (e) { sortCl = {}; }
+  renderSort();
+}
+/* A file waits for a human when nothing tells what it is, or when an invoice still lacks something. */
+function sortUnknown(fn) {
+  const r = rows[fn]; if (!r) return false;
+  if (r.item.reading) return true;
+  if (r.f.family === "property") return !r.f.doc_type;
+  return r.need.filter(n => n !== "dup").length > 0;
+}
+function thumbHtml(fn, small) {
+  const r = rows[fn], f = r.f, sel = sortSel.has(fn);
+  const label = r.item.reading ? t("reading_one") : f.family === "property" ? (f.doc_type ? propTypeName(f.doc_type) : t("sort_unknown"))
+    : (f.party_short || t("fam_invoice_one")) + (f.total ? " | " + fmtMoney(f.total) : "");
+  const nodate = f.family === "property" && f.doc_type && !/^\d{4}-\d{2}-\d{2}$/.test(f.doc_date || "");
+  const dup = r.status === "duplicate";
+  if (small) return `<div class="schip ${sel ? "sel" : ""} ${nodate || dup ? "warn" : ""}" draggable="true" data-fn="${esc(fn)}" title="${esc(fn)}">
+      <img loading="lazy" src="/preview/inbox/${encodeURIComponent(fn)}?w=60&m=${encodeURIComponent(r.item.modified)}">
+      <span class="sname">${esc(fn)}</span><span class="sdate ${nodate ? "bad" : ""}">${dup ? t("already_filed") : nodate ? t("sort_nodate") : esc(fmtD(f.doc_date))}${f.expires ? " &rarr; " + esc(fmtD(f.expires)) : ""}</span>
+      <button class="btn link sx" data-x="${esc(fn)}" title="${t("sort_unassign")}">&times;</button></div>`;
+  return `<div class="sthumb ${sel ? "sel" : ""} ${r.item.reading ? "reading" : ""}" draggable="true" data-fn="${esc(fn)}" title="${esc(fn)}">
+      <img loading="lazy" src="/preview/inbox/${encodeURIComponent(fn)}?w=150&m=${encodeURIComponent(r.item.modified)}">
+      <div class="sname">${esc(fn)}</div><div class="slabel">${esc(label)}</div></div>`;
+}
+function renderSort() {
+  const p = propById(sortPid);
+  if (!p) { show("board"); return; }
+  const files = procFiles(sortPid);
+  sortSel = new Set([...sortSel].filter(fn => files.includes(fn)));
+  const unknown = files.filter(sortUnknown);
+  const known = files.filter(fn => !sortUnknown(fn));
+  const byType = {};
+  known.forEach(fn => { const f = rows[fn].f; const k = f.family === "property" ? f.doc_type : "__invoice"; (byType[k] = byType[k] || []).push(fn); });
+  const slot = (k, label, extra) => {
+    const c = sortCl[k];
+    const n = (byType[k] || []).length;
+    const state = n ? `<span class="state ok">+${n}</span>` : c ? `<span class="state ${c.state}">${esc(stateLabel(c))}</span>` : "";
+    return `<div class="slot" data-k="${k}"><div class="shead"><span class="stitle">${esc(label)}</span>${extra || ""}${state}</div>
+      <div class="schips">${(byType[k] || []).map(fn => thumbHtml(fn, true)).join("")}</div></div>`;
+  };
+  const special = ["photos", "id_owner", "id_client", "prop_other"];
+  const blocks = stagesOf(p).map(st => {
+    const types = (S.prop_types || []).filter(x => !special.includes(x[0]) && typeStage(x[0], p) === st).map(x => x[0]);
+    if (!types.length && st !== "fecho") return "";
+    return `<div class="sblock ${st === p.stage ? "now" : ""}"><div class="bhead">${esc(stageFolder(p, st, L))}</div>
+      ${types.map(k => slot(k, propTypeName(k))).join("")}${st === "fecho" ? slot("__invoice", t("prop_invoices")) : ""}</div>`;
+  }).join("");
+  const ready = known.filter(fn => rows[fn].status !== "duplicate");
+  $("sortPage").innerHTML = `
+    <div class="phead">
+      <button class="btn ghost small" onclick="openProc(${p.id})">&larr; ${esc(p.ref)}</button>
+      <div style="flex:1"><h1 class="ptitle">${t("sort_title")} <span class="muted" style="font-size:15px">${esc(p.ref)} ${esc(p.address || "")}</span></h1>
+        <div class="muted small">${t("sort_help")}</div></div>
+      <button class="btn ghost small" onclick="addDocsFor(${p.id})">+ ${t("prop_add_docs")}</button>
+      <button class="btn" id="sortFile" ${ready.length && !filing ? "" : "disabled"}>${t("sort_file_all").replace("{n}", ready.length)}</button>
+    </div>
+    ${files.length ? `<div class="sgrid">
+      <div class="sleft card">
+        <div class="chead"><h2>${t("sort_unknown_h")} <span class="muted">${unknown.length}</span></h2>
+          ${unknown.length ? `<button class="btn link" id="sortAll">${t("select_all")}</button>` : ""}</div>
+        <div class="sthumbs" id="sortUnknown">${unknown.map(fn => thumbHtml(fn, false)).join("") || `<p class="muted small">${t("sort_none_unknown")}</p>`}</div>
+        ${sortSel.size ? `<div class="selbar">${t("sort_selected").replace("{n}", sortSel.size)} <button class="btn link" id="sortClear">${t("sort_clear")}</button>
+          <button class="btn link" id="sortDiscard">${t("discard")}</button></div>` : ""}
+      </div>
+      <div class="sright">
+        <div class="sblock"><div class="bhead">${t("sort_common")}</div>
+          ${slot("photos", propTypeName("photos"))}${slot(stagesOf(p).indexOf(p.stage) >= stagesOf(p).indexOf(p.business === "rent" ? "arrendamento" : "reserva") ? "id_client" : "id_owner", propTypeName("id_owner"))}
+          ${slot(stagesOf(p).indexOf(p.stage) >= stagesOf(p).indexOf(p.business === "rent" ? "arrendamento" : "reserva") ? "id_owner" : "id_client", propTypeName("id_client"))}
+          ${slot("prop_other", propTypeName("prop_other"), ` <span class="muted small">(${esc(stageName(p.stage))})</span>`)}</div>
+        ${blocks}
+      </div></div>` : `<div class="empty" style="margin:60px auto">${t("sort_empty")}<div class="actions" style="justify-content:center;margin-top:14px">
+        <button class="btn" onclick="openProc(${p.id})">${t("back_to_proc")}</button></div></div>`}`;
+  const page = $("sortPage");
+  const pick = (fn, ev) => {
+    const list = [...page.querySelectorAll(".sthumb, .schip")].map(x => x.dataset.fn);
+    if (ev.shiftKey && sortLast && list.includes(sortLast)) {
+      const a = list.indexOf(sortLast), b = list.indexOf(fn);
+      list.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(x => sortSel.add(x));
+    } else if (ev.ctrlKey || ev.metaKey) { sortSel.has(fn) ? sortSel.delete(fn) : sortSel.add(fn); }
+    else { const only = sortSel.size === 1 && sortSel.has(fn); sortSel = new Set(only ? [] : [fn]); }
+    sortLast = fn; renderSort();
+  };
+  page.querySelectorAll(".sthumb, .schip").forEach(el => {
+    const fn = el.dataset.fn;
+    el.onclick = ev => { if (ev.target.closest(".sx")) return; ev.stopPropagation(); pick(fn, ev); };
+    el.ondblclick = ev => { ev.stopPropagation(); openRowView(fn); };
+    el.addEventListener("dragstart", ev => { sortDrag = sortSel.has(fn) ? [...sortSel] : [fn]; ev.dataTransfer.setData("text/plain", fn); ev.dataTransfer.effectAllowed = "move"; });
+    el.addEventListener("dragend", () => { sortDrag = null; });
+  });
+  page.querySelectorAll(".sx").forEach(b => b.onclick = ev => { ev.stopPropagation(); assignRows([b.dataset.x], ""); });
+  page.querySelectorAll(".slot").forEach(el => {
+    el.onclick = ev => { if (ev.target.closest(".schip")) return; if (sortSel.size) assignRows([...sortSel], el.dataset.k); };
+    el.addEventListener("dragover", ev => { if (sortDrag) { ev.preventDefault(); el.classList.add("over"); } });
+    el.addEventListener("dragleave", () => el.classList.remove("over"));
+    el.addEventListener("drop", ev => { ev.preventDefault(); el.classList.remove("over"); if (sortDrag) assignRows(sortDrag, el.dataset.k); sortDrag = null; });
+    el.classList.toggle("target", sortSel.size > 0);
+  });
+  const un = $("sortUnknown");
+  if (un) {
+    un.addEventListener("dragover", ev => { if (sortDrag) ev.preventDefault(); });
+    un.addEventListener("drop", ev => { ev.preventDefault(); if (sortDrag) assignRows(sortDrag, ""); sortDrag = null; });
+  }
+  if ($("sortAll")) $("sortAll").onclick = () => { unknown.forEach(fn => sortSel.add(fn)); renderSort(); };
+  if ($("sortClear")) $("sortClear").onclick = () => { sortSel = new Set(); renderSort(); };
+  if ($("sortDiscard")) $("sortDiscard").onclick = async () => { const l = [...sortSel]; sortSel = new Set(); await discardRows(l); renderSort(); };
+  if ($("sortFile")) $("sortFile").onclick = () => fileSorted(ready);
+}
+/* Puts files on a line: a kind of process document, the invoices, or back to "not identified" (k = ""). */
+function assignRows(list, k) {
+  undoRows(t("sort_undo"), list);
+  list.forEach(fn => {
+    const r = rows[fn]; if (!r || r.item.reading) return;
+    const f = r.f;
+    f.property_id = sortPid; f.property_how = "chosen";
+    if (k === "__invoice") { if (f.family === "property") setFamily(f, f.kind === "income" ? "income" : "expense"); }
+    else if (!k) { if (f.family === "property") f.doc_type = ""; }
+    else {
+      if (f.family !== "property") setFamily(f, "property");
+      f.doc_type = k;
+      if (k === "photos" && !f.doc_date) f.doc_date = new Date().toISOString().slice(0, 10);
+      autoExpiry(f);
+    }
+    recheck(r); r.checked = !r.need.length && !r.status;
+  });
+  sortSel = new Set(); renderSort();
+}
+/* Double click: the file large, with every field (the inbox's full view, limited to this process). */
+function openRowView(fn) {
+  show("inbox"); setProcFilter(sortPid); selFile = fn; openFull();
+  sortReturn = sortPid;
+}
+let sortReturn = null;
+async function fileSorted(list) {
+  const nodate = list.filter(fn => rows[fn].f.family === "property" && !/^\d{4}-\d{2}-\d{2}$/.test(rows[fn].f.doc_date || ""));
+  if (nodate.length) {
+    if (!await confirmBox(t("sort_nodate_q").replace("{n}", nodate.length), t("sort_file_all").replace("{n}", list.length))) return;
+    const today = new Date().toISOString().slice(0, 10);
+    nodate.forEach(fn => { rows[fn].f.doc_date = today; autoExpiry(rows[fn].f); recheck(rows[fn]); });
+  }
+  await fileRows(list, false);
+  await loadSort();
+  if (!procFiles(sortPid).length) toast(t("sort_all_done"));
+}
 
 /* ---------------------------------------------------------------- archive */
 function fillFilters() {

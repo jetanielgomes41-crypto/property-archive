@@ -733,3 +733,53 @@ Object.assign(T.es, {
   prop_form_help: "Con el artículo y el número registral el programa reconoce solo los documentos de este inmueble. La referencia y la dirección dan nombre a la carpeta del proceso.",
   exp_props_note: "Solo las facturas van al gestor. Los documentos de los procesos salen en el dosier zip de cada proceso."
 });
+
+// V2.1: the review screen of one process
+Object.assign(T.pt, {
+  auto_done: "feito ao arquivar",
+  reading_one: "A ler...",
+  sort_title: "Por arquivar", sort_help: "O programa leu cada ficheiro e pôs no sítio o que reconheceu. Selecione os que faltam (Ctrl ou Shift para vários) e clique na linha certa, ou arraste. Duplo clique abre o ficheiro grande.",
+  sort_file_all: "Arquivar tudo ({n})", sort_unknown_h: "Por identificar", sort_none_unknown: "Tudo identificado. Confira as linhas à direita e arquive.",
+  sort_selected: "{n} selecionado(s): clique na linha onde ficam.", sort_clear: "Limpar seleção", sort_common: "Em todas as etapas",
+  sort_empty: "Não há ficheiros por arquivar neste processo.", sort_unknown: "Por identificar", sort_nodate: "sem data", sort_unassign: "Voltar a por identificar",
+  sort_undo: "Arrumação", sort_nodate_q: "{n} documento(s) sem data de emissão. Usar a data de hoje? Pode corrigir depois no separador Documentos.",
+  sort_all_done: "Tudo arquivado neste processo.", fam_invoice_one: "Fatura", waiting_n: "{n} por arquivar",
+  stage_done: "{s}: todos os documentos e tarefas estão feitos.", proc_waiting: "{n} ficheiro(s) à espera de ser arquivados neste processo.", proc_sort_open: "Arrumar agora",
+  bulk_type: "Documento para os marcados", bulk_type_done: "{n} ficheiro(s): {t}"
+});
+Object.assign(T.en, {
+  auto_done: "done on filing",
+  reading_one: "Reading...",
+  sort_title: "To file", sort_help: "The program read every file and placed what it recognised. Select the rest (Ctrl or Shift for several) and click the right line, or drag. Double click opens the file large.",
+  sort_file_all: "File all ({n})", sort_unknown_h: "Not identified", sort_none_unknown: "Everything identified. Check the lines on the right and file.",
+  sort_selected: "{n} selected: click the line they belong to.", sort_clear: "Clear selection", sort_common: "Every stage",
+  sort_empty: "No files waiting for this process.", sort_unknown: "Not identified", sort_nodate: "no date", sort_unassign: "Back to not identified",
+  sort_undo: "Sorting", sort_nodate_q: "{n} document(s) have no issue date. Use today's date? It can be corrected later in the Documents tab.",
+  sort_all_done: "Everything filed for this process.", fam_invoice_one: "Invoice", waiting_n: "{n} to file",
+  stage_done: "{s}: every document and task is done.", proc_waiting: "{n} file(s) waiting to be filed in this process.", proc_sort_open: "Sort now",
+  bulk_type: "Document for the ticked files", bulk_type_done: "{n} file(s): {t}"
+});
+Object.assign(T.fr, {
+  auto_done: "fait au classement",
+  reading_one: "Lecture...",
+  sort_title: "À classer", sort_help: "Le programme a lu chaque fichier et placé ce qu'il a reconnu. Sélectionnez le reste (Ctrl ou Maj pour plusieurs) et cliquez sur la bonne ligne, ou glissez. Double clic ouvre le fichier en grand.",
+  sort_file_all: "Tout classer ({n})", sort_unknown_h: "Non identifiés", sort_none_unknown: "Tout est identifié. Vérifiez les lignes à droite et classez.",
+  sort_selected: "{n} sélectionné(s) : cliquez sur leur ligne.", sort_clear: "Effacer la sélection", sort_common: "Toutes les étapes",
+  sort_empty: "Aucun fichier en attente pour ce dossier.", sort_unknown: "Non identifié", sort_nodate: "sans date", sort_unassign: "Remettre en non identifiés",
+  sort_undo: "Tri", sort_nodate_q: "{n} document(s) sans date d'émission. Utiliser la date du jour ? Elle se corrige ensuite dans l'onglet Documents.",
+  sort_all_done: "Tout est classé pour ce dossier.", fam_invoice_one: "Facture", waiting_n: "{n} à classer",
+  stage_done: "{s} : tous les documents et tâches sont faits.", proc_waiting: "{n} fichier(s) en attente d'être classés dans ce dossier.", proc_sort_open: "Trier maintenant",
+  bulk_type: "Document pour les fichiers cochés", bulk_type_done: "{n} fichier(s) : {t}"
+});
+Object.assign(T.es, {
+  auto_done: "hecho al archivar",
+  reading_one: "Leyendo...",
+  sort_title: "Por archivar", sort_help: "El programa leyó cada archivo y colocó lo que reconoció. Seleccione el resto (Ctrl o Mayús para varios) y pulse la línea correcta, o arrastre. Doble clic abre el archivo en grande.",
+  sort_file_all: "Archivar todo ({n})", sort_unknown_h: "Sin identificar", sort_none_unknown: "Todo identificado. Revise las líneas de la derecha y archive.",
+  sort_selected: "{n} seleccionado(s): pulse la línea donde van.", sort_clear: "Borrar selección", sort_common: "En todas las etapas",
+  sort_empty: "No hay archivos pendientes en este proceso.", sort_unknown: "Sin identificar", sort_nodate: "sin fecha", sort_unassign: "Volver a sin identificar",
+  sort_undo: "Ordenación", sort_nodate_q: "{n} documento(s) sin fecha de emisión. ¿Usar la fecha de hoy? Se puede corregir luego en la pestaña Documentos.",
+  sort_all_done: "Todo archivado en este proceso.", fam_invoice_one: "Factura", waiting_n: "{n} por archivar",
+  stage_done: "{s}: todos los documentos y tareas están hechos.", proc_waiting: "{n} archivo(s) esperando ser archivados en este proceso.", proc_sort_open: "Ordenar ahora",
+  bulk_type: "Documento para los marcados", bulk_type_done: "{n} archivo(s): {t}"
+});

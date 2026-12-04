@@ -4,6 +4,18 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V2.1.0
+Install: update file (drop it onto the window) or full download
+- Every process has its own inbox: files dropped into a process wait there, and the board card and the process screen show how many
+- New review screen "Por arquivar": the program reads every file and places what it recognised on its line (stage documents, photos, identification, other, invoices); the rest waits in "Por identificar"
+- Select one or many files (Ctrl or Shift) and click a line, or drag them; double click opens the file large; one button files everything
+- Files dropped elsewhere that the program recognises for one process open that process's review screen; otherwise it asks which process, then opens it
+- Tasks that wait for a document tick themselves when it is filed (certidão, caderneta, CPCV, commission invoice...)
+- A document 15 days from expiring in an open process gets a renewal task in its stage, due on the expiry day
+- When every document and task of the current stage is done, the process offers to move to the next stage
+- Inbox: one document kind for all ticked files at once
+- Small pictures of PDF pages in the review screen
+
 ## V2.0.1
 Install: update file (drop it onto the window) or full download
 - Fixed: on some computers the own window did not open after installing ("Failed to resolve Python.Runtime.Loader.Initialize") and the fallback window showed "127.0.0.1 refused to connect". Windows marks downloaded files as coming from the internet and the window engine refuses a marked DLL; the program now removes that mark from its own files (once per version, and when installing)

@@ -61,7 +61,7 @@ app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "2.0.1"
+APP_VERSION = "2.1.0"
 read_cache = {}
 uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
@@ -171,8 +171,17 @@ def state():
                 categories=cats, doc_types=core.DOC_TYPES, **property_state(s))
 
 
+renewal_checked = [""]
+
+
 def property_state(s):
     """The properties with how complete their documents are, the alerts, and the lists the screens need."""
+    if renewal_checked[0] != time.strftime("%Y-%m-%d %H"):       # renewal tasks: checked once an hour, not on every screen update
+        renewal_checked[0] = time.strftime("%Y-%m-%d %H")
+        try:
+            core.renewal_tasks(s)
+        except Exception as e:
+            print("renewal tasks:", repr(e), flush=True)
     con = core.db(s)
     try:
         props = core.list_properties(con)
@@ -954,6 +963,17 @@ def _preview_response(path):
     for i in range(3):                              # a page that failed once usually works a moment later
         try:
             w = int(request.args.get("w", 0) or 0)
+            if w and os.path.splitext(path)[1].lower() not in core.IMAGE_EXT:    # small picture of a PDF's first page
+                from PIL import Image
+                png, _ = render_page(path, page)
+                with Image.open(io.BytesIO(png)) as im:
+                    im = im.convert("RGB")
+                    im.thumbnail((w * 2, w * 3))
+                    bio = io.BytesIO()
+                    im.save(bio, "JPEG", quality=80)
+                r = Response(bio.getvalue(), mimetype="image/jpeg")
+                r.headers["Cache-Control"] = "max-age=600"
+                return r
             if w and os.path.splitext(path)[1].lower() in core.IMAGE_EXT:     # small picture for the photo strip
                 from PIL import Image, ImageOps
                 with Image.open(path) as im:
@@ -1103,6 +1123,8 @@ def doc_unfile(doc_id):
     except Exception as e:
         os.remove(dest)
         return err("err_generic", 500, detail=str(e))
+    if d.get("property_id"):                          # back in the inbox of the process it came from
+        uploads_for[os.path.basename(dest)] = d["property_id"]
     return jsonify(ok=True, file=os.path.basename(dest))
 
 
