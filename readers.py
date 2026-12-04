@@ -364,7 +364,7 @@ PROP_SIGNS = [
     ("cpcv", r"contrato[\s-]*promessa de compra e venda|promitentes?[\s-]*vendedor|promitentes?[\s-]*comprador|\bcpcv\b"),
     ("contrato_arrendamento", r"contrato de arrendamento|\bsenhorio\b|\barrendatario\b|\barrendamento urbano\b"),
     ("contrato_mediacao", r"contrato de mediacao imobiliaria|mediacao imobiliaria|\bami\s*n|regime exclusivo|\bmediadora?\b"),
-    ("escritura", r"\bescritura\b|documento particular autenticado|titulo de compra e venda|casa pronta"),
+    ("escritura", r"\bescrituras?\b|documento particular autenticado|titulo de compra e venda|casa pronta"),
     ("certidao_permanente", r"certidao permanente|registo predial|conservatoria do registo|descricao predial|predialonline|codigo de acesso"),
     ("caderneta", r"caderneta predial|artigo matricial|matriz predial|valor patrimonial|servico de financas"),
     ("certificado_energetico", r"certificado energetico|certificado de desempenho energetico|\badene\b|classe energetica|certificacao energetica|pre-certificado"),
@@ -396,7 +396,7 @@ def _iso(txt):
     else:
         m = re.fullmatch(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})", txt)
         if not m:
-            m2 = re.fullmatch(r"(\d{1,2}) de ([a-z]+) de (\d{4})", txt)
+            m2 = re.fullmatch(r"(\d{1,2}) ?de ?([a-z]+?) ?de ?(\d{4})", txt)
             if not m2 or m2.group(2) not in _MONTHS_PT:
                 return ""
             d, mo, y = int(m2.group(1)), _MONTHS_PT[m2.group(2)], int(m2.group(3))
@@ -408,9 +408,15 @@ def _iso(txt):
         return ""
 
 
-def _find_date(pt, patterns):
+def _sq(pat):
+    """The same pattern for text read from a scan with the spaces lost ("CADERNETAPREDIAL"): spaces become optional."""
+    return pat.replace(r"\b", "").replace(r"\s*", "").replace(r"\s+", "").replace(r"[\s-]*", "-?").replace(" ", "")
+
+
+def _find_date(pt, patterns, sq=False):
     for pat in patterns:
-        m = re.search(pat + r"\s*[:\-]?\s*(?:a|em|de)?\s*" + r"(\d{1,2}[/.\-]\d{1,2}[/.\-]\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2} de [a-z]+ de \d{4})", pt)
+        full = pat + r"\s*[:\-]?\s*(?:a|em|de)?\s*" + r"(\d{1,2}[/.\-]\d{1,2}[/.\-]\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2} de [a-z]+ de \d{4})"
+        m = re.search(_sq(full) if sq else full, pt)
         if m:
             v = _iso(m.group(1))
             if v:
@@ -418,30 +424,37 @@ def _find_date(pt, patterns):
     return ""
 
 
-def classify_property(text, filename=""):
+def classify_property(text, filename="", ocr=False):
     """What kind of property document this is, with the dates and numbers that identify it.
-    Returns {} when nothing points to a property document."""
+    Returns {} when nothing points to a property document. Text read from a scan may have lost its spaces;
+    then every pattern is used with optional spaces."""
     pt = _plain(text)
+    sq = bool(ocr and pt.strip())
+    if sq:
+        pt = re.sub(r"\s+", "", pt)
+    R = (lambda p: _sq(p)) if sq else (lambda p: p)
     fn = _plain(os.path.splitext(os.path.basename(filename or ""))[0]).replace("_", " ").replace("-", " ")
     head = fn + " " + pt[:900]
     scores = {}
     for key, pat in PROP_SIGNS:
-        n = 3 * len(re.findall(pat, head)) + len(re.findall(pat, pt[900:20000]))
+        n = 3 * len(re.findall(pat, fn)) + 3 * len(re.findall(R(pat), pt[:900])) + len(re.findall(R(pat), pt[900:20000]))
         if n:
             scores[key] = scores.get(key, 0) + n
     out = {}
+    if sq:
+        out["ocr_squashed"] = True
     if scores:
         out["prop_type"] = max(scores, key=lambda k: (scores[k], -[x[0] for x in PROP_SIGNS].index(k)))
         out["prop_score"] = scores[out["prop_type"]]
-    exp = _find_date(pt, [r"v[a]lid[oa]s? ate", r"data de validade", r"validade(?: do certificado)?", r"valido ate", r"caduca em"])
+    exp = _find_date(pt, [r"v[a]lid[oa]s? ate", r"data de validade", r"validade(?: do certificado)?", r"valido ate", r"caduca em"], sq)
     if exp:
         out["expires"] = exp
     issued = _find_date(pt, [r"data de emissao", r"emitid[oa] em", r"data do pedido", r"pedido em", r"subscrita em", r"data de registo do certificado",
-                             r"\bem\b \d{1,2} de [a-z]+ de \d{4}"])
+                             r"\bem\b \d{1,2} de [a-z]+ de \d{4}"], sq)
     if not issued:
         # Contracts end with the place and date of signing: "Rio Maior, 15 de outubro de 2026". Otherwise the most
         # recent date in the text that is not the end of validity and not in the future.
-        longs = [_iso(m.group(0)) for m in re.finditer(r"\d{1,2} de (?:%s) de \d{4}" % "|".join(_MONTHS_PT), pt)]
+        longs = [_iso(m.group(0)) for m in re.finditer(R(r"\d{1,2} de (?:%s) de \d{4}" % "|".join(_MONTHS_PT)), pt)]
         longs = [d for d in longs if d and d != exp]
         if longs:
             issued = longs[-1]
@@ -453,16 +466,16 @@ def classify_property(text, filename=""):
                 issued = max(nums)
     if issued:
         out["doc_date"] = issued
-    m = re.search(r"artigo(?: matricial)?(?: urbano| rustico)?\s*(?:n\.?\s*[o\u00ba\u00b0]?\.?)?\s*[:.]?\s*([urUR]?-?\d{1,6})", pt)
+    m = re.search(R(r"artigo(?: matricial)?(?: urbano| rustico)?\s*(?:n\.?\s*[o\u00ba\u00b0]?\.?)?\s*[:.]?\s*([urUR]?-?\d{1,6})"), pt)
     if m:
         out["artigo"] = m.group(1)
-    m = re.search(r"descricao(?: predial)?\s*(?:n\.?\s*[o\u00ba\u00b0]?\.?)?\s*[:.]?\s*(\d{1,6})", pt)
+    m = re.search(R(r"descricao(?: predial)?\s*(?:n\.?\s*[o\u00ba\u00b0]?\.?)?\s*[:.]?\s*(\d{1,6})"), pt)
     if m:
         out["descricao"] = m.group(1)
-    m = re.search(r"(?:n\.?\s*[o\u00ba\u00b0]?\s*(?:do )?certificado|certificado n\.?\s*[o\u00ba\u00b0]?)\s*[:.]?\s*([a-z]{0,4}\d{6,}[a-z0-9]*)", pt)
+    m = re.search(R(r"(?:n\.?\s*[o\u00ba\u00b0]?\s*(?:do )?certificado|certificado n\.?\s*[o\u00ba\u00b0]?)\s*[:.]?\s*([a-z]{0,4}\d{6,}[a-z0-9]*)"), pt)
     if m:
         out["number"] = m.group(1).upper()
-    m = re.search(r"\b([a-z]{2}-\d{4}-\d{5}-\d{6}-\d{6})\b", pt)     # access code of a certidão permanente
+    m = re.search(r"([a-z]{2}-\d{4}-\d{5}-\d{6}-\d{6})", pt)     # access code of a certidão permanente
     if m and not out.get("number"):
         out["number"] = m.group(1).upper()
     return out
@@ -505,6 +518,11 @@ def read_document(path):
             if r:
                 sources.append(r)
                 break
+    ocr = False
+    if len(text.strip()) < 40 and images:            # a scan: the page is a picture, read the words in it
+        t2 = ocr_text(images[:2])
+        if t2.strip():
+            text, ocr = t2, True
     if text.strip():
         sources.append(parse_text(text))
     order = {"at_qr": 0, "es_qr": 0, "facturx": 1, "swiss_qr": 2, "epc_qr": 3, "text": 4}
@@ -524,7 +542,7 @@ def read_document(path):
         except ValueError:
             found.pop("doc_date")
     # Invoice or property document. A tax QR code or e-invoice data means an invoice; otherwise the words decide.
-    prop = classify_property(text, path)
+    prop = classify_property(text, path, ocr=ocr)
     found["prop"] = prop
     structured = found["source"] in ("at_qr", "es_qr", "swiss_qr", "facturx")
     inv_words = len(re.findall(r"\b(fatura|factura|facture|invoice|recibo|nota de credito|rechnung)\b", _plain(text)[:3000]))
@@ -536,8 +554,11 @@ def read_document(path):
         found["family"] = "invoice"
     else:
         found["family"] = "property"          # a scan without text: most of what is scanned here is property paperwork
+    page_types = []
+    if ext == ".pdf" and 2 <= page_count <= 12 and not structured:
+        page_types = pages_by_title(raw, page_count)
     return {"found": found, "sources": [r["source"] for r in sources], "has_text": bool(text.strip()), "qr": qrs, "pages": page_count,
-            "text": text[:20000]}
+            "text": text[:20000], "ocr": ocr, "page_types": page_types}
 
 
 def pdf_text(path, max_pages=30):
@@ -552,3 +573,88 @@ def pdf_text(path, max_pages=30):
         return "\n".join((p.extract_text() or "") for p in reader.pages[:max_pages])[:60000]
     except Exception:
         return ""
+
+
+# ---------------------------------------------------------------- reading scans (OCR)
+_OCR = {"engine": None, "failed": False}
+_OCR_LOCK = threading.Lock()
+
+
+def ocr_text(images):
+    """The words on scanned pages, read by the text recognition built into the program. '' when it is not available."""
+    if _OCR["failed"]:
+        return ""
+    try:
+        import numpy as np
+        with _OCR_LOCK:
+            if _OCR["engine"] is None:
+                from rapidocr_onnxruntime import RapidOCR
+                _OCR["engine"] = RapidOCR()
+            out = []
+            for im in images:
+                im = im.convert("RGB")
+                k = 1800 / max(im.size)
+                if k < 1:
+                    im = im.resize((int(im.size[0] * k), int(im.size[1] * k)))
+                res, _ = _OCR["engine"](np.array(im))
+                out.append("\n".join(r[1] for r in (res or [])))
+            return "\n".join(out)
+    except Exception as e:
+        print("OCR not available:", repr(e), flush=True)
+        _OCR["failed"] = True
+        return ""
+
+
+
+# Documents that start with their own title page; only these split a scan in several documents.
+TITLE_TYPES = {"caderneta", "certidao_permanente", "certificado_energetico", "licenca_utilizacao", "ficha_tecnica", "cpcv", "contrato_mediacao",
+               "contrato_arrendamento", "escritura", "condominio", "distrate", "imi", "procuracao", "habilitacao", "id_owner"}
+
+
+def pages_by_title(raw, n):
+    """For a PDF of a few pages: the kind of document each page starts, read from the title at its top (None: no title,
+    a page that continues the one before). Several titles in one file mean several documents scanned together."""
+    out = []
+    try:
+        from pypdf import PdfReader
+        reader = PdfReader(io.BytesIO(raw))
+        texts = [(reader.pages[i].extract_text() or "") for i in range(n)]
+    except Exception:
+        texts = [""] * n
+    for i in range(n):
+        t, ocr = texts[i], False
+        if len(t.strip()) < 40:
+            imgs = pdf_page_images_at(raw, i)
+            t, ocr = ocr_text(imgs) if imgs else "", True
+        top = "\n".join(t.strip().splitlines()[:2])          # the title area
+        c = classify_property(top, "", ocr=ocr) if top else {}
+        out.append(c.get("prop_type") if c.get("prop_score", 0) >= 3 and c.get("prop_type") in TITLE_TYPES else None)
+    return out
+
+
+def pdf_page_images_at(raw, i, dpi=200):
+    try:
+        import pypdfium2 as pdfium
+        with PDF_LOCK:
+            pdf = pdfium.PdfDocument(raw)
+            try:
+                bm = pdf[i].render(scale=dpi / 72)
+                im = bm.to_pil().convert("RGB")
+                bm.close()
+            finally:
+                pdf.close()
+        return [im]
+    except Exception:
+        return []
+
+
+def split_groups(page_types):
+    """Consecutive pages that belong together: a page with its own title starts a new document."""
+    groups, cur = [], None
+    for i, k in enumerate(page_types):
+        if not groups or (k and k != cur):
+            groups.append([i])
+            cur = k or cur
+        else:
+            groups[-1].append(i)
+    return groups if len([g for g in groups]) > 1 and len({k for k in page_types if k}) > 1 else []

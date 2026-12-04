@@ -8,3 +8,4 @@ certifi
 truststore
 pyinstaller
 pywebview
+# reading scans (installed separately by the build, optional): rapidocr_onnxruntime

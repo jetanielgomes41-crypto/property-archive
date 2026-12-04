@@ -104,6 +104,9 @@ DEFAULT_SETTINGS = {
     "month_folder": "number_name",   # number_name: "11. Novembro" (calendar order); name: "Novembro"
     "month_folders_v": 2,            # Property Archive starts with numbered month folders, nothing to move
     "prop_name_pattern": "{type}_{ref}_{date}",
+    "auto_file": True,               # V3: a document the program is sure about is filed at once
+    "ia_inbox": "",                  # Invoice Archive's inbox (empty: found by itself)
+    "ia_auto": False,                # copy every expense receipt to Invoice Archive when it is filed
     "alert_days": 30,                # a document that expires within this many days is shown as "expires soon"
     "stage_docs": None,              # None: the default lists (STAGE_DOCS); else {stage: [document kinds]}
     "stage_tasks": None,             # None: the default starting tasks (STAGE_TASKS); else {stage: [titles]}
@@ -211,6 +214,8 @@ CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY, property_id INTEGER, st
 CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, property_id INTEGER, ts TEXT, user TEXT, text TEXT);
 CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY, name TEXT, tax TEXT, phone TEXT, email TEXT, address TEXT, note TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS process_people(property_id INTEGER, person_id INTEGER, role TEXT);
+CREATE TABLE IF NOT EXISTS expenses(id INTEGER PRIMARY KEY, property_id INTEGER, exp_date TEXT, category TEXT, supplier TEXT,
+  supplier_tax TEXT, amount TEXT, note TEXT, doc_id INTEGER, sent_ia TEXT DEFAULT '', created TEXT, user TEXT, removed INTEGER DEFAULT 0);
 """
 
 
@@ -1253,7 +1258,7 @@ PROP_TYPES = [
     ("id_client", "reserva", 0, "ids"), ("cpcv", "reserva", 0, ""), ("sinal", "reserva", 0, ""), ("credito", "reserva", 0, ""),
     ("escritura", "escritura", 0, ""), ("distrate", "escritura", 0, ""),
     ("contrato_arrendamento", "arrendamento", 0, ""), ("caucao", "arrendamento", 0, ""),
-    ("fatura_comissao", "fecho", 0, ""),
+    ("fatura_comissao", "fecho", 0, ""), ("despesa", "", 0, "expenses"),
     ("prop_other", "", 0, ""),
 ]
 PROP_TYPE_KEYS = [t[0] for t in PROP_TYPES]
@@ -1314,7 +1319,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Contrato de mediação", "ficha_angariacao": "Ficha de angariação", "ficha_visita": "Ficha de visita",
            "avaliacao": "Avaliação", "proposta": "Proposta", "cpcv": "CPCV", "sinal": "Comprovativo de sinal", "credito": "Crédito e avaliação bancária",
            "escritura": "Escritura ou DPA", "contrato_arrendamento": "Contrato de arrendamento", "caucao": "Caução e rendas",
-           "id_client": "Identificação do cliente", "photos": "Fotografias", "prop_other": "Outro documento", "fatura_comissao": "Fatura da comissão"},
+           "id_client": "Identificação do cliente", "photos": "Fotografias", "prop_other": "Outro documento", "fatura_comissao": "Fatura da comissão", "despesa": "Despesa (recibo)"},
     "en": {"caderneta": "Property tax record (caderneta)", "certidao_permanente": "Land registry certificate", "licenca_utilizacao": "Use licence",
            "certificado_energetico": "Energy certificate", "ficha_tecnica": "Housing technical sheet", "plantas": "Floor plans",
            "condominio": "Condominium statement", "imi": "Property tax (IMI)", "distrate": "Mortgage and release",
@@ -1322,7 +1327,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Mediation contract", "ficha_angariacao": "Listing sheet", "ficha_visita": "Visit sheet",
            "avaliacao": "Valuation", "proposta": "Offer", "cpcv": "Promissory contract (CPCV)", "sinal": "Deposit receipt", "credito": "Loan and bank valuation",
            "escritura": "Deed", "contrato_arrendamento": "Lease contract", "caucao": "Deposit and rents",
-           "id_client": "Client identification", "photos": "Photos", "prop_other": "Other document", "fatura_comissao": "Commission invoice"},
+           "id_client": "Client identification", "photos": "Photos", "prop_other": "Other document", "fatura_comissao": "Commission invoice", "despesa": "Expense (receipt)"},
     "es": {"caderneta": "Ficha catastral (caderneta)", "certidao_permanente": "Nota del registro (certidão)", "licenca_utilizacao": "Licencia de uso",
            "certificado_energetico": "Certificado energético", "ficha_tecnica": "Ficha técnica de la vivienda", "plantas": "Planos",
            "condominio": "Certificado de la comunidad", "imi": "IMI e impuestos", "distrate": "Hipoteca y cancelación",
@@ -1330,7 +1335,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Contrato de mediación", "ficha_angariacao": "Ficha de captación", "ficha_visita": "Ficha de visita",
            "avaliacao": "Valoración", "proposta": "Oferta", "cpcv": "Contrato de arras (CPCV)", "sinal": "Justificante de arras", "credito": "Préstamo y tasación",
            "escritura": "Escritura", "contrato_arrendamento": "Contrato de alquiler", "caucao": "Fianza y rentas",
-           "id_client": "Identificación del cliente", "photos": "Fotos", "prop_other": "Otro documento", "fatura_comissao": "Factura de comisión"},
+           "id_client": "Identificación del cliente", "photos": "Fotos", "prop_other": "Otro documento", "fatura_comissao": "Factura de comisión", "despesa": "Gasto (recibo)"},
     "fr": {"caderneta": "Fiche fiscale (caderneta)", "certidao_permanente": "Extrait du registre foncier", "licenca_utilizacao": "Permis d'habiter",
            "certificado_energetico": "Certificat énergétique", "ficha_tecnica": "Fiche technique du logement", "plantas": "Plans",
            "condominio": "Attestation de copropriété", "imi": "Impôt foncier (IMI)", "distrate": "Hypothèque et mainlevée",
@@ -1338,7 +1343,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Mandat de vente", "ficha_angariacao": "Fiche de rentrée", "ficha_visita": "Bon de visite",
            "avaliacao": "Estimation", "proposta": "Offre", "cpcv": "Promesse de vente (CPCV)", "sinal": "Reçu d'acompte", "credito": "Prêt et estimation bancaire",
            "escritura": "Acte de vente", "contrato_arrendamento": "Bail", "caucao": "Caution et loyers",
-           "id_client": "Identité du client", "photos": "Photos", "prop_other": "Autre document", "fatura_comissao": "Facture de commission"},
+           "id_client": "Identité du client", "photos": "Photos", "prop_other": "Autre document", "fatura_comissao": "Facture de commission", "despesa": "Dépense (reçu)"},
 }
 STAGE_NAMES = {
     "pt": {"angariacao": "Angariação", "mediacao": "Contrato de mediação", "preparacao": "Preparação", "comercializacao": "Comercialização",
@@ -1351,13 +1356,13 @@ STAGE_NAMES = {
            "reserva": "Réservation et CPCV", "escritura": "Acte", "arrendamento": "Location", "fecho": "Clôture"},
 }
 PROP_WORDS = {
-    "pt": {"processes": "Processos", "archive": "Arquivo", "photos": "Fotografias", "ids": "Identificação", "invoices": "Faturas",
+    "pt": {"processes": "Processos", "archive": "Arquivo", "photos": "Fotografias", "ids": "Identificação", "invoices": "Faturas", "expenses": "Despesas",
            "checklist": "Lista de documentos", "withdrawn": "Retirados"},
-    "en": {"processes": "Processes", "archive": "Archive", "photos": "Photos", "ids": "Identification", "invoices": "Invoices",
+    "en": {"processes": "Processes", "archive": "Archive", "photos": "Photos", "ids": "Identification", "invoices": "Invoices", "expenses": "Expenses",
            "checklist": "Document checklist", "withdrawn": "Withdrawn"},
-    "es": {"processes": "Procesos", "archive": "Archivo", "photos": "Fotos", "ids": "Identificación", "invoices": "Facturas",
+    "es": {"processes": "Procesos", "archive": "Archivo", "photos": "Fotos", "ids": "Identificación", "invoices": "Facturas", "expenses": "Gastos",
            "checklist": "Lista de documentos", "withdrawn": "Retirados"},
-    "fr": {"processes": "Dossiers", "archive": "Archives", "photos": "Photos", "ids": "Identité", "invoices": "Factures",
+    "fr": {"processes": "Dossiers", "archive": "Archives", "photos": "Photos", "ids": "Identité", "invoices": "Factures", "expenses": "Dépenses",
            "checklist": "Liste des documents", "withdrawn": "Retirés"},
 }
 ROLES = ["owner", "buyer", "tenant", "notary", "bank", "lawyer", "other"]
@@ -1867,7 +1872,9 @@ def save_task(t):
                 tid = con.execute("INSERT INTO tasks(property_id, stage, title, due, done_at, done_by, created, sort) VALUES(?,?,?,?,?,?,?,?)",
                                   (pid, stage, title, due, "", "", now(), n)).lastrowid
                 plog(con, pid, "task_added", {"task": title})
+            moved = complete_stages(con, get_property(con, pid)) if t.get("done") else ""
             con.commit()
+            LAST_MOVE["stage"] = moved
             return tid
         finally:
             con.close()
@@ -2096,7 +2103,14 @@ def file_property_doc(src_path, f, force=False):
             log(con, doc_id, "filed", {"file": rel, "sha256": digest, "from": os.path.basename(src_path), "property": p["id"],
                                        "ref": p["ref"], "user": current_user(s), "forced_duplicate": bool(dups)})
             tick_tasks(con, p["id"], f["doc_type"])
+            learn_numbers(con, p, f)
+            exp_id = None
+            if f["doc_type"] == "despesa":
+                exp_id = add_expense(con, {"property_id": p["id"], "exp_date": f["doc_date"], "category": f.get("exp_cat") or guess_exp_cat(f),
+                                           "supplier": f.get("party_short") or f.get("party_name") or "", "supplier_tax": f.get("party_tax") or "",
+                                           "amount": f.get("total") or "", "note": f.get("note") or "", "doc_id": doc_id}, s)
             advanced = auto_advance(con, p, f)
+            advanced = complete_stages(con, p, s) or advanced
             con.commit()
         except Exception:
             if made:
@@ -2114,7 +2128,12 @@ def file_property_doc(src_path, f, force=False):
             os.remove(src_path)
         except OSError:
             pass
-        return {"id": doc_id, "rel_path": rel, "rel_path2": "", "advanced": advanced}
+        if exp_id and s.get("ia_auto"):
+            try:
+                send_to_ia([exp_id])
+            except Exception as e:
+                print("Invoice Archive copy failed:", repr(e), flush=True)
+        return {"id": doc_id, "rel_path": rel, "rel_path2": "", "advanced": advanced, "expense": exp_id}
 
 
 def auto_advance(con, p, f):
@@ -2816,3 +2835,251 @@ def zip_documents(ids, dest):
             used.add(name)
             z.write(src, name)
     return {"path": dest, "count": len(used)}
+
+
+
+# ---------------------------------------------------------------- expenses of a process (internal control)
+EXP_CATS = ["photo_video", "fuel", "advertising", "travel", "fees", "other"]
+EXP_WORDS = [("fuel", r"combustivel|gasoleo|gasolina|galp|repsol|\bbp\b|cepsa|prio\b|abastecimento"),
+             ("advertising", r"publicidade|banner|lona|placa|anuncio|idealista|imovirtual|casa sapo|flyer|impressao"),
+             ("photo_video", r"fotografia|video|filmagem|drone|producao|eiger"),
+             ("fees", r"certidao|registo|conservatoria|adene|certificado energetico|emolumento|taxa|predial"),
+             ("travel", r"portagem|via verde|estacionamento|parque|comboio|cp\b|hotel|alojamento|refeicao")]
+
+
+def guess_exp_cat(f):
+    txt = plain(" ".join(str(f.get(k) or "") for k in ("party_short", "party_name", "note", "category")))
+    for k, pat in EXP_WORDS:
+        if re.search(pat, txt):
+            return k
+    return "other"
+
+
+def add_expense(con, e, s=None):
+    cur = con.execute("INSERT INTO expenses(property_id, exp_date, category, supplier, supplier_tax, amount, note, doc_id, created, user) "
+                      "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                      (int(e["property_id"]), e.get("exp_date") or date.today().isoformat(), e.get("category") if e.get("category") in EXP_CATS else "other",
+                       str(e.get("supplier") or "").strip(), str(e.get("supplier_tax") or "").strip(), money_str(e.get("amount")),
+                       str(e.get("note") or "").strip(), e.get("doc_id"), now(), current_user(s or get_settings())))
+    plog(con, int(e["property_id"]), "expense", {"supplier": e.get("supplier"), "amount": e.get("amount")})
+    return cur.lastrowid
+
+
+def money_str(v):
+    """'1.234,50', '1234.5' or 1234.5 -> '1234.50'."""
+    t = str(v if v is not None else "").strip().replace("\u20ac", "").replace(" ", "")
+    if not t:
+        return ""
+    if "," in t:
+        t = t.replace(".", "").replace(",", ".")
+    try:
+        return "%.2f" % float(t)
+    except ValueError:
+        return ""
+
+
+def list_expenses(con, pid):
+    return rows(con.execute("SELECT e.*, d.rel_path FROM expenses e LEFT JOIN documents d ON d.id=e.doc_id "
+                            "WHERE e.property_id=? AND e.removed=0 ORDER BY e.exp_date DESC, e.id DESC", (pid,)))
+
+
+def save_expense(e):
+    s = get_settings()
+    with lock:
+        con = db(s)
+        try:
+            if not con.execute("SELECT 1 FROM properties WHERE id=?", (int(e.get("property_id") or 0),)).fetchone():
+                raise ValueError("err_prop_missing")
+            if e.get("exp_date"):
+                date.fromisoformat(e["exp_date"])
+            if not money_str(e.get("amount")):
+                raise ValueError("err_amount")
+            if e.get("id"):
+                con.execute("UPDATE expenses SET exp_date=?, category=?, supplier=?, supplier_tax=?, amount=?, note=? WHERE id=?",
+                            (e.get("exp_date") or date.today().isoformat(), e.get("category") if e.get("category") in EXP_CATS else "other",
+                             str(e.get("supplier") or "").strip(), str(e.get("supplier_tax") or "").strip(), money_str(e.get("amount")),
+                             str(e.get("note") or "").strip(), int(e["id"])))
+                eid = int(e["id"])
+            else:
+                eid = add_expense(con, e, s)
+            con.commit()
+            return {"id": eid}
+        except ValueError as x:
+            if str(x).startswith("Invalid isoformat"):
+                raise ValueError("err_date")
+            raise
+        finally:
+            con.close()
+
+
+def delete_expense(eid):
+    s = get_settings()
+    with lock:
+        con = db(s)
+        try:
+            r = con.execute("SELECT property_id FROM expenses WHERE id=?", (eid,)).fetchone()
+            con.execute("UPDATE expenses SET removed=1 WHERE id=?", (eid,))
+            if r:
+                plog(con, r[0], "expense_removed", {"id": eid})
+            con.commit()
+        finally:
+            con.close()
+
+
+def expenses_xlsx(pid, lang="pt"):
+    """The expenses of a process in Excel: date, what, supplier, tax number, amount, receipt file."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+    s = get_settings()
+    con = db(s)
+    try:
+        p = get_property(con, pid)
+        ex = list_expenses(con, pid)
+    finally:
+        con.close()
+    head = {"pt": ["Data", "Tipo", "Fornecedor", "NIF", "Valor (EUR)", "Nota", "Recibo"],
+            "en": ["Date", "Kind", "Supplier", "Tax number", "Amount (EUR)", "Note", "Receipt"],
+            "fr": ["Date", "Type", "Fournisseur", "N. fiscal", "Montant (EUR)", "Note", "Reçu"],
+            "es": ["Fecha", "Tipo", "Proveedor", "NIF", "Importe (EUR)", "Nota", "Recibo"]}.get(lang) or ["Date", "Kind", "Supplier", "Tax", "Amount", "Note", "Receipt"]
+    cats = EXP_CAT_NAMES.get(lang) or EXP_CAT_NAMES["en"]
+    wb = Workbook()
+    ws = wb.active
+    ws.title = (p["ref"] or "Despesas")[:30]
+    ws.append([f"{p['ref']} - {p.get('address') or ''}"])
+    ws["A1"].font = Font(bold=True, size=13)
+    ws.append([])
+    ws.append(head)
+    for c in ws[3]:
+        c.font = Font(bold=True)
+    total = 0.0
+    for e in ex:
+        v = float(e["amount"] or 0)
+        total += v
+        ws.append([e["exp_date"], cats.get(e["category"], e["category"]), e["supplier"], e["supplier_tax"], v, e["note"], (e.get("rel_path") or "").split("/")[-1]])
+        ws.cell(ws.max_row, 5).number_format = "#,##0.00"
+    ws.append([])
+    ws.append(["", "", "", "Total", total])
+    ws.cell(ws.max_row, 4).font = Font(bold=True)
+    ws.cell(ws.max_row, 5).font = Font(bold=True)
+    ws.cell(ws.max_row, 5).number_format = "#,##0.00"
+    for col, w in zip("ABCDEFG", (12, 20, 32, 14, 14, 30, 40)):
+        ws.column_dimensions[col].width = w
+    bio = io.BytesIO()
+    wb.save(bio)
+    return bio.getvalue(), p
+
+
+EXP_CAT_NAMES = {
+    "pt": {"photo_video": "Fotografia e vídeo", "fuel": "Combustível", "advertising": "Publicidade e placas", "travel": "Deslocações",
+           "fees": "Certidões e taxas", "other": "Outro"},
+    "en": {"photo_video": "Photo and video", "fuel": "Fuel", "advertising": "Advertising and signs", "travel": "Travel",
+           "fees": "Certificates and fees", "other": "Other"},
+    "fr": {"photo_video": "Photo et vidéo", "fuel": "Carburant", "advertising": "Publicité et panneaux", "travel": "Déplacements",
+           "fees": "Certificats et taxes", "other": "Autre"},
+    "es": {"photo_video": "Foto y vídeo", "fuel": "Combustible", "advertising": "Publicidad y carteles", "travel": "Desplazamientos",
+           "fees": "Certificados y tasas", "other": "Otro"},
+}
+
+
+# ---------------------------------------------------------------- link to Invoice Archive
+def ia_inbox(s=None):
+    """Invoice Archive's inbox folder: the one set here, or the one Invoice Archive uses on this computer."""
+    s = s or get_settings()
+    if s.get("ia_inbox"):
+        return os.path.abspath(os.path.expanduser(s["ia_inbox"]))
+    homes = []
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
+        homes.append(os.path.join(base, "Programs", "InvoiceArchive"))
+    elif sys.platform == "darwin":
+        homes.append(os.path.expanduser("~/Library/Application Support/InvoiceArchive"))
+    for h in homes:
+        f = os.path.join(h, "data", "settings.json")
+        if os.path.isfile(f):
+            try:
+                with open(f, encoding="utf-8") as fh:
+                    st = json.load(fh)
+                if st.get("inbox"):
+                    return os.path.abspath(os.path.expanduser(st["inbox"]))
+                lib = st.get("library") or os.path.join(documents_dir(), "Invoice Archive")
+                return os.path.join(os.path.abspath(os.path.expanduser(lib)), "_Inbox")
+            except (OSError, ValueError):
+                pass
+    lib = os.path.join(documents_dir(), "Invoice Archive")
+    return os.path.join(lib, "_Inbox") if os.path.isdir(lib) else ""
+
+
+def send_to_ia(ids):
+    """Copies the receipts of these expenses into Invoice Archive's inbox (named REF_supplier_file)."""
+    s = get_settings()
+    dest = ia_inbox(s)
+    if not dest:
+        raise ValueError("err_ia_missing")
+    os.makedirs(dest, exist_ok=True)
+    sent = 0
+    with lock:
+        con = db(s)
+        try:
+            for eid in ids:
+                e = con.execute("SELECT e.*, d.rel_path, d.rel_path2, p.ref FROM expenses e LEFT JOIN documents d ON d.id=e.doc_id "
+                                "LEFT JOIN properties p ON p.id=e.property_id WHERE e.id=?", (int(eid),)).fetchone()
+                if not e or not e["rel_path"]:
+                    continue
+                src = doc_abs(s, dict(e))
+                if not os.path.exists(src):
+                    continue
+                base, ext = os.path.splitext(os.path.basename(src))
+                target = unique_path(dest, clean_part(f"{e['ref']}_{base}", s["replace_char"]), ext)
+                shutil.copyfile(src, target)
+                make_writable(target)
+                con.execute("UPDATE expenses SET sent_ia=? WHERE id=?", (now(), int(eid)))
+                plog(con, e["property_id"], "expense_sent_ia", {"id": eid, "to": target})
+                sent += 1
+            con.commit()
+        finally:
+            con.close()
+    return {"sent": sent, "folder": dest}
+
+
+
+LAST_MOVE = {"stage": ""}
+
+
+def complete_stages(con, p, s=None):
+    """When every document the current stage asks for is there (or not applicable) and every task of it is done,
+    the process moves on to the next stage, as many times as that holds. Fecho is the end: closing stays a choice."""
+    if not p or p.get("archived_year") or p.get("state", "open") != "open":
+        return ""
+    s = s or get_settings()
+    st = stages_of(p)
+    moved = ""
+    for _ in range(len(st)):
+        cur = st.index(p["stage"]) if p["stage"] in st else 0
+        if cur >= len(st) - 1:
+            break
+        docs = property_docs(con, p["id"])
+        cl = [c for c in checklist(s, p, docs, None, property_invoices(con, p["id"])) if c["stage"] == p["stage"]]
+        if any(c["state"] not in ("ok", "soon", "na") for c in cl):
+            break
+        open_tasks = con.execute("SELECT COUNT(*) FROM tasks WHERE property_id=? AND stage=? AND (done_at IS NULL OR done_at='')",
+                                 (p["id"], p["stage"])).fetchone()[0]
+        if open_tasks:
+            break
+        nxt = st[cur + 1]
+        con.execute("UPDATE properties SET stage=?, updated=? WHERE id=?", (nxt, now(), p["id"]))
+        plog(con, p["id"], "stage", {"from": p["stage"], "to": nxt, "auto": "complete"})
+        p["stage"] = nxt
+        moved = nxt
+    return moved
+
+
+
+def learn_numbers(con, p, f):
+    """A filed caderneta or certidão tells the process its article and registry numbers when it did not have them,
+    so the next documents of the same property are recognised by themselves."""
+    for k, types in (("artigo", ("caderneta", "certidao_permanente", "cpcv", "escritura")), ("descricao", ("certidao_permanente", "cpcv", "escritura"))):
+        v = str(f.get(k) or "").strip()
+        if v and not (p.get(k) or "").strip() and f.get("doc_type") in types:
+            con.execute(f"UPDATE properties SET {k}=?, updated=? WHERE id=?", (v, now(), p["id"]))
+            plog(con, p["id"], "learned", {k: v})
+            p[k] = v

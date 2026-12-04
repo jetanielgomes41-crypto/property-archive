@@ -886,3 +886,130 @@ Object.assign(T.pt, {pp_search: "Procurar nos documentos"}); Object.assign(T.en,
 Object.assign(T.fr, {pp_search: "Chercher dans les documents"}); Object.assign(T.es, {pp_search: "Buscar en los documentos"});
 Object.assign(T.pt, {set_agency: "A sua empresa"}); Object.assign(T.en, {set_agency: "Your company"});
 Object.assign(T.fr, {set_agency: "Votre entreprise"}); Object.assign(T.es, {set_agency: "Su empresa"});
+/* V3.0 */
+Object.assign(T.pt, {
+  tab_queue: "Por identificar", tab_ids: "Identificação", tab_expenses: "Despesas",
+  queue_n: "{n} ficheiro(s) por identificar", queue_n_short: "{n} por identificar", queue_help: "O programa arquivou sozinho o que reconheceu. Estes precisam de uma resposta sua.",
+  queue_open: "Identificar agora", queue_all: "Todos", queue_noproc: "Sem processo", queue_empty: "Nada por identificar.",
+  queue_empty_help: "Largue ficheiros ou uma pasta em qualquer sítio da janela. O que o programa reconhecer é arquivado sozinho; o resto aparece aqui.",
+  queue_page_help: "Escolha o processo e o documento, Enter arquiva e passa ao seguinte. Ctrl ou Shift na fila em baixo para vários.",
+  queue_what: "Que documento é?", queue_many: "{n} ficheiros selecionados", queue_many_h: "{n} ficheiros selecionados: a escolha vale para todos",
+  queue_file_n: "Arquivar {n}", queue_need: "Falta escolher o processo ou o documento.", queue_more_fields: "Ver em grande com todos os campos",
+  optional: "opcional", read_ocr: "lido de uma digitalização", split_pages: "Separar páginas ({n})", split_title: "Separar este PDF",
+  split_help: "Este PDF tem {n} páginas. Escreva que páginas formam cada documento, por exemplo 1-2, 3, 4-5. Vazio: uma página por ficheiro.",
+  split_go: "Separar", split_done: "{n} ficheiro(s) novos para identificar.",
+  filed_auto_n: "arquivado(s) automaticamente", left_to_identify: "{n} por identificar",
+  stage_past: "Concluída", stage_later: "Mais tarde", stage_change: "Mudar etapa...", stage_change_q: "Passar o processo para \"{s}\"?",
+  all_done_close: "Tudo feito nesta etapa final. Pode fechar e arquivar o processo.",
+  proc_waiting2: "{n} ficheiro(s) deste processo à espera de identificação.", proc_drop_help2: "O que o programa reconhece é arquivado logo no sítio certo.",
+  add_this: "Juntar", add_newer: "Juntar novo", add_photos: "Juntar fotografias", no_photos: "Ainda não há fotografias.", no_ids: "Ainda não há documentos de identificação.",
+  comm_expected: "Comissão prevista", exp_result: "Fica", exp_cat: "Tipo", exp_supplier: "Fornecedor", exp_amount: "Valor", exp_receipt: "Recibo",
+  exp_see: "ver", exp_sent: "no Invoice Archive", exp_no_receipt: "sem recibo", exp_none: "Ainda não há despesas neste processo.", exp_new: "Nova despesa",
+  exp_add: "Guardar despesa", exp_add_file: "Guardar com recibo...", exp_drop_help: "Uma fatura de fornecedor largada no processo também vira despesa sozinha.",
+  exp_xlsx: "Exportar para Excel", exp_send_n: "Enviar {n} recibo(s) para o Invoice Archive", exp_sent_n: "{n} recibo(s) copiados para o Invoice Archive.",
+  exp_del_q: "Apagar esta despesa? O recibo fica arquivado.", exp_ia_where: "Recibos para o Invoice Archive vão para: {p}",
+  exp_ia_none: "Invoice Archive não encontrado neste computador. Pode indicar a pasta de entrada dele em Definições.", err_amount: "Escreva o valor.",
+  err_ia_missing: "A pasta de entrada do Invoice Archive não está definida.", err_ia_copy: "Não foi possível copiar para o Invoice Archive.",
+  err_split_pdf: "Só PDFs podem ser separados.", err_split_parts: "Páginas mal escritas. Exemplo: 1-2, 3",
+  pv_fix: "Corrigir", set_filing: "Arquivar e Invoice Archive", set_auto_file: "Arquivar sozinho o que o programa reconhece com certeza",
+  set_auto_file_help: "Desligado: tudo passa por Por identificar.", set_ia_inbox: "Pasta de entrada do Invoice Archive", set_ia_none: "não encontrada",
+  set_ia_found: "Em uso: {p}", set_ia_none_help: "Não encontrado neste computador. Escolha a pasta de entrada do Invoice Archive para enviar recibos.",
+  set_ia_auto: "Enviar cada recibo de despesa para o Invoice Archive ao arquivar"
+});
+Object.assign(T.en, {
+  tab_queue: "To identify", tab_ids: "Identification", tab_expenses: "Expenses",
+  queue_n: "{n} file(s) to identify", queue_n_short: "{n} to identify", queue_help: "The program filed what it recognised by itself. These need an answer from you.",
+  queue_open: "Identify now", queue_all: "All", queue_noproc: "No process", queue_empty: "Nothing to identify.",
+  queue_empty_help: "Drop files or a folder anywhere on the window. What the program recognises is filed by itself; the rest shows here.",
+  queue_page_help: "Choose the process and the document, Enter files it and goes to the next one. Ctrl or Shift in the strip below for several.",
+  queue_what: "Which document is it?", queue_many: "{n} files selected", queue_many_h: "{n} files selected: the choice applies to all",
+  queue_file_n: "File {n}", queue_need: "Choose the process and the document first.", queue_more_fields: "See it large with every field",
+  optional: "optional", read_ocr: "read from a scan", split_pages: "Split pages ({n})", split_title: "Split this PDF",
+  split_help: "This PDF has {n} pages. Type which pages make each document, for example 1-2, 3, 4-5. Empty: one page per file.",
+  split_go: "Split", split_done: "{n} new file(s) to identify.",
+  filed_auto_n: "filed automatically", left_to_identify: "{n} to identify",
+  stage_past: "Done", stage_later: "Later", stage_change: "Change stage...", stage_change_q: "Move the process to \"{s}\"?",
+  all_done_close: "Everything is done in this last stage. You can close and archive the process.",
+  proc_waiting2: "{n} file(s) of this process waiting to be identified.", proc_drop_help2: "What the program recognises is filed in the right place at once.",
+  add_this: "Add", add_newer: "Add newer", add_photos: "Add photos", no_photos: "No photos yet.", no_ids: "No identification documents yet.",
+  comm_expected: "Expected commission", exp_result: "Left", exp_cat: "Kind", exp_supplier: "Supplier", exp_amount: "Amount", exp_receipt: "Receipt",
+  exp_see: "see", exp_sent: "in Invoice Archive", exp_no_receipt: "no receipt", exp_none: "No expenses in this process yet.", exp_new: "New expense",
+  exp_add: "Save expense", exp_add_file: "Save with receipt...", exp_drop_help: "A supplier invoice dropped in the process becomes an expense by itself too.",
+  exp_xlsx: "Export to Excel", exp_send_n: "Send {n} receipt(s) to Invoice Archive", exp_sent_n: "{n} receipt(s) copied to Invoice Archive.",
+  exp_del_q: "Delete this expense? The receipt stays filed.", exp_ia_where: "Receipts for Invoice Archive go to: {p}",
+  exp_ia_none: "Invoice Archive not found on this computer. You can set its inbox folder in Settings.", err_amount: "Type the amount.",
+  err_ia_missing: "Invoice Archive's inbox folder is not set.", err_ia_copy: "Could not copy to Invoice Archive.",
+  err_split_pdf: "Only PDFs can be split.", err_split_parts: "Pages not understood. Example: 1-2, 3",
+  pv_fix: "Correct", set_filing: "Filing and Invoice Archive", set_auto_file: "File by itself what the program recognises for sure",
+  set_auto_file_help: "Off: everything goes through To identify.", set_ia_inbox: "Invoice Archive inbox folder", set_ia_none: "not found",
+  set_ia_found: "In use: {p}", set_ia_none_help: "Not found on this computer. Choose Invoice Archive's inbox folder to send receipts.",
+  set_ia_auto: "Send every expense receipt to Invoice Archive when it is filed"
+});
+Object.assign(T.fr, {
+  tab_queue: "À identifier", tab_ids: "Identité", tab_expenses: "Dépenses",
+  queue_n: "{n} fichier(s) à identifier", queue_n_short: "{n} à identifier", queue_help: "Le programme a classé seul ce qu'il a reconnu. Ceux-ci attendent votre réponse.",
+  queue_open: "Identifier maintenant", queue_all: "Tous", queue_noproc: "Sans dossier", queue_empty: "Rien à identifier.",
+  queue_empty_help: "Déposez des fichiers ou un dossier n'importe où sur la fenêtre. Ce que le programme reconnaît est classé seul ; le reste apparaît ici.",
+  queue_page_help: "Choisissez le dossier et le document, Entrée classe et passe au suivant. Ctrl ou Maj dans la bande du bas pour plusieurs.",
+  queue_what: "Quel document est-ce ?", queue_many: "{n} fichiers sélectionnés", queue_many_h: "{n} fichiers sélectionnés : le choix vaut pour tous",
+  queue_file_n: "Classer {n}", queue_need: "Choisissez d'abord le dossier et le document.", queue_more_fields: "Voir en grand avec tous les champs",
+  optional: "facultatif", read_ocr: "lu sur un scan", split_pages: "Séparer les pages ({n})", split_title: "Séparer ce PDF",
+  split_help: "Ce PDF a {n} pages. Indiquez quelles pages forment chaque document, par exemple 1-2, 3, 4-5. Vide : une page par fichier.",
+  split_go: "Séparer", split_done: "{n} nouveau(x) fichier(s) à identifier.",
+  filed_auto_n: "classé(s) automatiquement", left_to_identify: "{n} à identifier",
+  stage_past: "Terminée", stage_later: "Plus tard", stage_change: "Changer d'étape...", stage_change_q: "Passer le dossier à « {s} » ?",
+  all_done_close: "Tout est fait dans cette dernière étape. Vous pouvez clôturer et archiver le dossier.",
+  proc_waiting2: "{n} fichier(s) de ce dossier en attente d'identification.", proc_drop_help2: "Ce que le programme reconnaît est classé tout de suite au bon endroit.",
+  add_this: "Ajouter", add_newer: "Ajouter plus récent", add_photos: "Ajouter des photos", no_photos: "Pas encore de photos.", no_ids: "Pas encore de pièces d'identité.",
+  comm_expected: "Commission prévue", exp_result: "Reste", exp_cat: "Type", exp_supplier: "Fournisseur", exp_amount: "Montant", exp_receipt: "Reçu",
+  exp_see: "voir", exp_sent: "dans Invoice Archive", exp_no_receipt: "sans reçu", exp_none: "Pas encore de dépenses dans ce dossier.", exp_new: "Nouvelle dépense",
+  exp_add: "Enregistrer la dépense", exp_add_file: "Enregistrer avec reçu...", exp_drop_help: "Une facture fournisseur déposée dans le dossier devient aussi une dépense toute seule.",
+  exp_xlsx: "Exporter vers Excel", exp_send_n: "Envoyer {n} reçu(s) à Invoice Archive", exp_sent_n: "{n} reçu(s) copiés dans Invoice Archive.",
+  exp_del_q: "Supprimer cette dépense ? Le reçu reste classé.", exp_ia_where: "Les reçus pour Invoice Archive vont dans : {p}",
+  exp_ia_none: "Invoice Archive introuvable sur cet ordinateur. Vous pouvez indiquer son dossier d'entrée dans Réglages.", err_amount: "Indiquez le montant.",
+  err_ia_missing: "Le dossier d'entrée d'Invoice Archive n'est pas défini.", err_ia_copy: "Copie vers Invoice Archive impossible.",
+  err_split_pdf: "Seuls les PDF peuvent être séparés.", err_split_parts: "Pages non comprises. Exemple : 1-2, 3",
+  pv_fix: "Corriger", set_filing: "Classement et Invoice Archive", set_auto_file: "Classer seul ce que le programme reconnaît avec certitude",
+  set_auto_file_help: "Désactivé : tout passe par À identifier.", set_ia_inbox: "Dossier d'entrée d'Invoice Archive", set_ia_none: "introuvable",
+  set_ia_found: "Utilisé : {p}", set_ia_none_help: "Introuvable sur cet ordinateur. Choisissez le dossier d'entrée d'Invoice Archive pour envoyer les reçus.",
+  set_ia_auto: "Envoyer chaque reçu de dépense à Invoice Archive au classement"
+});
+Object.assign(T.es, {
+  tab_queue: "Por identificar", tab_ids: "Identificación", tab_expenses: "Gastos",
+  queue_n: "{n} archivo(s) por identificar", queue_n_short: "{n} por identificar", queue_help: "El programa archivó solo lo que reconoció. Estos necesitan una respuesta suya.",
+  queue_open: "Identificar ahora", queue_all: "Todos", queue_noproc: "Sin proceso", queue_empty: "Nada por identificar.",
+  queue_empty_help: "Suelte archivos o una carpeta en cualquier parte de la ventana. Lo que el programa reconoce se archiva solo; el resto aparece aquí.",
+  queue_page_help: "Elija el proceso y el documento, Enter lo archiva y pasa al siguiente. Ctrl o Mayús en la tira de abajo para varios.",
+  queue_what: "¿Qué documento es?", queue_many: "{n} archivos seleccionados", queue_many_h: "{n} archivos seleccionados: la elección vale para todos",
+  queue_file_n: "Archivar {n}", queue_need: "Elija primero el proceso y el documento.", queue_more_fields: "Verlo en grande con todos los campos",
+  optional: "opcional", read_ocr: "leído de un escaneo", split_pages: "Separar páginas ({n})", split_title: "Separar este PDF",
+  split_help: "Este PDF tiene {n} páginas. Escriba qué páginas forman cada documento, por ejemplo 1-2, 3, 4-5. Vacío: una página por archivo.",
+  split_go: "Separar", split_done: "{n} archivo(s) nuevos por identificar.",
+  filed_auto_n: "archivado(s) automáticamente", left_to_identify: "{n} por identificar",
+  stage_past: "Terminada", stage_later: "Más tarde", stage_change: "Cambiar etapa...", stage_change_q: "¿Pasar el proceso a \"{s}\"?",
+  all_done_close: "Todo hecho en esta última etapa. Puede cerrar y archivar el proceso.",
+  proc_waiting2: "{n} archivo(s) de este proceso esperando identificación.", proc_drop_help2: "Lo que el programa reconoce se archiva enseguida en su sitio.",
+  add_this: "Añadir", add_newer: "Añadir más reciente", add_photos: "Añadir fotos", no_photos: "Aún no hay fotos.", no_ids: "Aún no hay documentos de identificación.",
+  comm_expected: "Comisión prevista", exp_result: "Queda", exp_cat: "Tipo", exp_supplier: "Proveedor", exp_amount: "Importe", exp_receipt: "Recibo",
+  exp_see: "ver", exp_sent: "en Invoice Archive", exp_no_receipt: "sin recibo", exp_none: "Aún no hay gastos en este proceso.", exp_new: "Nuevo gasto",
+  exp_add: "Guardar gasto", exp_add_file: "Guardar con recibo...", exp_drop_help: "Una factura de proveedor soltada en el proceso también se convierte en gasto sola.",
+  exp_xlsx: "Exportar a Excel", exp_send_n: "Enviar {n} recibo(s) a Invoice Archive", exp_sent_n: "{n} recibo(s) copiados a Invoice Archive.",
+  exp_del_q: "¿Borrar este gasto? El recibo queda archivado.", exp_ia_where: "Los recibos para Invoice Archive van a: {p}",
+  exp_ia_none: "Invoice Archive no encontrado en este ordenador. Puede indicar su carpeta de entrada en Ajustes.", err_amount: "Escriba el importe.",
+  err_ia_missing: "La carpeta de entrada de Invoice Archive no está definida.", err_ia_copy: "No se pudo copiar a Invoice Archive.",
+  err_split_pdf: "Solo se pueden separar PDFs.", err_split_parts: "Páginas no entendidas. Ejemplo: 1-2, 3",
+  pv_fix: "Corregir", set_filing: "Archivo e Invoice Archive", set_auto_file: "Archivar solo lo que el programa reconoce con seguridad",
+  set_auto_file_help: "Desactivado: todo pasa por Por identificar.", set_ia_inbox: "Carpeta de entrada de Invoice Archive", set_ia_none: "no encontrada",
+  set_ia_found: "En uso: {p}", set_ia_none_help: "No encontrado en este ordenador. Elija la carpeta de entrada de Invoice Archive para enviar recibos.",
+  set_ia_auto: "Enviar cada recibo de gasto a Invoice Archive al archivarlo"
+});
+Object.assign(T.pt, {h_expense: "Despesa", h_expense_removed: "Despesa apagada", h_expense_sent_ia: "Recibo enviado para o Invoice Archive"});
+Object.assign(T.en, {h_expense: "Expense", h_expense_removed: "Expense deleted", h_expense_sent_ia: "Receipt sent to Invoice Archive"});
+Object.assign(T.fr, {h_expense: "Dépense", h_expense_removed: "Dépense supprimée", h_expense_sent_ia: "Reçu envoyé à Invoice Archive"});
+Object.assign(T.es, {h_expense: "Gasto", h_expense_removed: "Gasto borrado", h_expense_sent_ia: "Recibo enviado a Invoice Archive"});
+Object.assign(T.pt, {found_by_sibling: "Veio na mesma digitalização que outro documento deste processo", h_learned: "Número aprendido de um documento", h_inbox_split: "Digitalização separada"});
+Object.assign(T.en, {found_by_sibling: "Came in the same scan as another document of this process", h_learned: "Number learned from a document", h_inbox_split: "Scan split"});
+Object.assign(T.fr, {found_by_sibling: "Venu dans le même scan qu'un autre document de ce dossier", h_learned: "Numéro appris d'un document", h_inbox_split: "Scan séparé"});
+Object.assign(T.es, {found_by_sibling: "Vino en el mismo escaneo que otro documento de este proceso", h_learned: "Número aprendido de un documento", h_inbox_split: "Escaneo separado"});
+Object.assign(T.pt, {stage_missing_docs: "Etapa passada com documentos em falta"}); Object.assign(T.en, {stage_missing_docs: "Stage passed with documents missing"});
+Object.assign(T.fr, {stage_missing_docs: "Étape passée avec des documents manquants"}); Object.assign(T.es, {stage_missing_docs: "Etapa pasada con documentos que faltan"});

@@ -157,7 +157,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .bannerx:hover{border-color:var(--red);color:var(--red)}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--white);color:var(--black);padding:11px 20px;border-radius:5px;font-size:14.5px;display:none;z-index:20;max-width:70%;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .toast.bad{background:var(--red);color:var(--white)}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:30}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:60}
 .modal .box{background:var(--panel);border:1px solid var(--shadow);border-top:3px solid var(--red);border-radius:6px;padding:22px 24px;max-width:560px;width:90%}
 .modal ul{padding-left:18px;color:var(--glacier);font-size:13.5px;word-break:break-all}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#262626;border-radius:5px}::-webkit-scrollbar-track{background:transparent}
@@ -229,6 +229,27 @@ tr.ir .dupline{color:#FF4040}
 .propform .grid3>div,.propform .grid2>div{min-width:0}
 /* V2: board, process screen */
 .board{display:flex;gap:12px;padding:14px 20px 20px;overflow-x:auto;flex:1;min-height:0;align-items:flex-start}
+.qpage{display:flex;flex-direction:column;flex:1;min-height:0;padding:12px 20px 0}
+.qhead{display:flex;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.qmain{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:16px;flex:1;min-height:0}
+.qpv{background:#050505;border:1px solid var(--line);border-radius:6px;min-height:0;display:flex;cursor:zoom-in}
+.qform{overflow:auto;min-height:0;padding-right:4px}
+.qform h3{margin:14px 0 6px}
+.qtypes{display:flex;flex-wrap:wrap;gap:5px}
+.qtypes button{background:#111;border:1px solid var(--shadow);color:var(--white);border-radius:4px;padding:6px 9px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.qtypes button:hover{border-color:var(--glacier)}
+.qtypes button.on{background:var(--red);border-color:var(--red)}
+.qgroup{font-size:11px;color:var(--glacier);text-transform:uppercase;letter-spacing:.5px;margin:10px 0 4px;font-family:var(--sub);font-weight:700}
+.qstrip{display:flex;gap:8px;overflow-x:auto;padding:10px 0 12px;border-top:1px solid var(--line);margin-top:10px;flex:none}
+.qth{flex:none;width:96px;border:2px solid #222;border-radius:5px;padding:4px;cursor:pointer;background:#0a0a0a;user-select:none}
+.qth img{width:100%;height:110px;object-fit:cover;object-position:top;background:#fff;border-radius:2px;pointer-events:none}
+.qth .ql{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.qth.cur{border-color:var(--white)}
+.qth.sel{border-color:var(--red);background:#1a0000}
+.qth.ready .ql{color:#00B050}
+.qth.reading{opacity:.5}
+.qfoot{display:flex;gap:8px;margin-top:14px;align-items:center;flex-wrap:wrap;position:sticky;bottom:0;background:var(--black,#000);padding:10px 0;border-top:1px solid var(--line);z-index:2}
+.step .sn.warn{background:#FFB000;border-color:#FFB000;color:#000}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 20px 10px}
 .chips button{background:#111;border:1px solid var(--shadow);color:var(--glacier);border-radius:14px;padding:4px 12px;font-size:12.5px;cursor:pointer}
 .chips button.on{background:var(--white);color:#000;border-color:var(--white)}
@@ -263,6 +284,14 @@ tr.ir .dupline{color:#FF4040}
 .phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .ptitle{font-family:var(--title);font-size:22px;margin:0;font-weight:400}
 .stepper{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto}
+.stepgap{width:10px;flex:none}
+.step.extra{flex:.8;min-width:100px;border-style:dashed}
+.step.extra.sel{border-style:solid}
+.thumbs.big{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.money{display:flex;gap:14px;margin:6px 0 14px}
+.money>div{flex:1;background:#0d0d0d;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.money b{font-family:var(--title);font-size:20px;display:block;margin-top:4px}
+.money b.neg{color:#FF4040}
 .step{flex:1;min-width:120px;background:#0a0a0a;border:1px solid var(--shadow);border-radius:6px;padding:8px 10px;text-align:left;color:var(--glacier);cursor:pointer;font:inherit}
 .step .sn{display:inline-block;width:20px;height:20px;border-radius:50%;border:1px solid var(--shadow);text-align:center;font-size:11px;line-height:18px;margin-right:6px}
 .step .sl{font-family:var(--sub);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
@@ -343,7 +372,8 @@ tr.ir .dupline{color:#FF4040}
 <header>
   <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10 9 29v4h5v21h14V40h8v14h14V33h5v-4z" fill="#FFFFFF"/><rect x="18" y="35" width="7" height="7" rx="1" fill="#B8B8B8"/><rect x="39" y="35" width="7" height="7" rx="1" fill="#B8B8B8"/><circle cx="48" cy="13" r="7.5" fill="#FF0000" stroke="#000" stroke-width="2.5"/></svg><div><h1>Property Archive <span id="verLbl" class="ver"></span></h1><small><span data-t="by">by Eiger Visuals</span><span id="buildLbl"></span></small></div></div>
   <nav>
-    <button data-v="board" class="on"><span data-t="tab_procs">Processes</span><span class="badge" id="inboxCount"></span><span id="alertCount" style="display:none"></span></button>
+    <button data-v="board" class="on"><span data-t="tab_procs">Processes</span><span id="alertCount" style="display:none"></span></button>
+    <button data-v="queue"><span data-t="tab_queue">To identify</span><span class="badge" id="inboxCount"></span></button>
     <button data-v="archive"><span data-t="tab_docs">Documents</span></button>
     <button data-v="people"><span data-t="tab_people">People</span></button>
     <button data-v="settings"><span data-t="tab_settings">Settings</span></button>
@@ -390,6 +420,9 @@ tr.ir .dupline{color:#FF4040}
 
   <!-- PROCESS -->
   <section class="view" id="v-proc"><div class="ppage" id="procPage"></div></section>
+
+  <!-- TO IDENTIFY: every file the program could not file by itself -->
+  <section class="view" id="v-queue"><div class="qpage" id="queuePage"></div></section>
 
   <!-- FILES WITHOUT A PROCESS -->
   <section class="view" id="v-orph"><div class="ppage" id="orphPage"></div></section>
@@ -450,6 +483,7 @@ tr.ir .dupline{color:#FF4040}
   <button class="btn ghost small" id="pvOpen" data-t="pv_open_app">Open in its program</button>
   <button class="btn ghost small" id="pvSave" data-t="pv_save">Save a copy</button>
   <button class="btn ghost small" id="pvPrint" data-t="pv_print">Print</button>
+  <button class="btn ghost small" id="pvFix" data-t="pv_fix">Correct</button>
   <button class="btn ghost small" id="pvGoProc" data-t="pv_go_proc">Open the process</button>
   <button class="btn small" onclick="closePv()" data-t="close">Close</button></div>
   <div class="pvbody" id="pvBody"></div>
@@ -569,7 +603,8 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.da
 let curView = "board";
 function show(v) {
   curView = v;
-  const tab = {proc: "board", sort: "board", orph: "board", inbox: "board", closed: "board", personpage: "people"}[v] || v;
+  if (v === "sort" || v === "orph") { openQueue(v === "sort" ? sortPid : "none"); return; }
+  const tab = {proc: "board", closed: "board", personpage: "people", inbox: "queue"}[v] || v;
   if (v === "closed" || v === "export") { if (v === "closed") boardClosed = true; v = "board"; }
   curView = v;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === tab));
@@ -579,6 +614,7 @@ function show(v) {
   if (v === "proc") loadProc();
   if (v === "sort") loadSort();
   if (v === "orph") renderOrph();
+  if (v === "queue") renderQueue();
   if (v === "personpage") renderPersonPage();
   if (v === "people") renderPeople();
   if (v === "closed") renderClosed();
@@ -764,7 +800,7 @@ document.addEventListener("drop", async ev => {
     const all = [];
     for (const e of entries) await walkEntry(e, all);
     if (all.some(f => /(^|\/)BUILD\.txt$/.test(f.path))) { installUpdate(all); return; }
-    const docs = all.filter(f => /\.(pdf|jpe?g|png|tiff?)$/i.test(f.file.name)).map(f => f.file);
+    const docs = all.filter(f => /\.(pdf|jpe?g|png|tiff?)$/i.test(f.file.name)).map(f => { try { f.file._path = f.path; } catch (e) {} return f.file; });
     if (docs.length) upload(docs);
     return;
   }
@@ -811,9 +847,10 @@ async function installUpdate(file) {
   };
 }
 $("picker").onchange = () => { upload($("picker").files); $("picker").value = ""; };
-async function upload(files, pid) {
+let uploadPreset = {};
+async function upload(files, pid, preset) {
   const fd = new FormData();
-  for (const f of files) fd.append("files", f);
+  for (const f of files) { fd.append("files", f); fd.append("paths", f._path || ""); }
   if (pid) fd.append("property", pid);
   let j = {};
   try {
@@ -824,13 +861,9 @@ async function upload(files, pid) {
   if (j.refused && j.refused.length) toast(j.refused.join(", ") + ": PDF, JPG, PNG, TIFF", true);
   if (j.saved && j.saved.length) {
     if (pid) j.saved.forEach(n => uploadProp[n] = pid);
-    await loadInbox();
-    if (pid) { openSort(pid); return; }
+    if (preset) j.saved.forEach(n => uploadPreset[n] = preset);
     toast(t("reading_n").replace("{n}", j.saved.length));
-    for (let i = 0; i < 120 && j.saved.some(n => !rows[n] || rows[n].item.reading); i++) {      // wait until every new file is read
-      await new Promise(r => setTimeout(r, 500)); await loadInbox();
-    }
-    await askProcess(j.saved.filter(n => rows[n]));
+    await loadInbox();
   }
 }
 
@@ -960,6 +993,11 @@ async function loadInboxNow() {
       if (!it.reading) delete uploadProp[it.file];
       rows[it.file] = {item: it, f, need: it.need.slice(), checked: !it.reading && it.need.length === 0, msg: "", bad: false,
                        status: it.dup ? "duplicate" : "", dup: it.dup || null};
+      if (!it.reading && uploadPreset[it.file]) {          // "+ Add" next to a missing document: that document, of that process
+        Object.assign(f, {family: "property", doc_type: uploadPreset[it.file], sure: true});
+        if (f.doc_type === "photos" && !f.doc_date) f.doc_date = new Date().toISOString().slice(0, 10);
+        rows[it.file].preset = true; delete uploadPreset[it.file]; autoExpiry(f);
+      }
       if (!it.reading && f.family === "property") { const r = rows[it.file]; recheck(r); r.checked = !r.need.length && !r.status; }
       if (!it.reading && f.family !== "property" && f.party_tax && !f.known && f.tax_valid !== false && S.settings.online_lookup && (!f.party_name || f.guessed)) queueLookup(it.file);
       changed = true;
@@ -969,11 +1007,16 @@ async function loadInboxNow() {
   const newOrder = sortFiles(j.files.map(i => i.file).filter(passFilter));
   if (newOrder.join("\n") !== order.join("\n")) changed = true;
   order = newOrder;
-  $("inboxCount").textContent = orphanFiles().length || "";
+  $("inboxCount").textContent = queueFiles("").length || "";
   if (changed && !filing && !editingInbox()) { if (!rows[selFile]) selFile = order[0] || null; renderInbox(); }
   if (changed && !filing && !sortDrag && $("v-sort").classList.contains("on")) renderSort();
   if (changed && $("v-board").classList.contains("on")) renderBoard();
   if (changed && !sortDrag && curView === "orph") renderOrph();
+  if (changed && curView === "queue" && !editingQueue()) renderQueue();
+  // what the program is sure about is filed at once; the rest waits in "To identify"
+  const auto = Object.keys(rows).filter(fn => { const r = rows[fn]; return !r.item.reading && !r.autoTried && !r.status && !r.need.length
+    && r.f.property_id && (r.preset || (S.settings.auto_file !== false && r.f.sure)); });
+  if (auto.length && !filing) { auto.forEach(fn => rows[fn].autoTried = true); await fileRows(auto, false, true); }
 }
 /* Don't redraw the list under the cursor while someone is typing in it. */
 function editingInbox() {
@@ -1309,7 +1352,8 @@ function openFull() {
 function closeFull() {
   fullView = false; $("inboxMain").classList.remove("focus"); $("v-inbox").classList.remove("fvmode");
   renderInbox(); $("rowsWrap").scrollTop = listScroll;
-  if (sortReturn === "orph") { sortReturn = null; show("orph"); }
+  if (sortReturn === "queue") { sortReturn = null; show("queue"); }
+  else if (sortReturn === "orph") { sortReturn = null; show("orph"); }
   else if (sortReturn) { const pid = sortReturn; sortReturn = null; setProcFilter(""); openSort(pid); }
 }
 /* File or discard the invoice open in the full view, then the next one opens. */
@@ -1419,8 +1463,8 @@ async function lookupRow(fn, refresh) {
   if (!filing) renderInbox();
 }
 function fieldsOf(r) { return Object.assign({}, r.f, {party_name: r.f.party_short, party_short: r.f.party_short}); }
-let lastAdv = "";
-async function fileRows(files, force) {
+let lastAdv = "", autoRun = {n: 0, timer: null};
+async function fileRows(files, force, auto) {
   if (!files.length || filing) return;
   filing = true; renderFileBar();
   let j;
@@ -1443,7 +1487,11 @@ async function fileRows(files, force) {
   const adv = {};
   j.results.forEach(x => { if (x.advanced) adv[x.property_id] = x.advanced; });
   const advTxt = lastAdv = Object.entries(adv).map(([pid, st]) => t("stage_auto").replace("{r}", (propById(pid) || {}).ref || "").replace("{s}", stageName(st))).join(" · ");
-  toast([ok ? ok + " " + t("filed_n") + " (" + t("undo_hint") + ")" : "", dup ? dup + " " + t("dup_n") : "", bad ? bad + " " + t("err_n") : "", advTxt].filter(Boolean).join(" · "), bad > 0);
+  const left = auto ? queueFiles("").length : 0;
+  if (auto) { autoRun.n += ok; clearTimeout(autoRun.timer); autoRun.timer = setTimeout(() => { autoRun.n = 0; }, 15000); ok = autoRun.n; }
+  toast([ok ? ok + " " + t(auto ? "filed_auto_n" : "filed_n") + " (" + t("undo_hint") + ")" : "", dup ? dup + " " + t("dup_n") : "", bad ? bad + " " + t("err_n") : "", advTxt,
+         left ? t("left_to_identify").replace("{n}", left) : ""].filter(Boolean).join(" · "), bad > 0);
+  if (curView === "proc") loadProc();
   if (!rows[selFile]) selFile = nextAfter();
   await loadState(); renderInbox(); loadInbox();
 }
@@ -1840,8 +1888,9 @@ function renderBoard() {
   else list.sort((a, b) => (needsLook(b) - needsLook(a)) || (b.updated || "").localeCompare(a.updated || ""));
   // files that wait: without a process (they need one), and inside processes
   const orph = orphanFiles(), inProc = Object.keys(rows).length - orph.length;
-  $("boardWait").innerHTML = boardClosed || !(orph.length) ? "" : `<div class="waitbar2"><b>${t("orph_n").replace("{n}", orph.length)}</b>
-      <span class="muted small" style="flex:1">${t("orph_help")}</span><button class="btn small" onclick="show('orph')">${t("orph_go")}</button></div>`;
+  const qn = queueFiles("").length;
+  $("boardWait").innerHTML = boardClosed || !qn ? "" : `<div class="waitbar2"><b>${t("queue_n").replace("{n}", qn)}</b>
+      <span class="muted small" style="flex:1">${t("queue_help")}</span><button class="btn small" onclick="openQueue('')">${t("queue_open")}</button></div>`;
   const al = boardClosed ? [] : (S.alerts || []);
   $("alertBox").innerHTML = al.length ? `<div class="alerts">${al.slice(0, 40).map(a => `<div class="alertline" onclick="openProc(${a.property_id})">
       <span class="dotw ${a.state}"></span><b>${esc(a.ref)}</b><span class="muted">${esc(a.address || "")}</span><span style="flex:1"></span>
@@ -1859,13 +1908,13 @@ function renderBoard() {
           : sm.next_task ? `<div class="muted">&#9656; ${esc(sm.next_task.title)}${sm.next_task.due ? " | " + esc(fmtD(sm.next_task.due)) : ""}</div>` : ""}</div>
       <div class="small">${boardClosed ? `<span class="muted">${sm.docs || 0} ${t("prop_docs").toLowerCase()}</span>` :
         `<div class="mstep">${steps}</div><b>${cur + 1}/${st.length}</b> ${esc(stageName(p.stage))}${sm.stage_needed ? ` <span class="muted">| ${sm.stage_done}/${sm.stage_needed} ${t("docs_short")}</span>` : ""}`}</div>
-      <div style="text-align:right">${boardClosed ? "" : procFlags(sm)}${w ? ` <span class="state soon" onclick="event.stopPropagation();openSort(${p.id})">${t("waiting_n").replace("{n}", w)}</span>` : ""}</div>
+      <div style="text-align:right">${boardClosed ? "" : procFlags(sm)}${w ? ` <span class="state soon" onclick="event.stopPropagation();openQueue(${p.id})">${t("queue_n_short").replace("{n}", w)}</span>` : ""}</div>
     </div>`;
   }).join("");
   const none = !list.length;
   $("boardEmpty").style.display = none ? "" : "none";
   $("boardEmpty").textContent = none ? t(q ? "procs_none_q" : boardClosed ? "closed_none" : "board_empty") : "";
-  $("inboxCount").textContent = orph.length || "";
+  $("inboxCount").textContent = queueFiles("").length || "";
 }
 $("bOpen").onclick = () => { boardClosed = false; renderBoard(); };
 $("bClosed").onclick = () => { boardClosed = true; renderBoard(); };
@@ -1880,90 +1929,126 @@ async function openProc(id, tab) {
 async function loadProc() {
   if (!curProp) { show("board"); return; }
   try { propData = await api("/api/properties/" + curProp); } catch (e) { fail(e); show("board"); return; }
-  if (!procTab || !stagesOf(propData.property).includes(procTab)) procTab = propData.property.stage;
+  if (!procTab || !(stagesOf(propData.property).includes(procTab) || ["photos", "ids", "expenses"].includes(procTab))) procTab = propData.property.stage;
   renderProc();
 }
 function pickProp(id) { openProc(id); }
+function num(v) { const n = parseFloat(String(v || "").replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")); return isNaN(n) ? 0 : n; }
+/* The commission in euros: "5%" of the price, or an amount typed as such. */
+function commissionValue(p) {
+  const c = String(p.commission || "").trim(); if (!c) return 0;
+  if (c.includes("%")) return num(p.price) * num(c.replace("%", "")) / 100;
+  return num(c);
+}
 function renderProc() {
-  const {property: p, docs, invoices, checklist: cl, totals, tasks, notes, people, history, waiting} = propData;
+  const {property: p, docs, invoices, checklist: cl, totals, tasks, notes, people, history, expenses} = propData;
   const st = stagesOf(p), cur = st.indexOf(p.stage), open = isOpen(p);
   const byId = Object.fromEntries([...docs, ...invoices].map(d => [d.id, d]));
-  const stageCl = cl.filter(c => c.stage === procTab);
+  const isStage = st.includes(procTab);
+  const stageCl = cl.filter(c => c.stage === procTab && !["photos", "id_owner", "id_client"].includes(c.type));
   const listed = new Set(cl.filter(c => c.doc).map(c => c.doc.id));
-  const stageDocs = docs.filter(d => !listed.has(d.id) && (d.stage === procTab || (!d.stage && typeStage(d.doc_type, p) === procTab)));
+  const special = d => ["photos", "id_owner", "id_client", "despesa"].includes(d.doc_type);
+  const stageDocs = docs.filter(d => !special(d) && !listed.has(d.id) && (d.stage === procTab || (!d.stage && typeStage(d.doc_type, p) === procTab)));
   const stageTasks = tasks.filter(x => x.stage === procTab);
   const todayIso = new Date().toISOString().slice(0, 10);
+  const photos = docs.filter(d => d.doc_type === "photos"), ids = docs.filter(d => ["id_owner", "id_client"].includes(d.doc_type));
+  const expTotal = (expenses || []).reduce((a, e) => a + num(e.amount), 0), comm = commissionValue(p);
   const stepper = st.map((s, i) => {
     const c = cl.filter(x => x.stage === s && !["na", "later"].includes(x.state)), done = c.filter(x => ["ok", "soon"].includes(x.state)).length;
     const tOpen = tasks.filter(x => x.stage === s && !x.done_at).length;
     return `<button class="step ${i < cur ? "past" : ""} ${i === cur ? "now" : ""} ${s === procTab ? "sel" : ""}" onclick="procTab='${s}';renderProc()">
-      <span class="sn">${i + 1}</span><span class="sl">${esc(stageName(s))}</span>
+      <span class="sn ${i < cur && done < c.length ? "warn" : ""}" title="${i < cur && done < c.length ? esc(t("stage_missing_docs")) : ""}">${i < cur && done >= c.length ? "&#10003;" : i + 1}</span><span class="sl">${esc(stageName(s))}</span>
       <span class="sm">${[c.length ? done + "/" + c.length : "", tOpen && i <= cur ? `${tOpen} ${t("tasks_short")}` : ""].filter(Boolean).join(" &middot; ")}</span></button>`;
-  }).join("");
+  }).join("") + `<span class="stepgap"></span>` +
+    [["photos", t("photos"), photos.length], ["ids", t("tab_ids"), ids.length], ["expenses", t("tab_expenses"), expenses.length ? fmtMoney(expTotal) + " €" : ""]].map(([k, l, n]) =>
+      `<button class="step extra ${procTab === k ? "sel" : ""}" onclick="procTab='${k}';renderProc()"><span class="sl">${esc(l)}</span><span class="sm">${n || ""}</span></button>`).join("");
   const docRow = d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(propTypeName(d.doc_type))}</td><td class="muted small">${esc(fmtD(d.doc_date))}${d.expires ? " &rarr; " + esc(fmtD(d.expires)) : ""}</td>
-      <td class="muted small wrap">${esc(d.note || d.number || "")}</td></tr>`;
-  const photos = docs.filter(d => d.doc_type === "photos");
+      <td class="muted small wrap">${esc(d.note || d.number || d.party_name || "")}</td></tr>`;
+  const addBtn = (type, label) => open ? `<button class="btn ghost small" onclick="addDocsAs(${p.id}, '${type}')">+ ${esc(label || t("add_this"))}</button>` : "";
+  let main = "";
+  if (isStage) {
+    main = `<div class="card">
+      <div class="chead"><h2>${esc(stageName(procTab))}</h2>
+        ${open && procTab === p.stage ? `<span class="chip st-active">${t("stage_current")}</span>` : st.indexOf(procTab) < cur ? `<span class="chip">${t("stage_past")}</span>` : `<span class="chip">${t("stage_later")}</span>`}</div>
+      <h3>${t("prop_checklist")}</h3>
+      ${stageCl.length ? `<table class="cl"><tbody>${stageCl.map(c => {
+        const d = c.doc ? byId[c.doc.id] : null;
+        return `<tr><td class="st"><span class="state ${c.state}">${esc(stateLabel(c))}</span></td>
+          <td>${d ? `<a href="#" onclick="previewDoc(${d.id});return false">${esc(propTypeName(c.type))}</a>` : esc(propTypeName(c.type))}${c.count > 1 ? ` <span class="muted small">(${c.count})</span>` : ""}</td>
+          <td class="muted small">${d ? esc(fmtD(d.doc_date)) : ""}${d && d.expires ? " &rarr; " + esc(fmtD(d.expires)) : ""}</td>
+          <td style="text-align:right;white-space:nowrap">${open && c.type !== "fatura_comissao_x" && (!d || ["expired", "soon"].includes(c.state)) && c.state !== "na" ? addBtn(c.type, d ? t("add_newer") : t("add_this")) : ""}
+            ${!d && open ? `<button class="btn link" onclick="toggleNa(${p.id}, '${c.type}', ${c.state !== "na"})">${c.state === "na" ? t("cl_applies") : t("cl_set_na")}</button>` : ""}</td></tr>`;
+      }).join("")}</tbody></table>` : `<p class="muted small">${t("stage_no_docs")}</p>`}
+      ${stageDocs.length ? `<h3>${t("prop_other_docs")}</h3><table><tbody>${stageDocs.map(docRow).join("")}</tbody></table>` : ""}
+      <h3>${t("tasks")}</h3>
+      <div class="tasks">${stageTasks.map(x => `<div class="task ${x.done_at ? "done" : ""}">
+        <input type="checkbox" ${x.done_at ? "checked" : ""} ${open ? "" : "disabled"} onchange="taskDone(${x.id}, this.checked)">
+        <span class="tt">${esc(x.title)}${x.done_at && x.done_by && x.done_by !== "-" ? ` <span class="muted small">(${esc(x.done_by === "auto" ? t("auto_done") : x.done_by)})</span>` : ""}</span>
+        ${open ? `<input type="text" class="due ${!x.done_at && x.due && x.due < todayIso ? "late" : ""}" placeholder="${t("due")}" value="${esc(fmtD(x.due || ""))}" onchange="taskDue(${x.id}, this.value)">
+        <button class="btn link" title="${t("remove")}" onclick="taskDel(${x.id})">&times;</button>` : ""}</div>`).join("") || `<p class="muted small">${t("no_tasks")}</p>`}</div>
+      ${open ? `<div class="row" style="margin-top:8px"><input type="text" id="newTask" placeholder="${t("task_add_ph")}" onkeydown="if(event.key==='Enter')taskAdd()">
+        <button class="btn ghost small narrow" onclick="taskAdd()">+</button></div>` : ""}
+    </div>`;
+  } else if (procTab === "photos") {
+    main = `<div class="card"><div class="chead"><h2>${t("photos")} <span class="muted">${photos.length}</span></h2>${addBtn("photos", t("add_photos"))}</div>
+      ${photos.length ? `<div class="thumbs big">${photos.map(d => `<img loading="lazy" src="/preview/doc/${d.id}?w=320" onclick="previewDoc(${d.id}, procPhotos())">`).join("")}</div>`
+        : `<p class="muted small">${t("no_photos")}</p>`}</div>`;
+  } else if (procTab === "ids") {
+    main = `<div class="card"><div class="chead"><h2>${t("tab_ids")}</h2><span>${addBtn("id_owner", propTypeName("id_owner"))} ${addBtn("id_client", propTypeName("id_client"))}</span></div>
+      ${ids.length ? `<table><tbody>${ids.map(docRow).join("")}</tbody></table>` : `<p class="muted small">${t("no_ids")}</p>`}</div>`;
+  } else {
+    const unsent = (expenses || []).filter(e => e.doc_id && !e.sent_ia);
+    const cats = (S.exp_cat_names || {})[L] || (S.exp_cat_names || {}).en || {};
+    main = `<div class="card"><div class="chead"><h2>${t("tab_expenses")}</h2>
+        <span>${(expenses || []).length ? `<button class="btn ghost small" onclick="expXlsx(${p.id})">${t("exp_xlsx")}</button>` : ""}
+        ${unsent.length && S.ia_inbox ? `<button class="btn ghost small" onclick="expSend(${JSON.stringify(unsent.map(e => e.id))})">${t("exp_send_n").replace("{n}", unsent.length)}</button>` : ""}</span></div>
+      <div class="money"><div><label>${t("comm_expected")}</label><b>${comm ? fmtMoney(comm) + " €" : "&ndash;"}</b></div>
+        <div><label>${t("tab_expenses")}</label><b>${fmtMoney(expTotal) || "0,00"} €</b></div>
+        <div><label>${t("exp_result")}</label><b class="${comm - expTotal < 0 ? "neg" : ""}">${comm ? fmtMoney(comm - expTotal) + " €" : "&ndash;"}</b></div></div>
+      ${(expenses || []).length ? `<table><thead><tr><th>${t("col_date")}</th><th>${t("exp_cat")}</th><th>${t("exp_supplier")}</th><th style="text-align:right">${t("exp_amount")}</th><th>${t("exp_receipt")}</th><th></th></tr></thead><tbody>
+        ${expenses.map(e => `<tr><td>${esc(fmtD(e.exp_date))}</td><td>${esc(cats[e.category] || e.category)}</td><td class="wrap">${esc(e.supplier || "")}${e.note ? `<div class="muted small">${esc(e.note)}</div>` : ""}</td>
+          <td class="num">${fmtMoney(e.amount)} €</td>
+          <td class="small">${e.doc_id ? `<a href="#" onclick="previewDoc(${e.doc_id});return false">${t("exp_see")}</a>${e.sent_ia ? ` <span class="muted">| ${t("exp_sent")}</span>` : ""}` : `<span class="muted">${t("exp_no_receipt")}</span>`}</td>
+          <td style="text-align:right">${open ? `<button class="btn link" onclick="expDel(${e.id})">&times;</button>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="muted small">${t("exp_none")}</p>`}
+      ${open ? `<h3>${t("exp_new")}</h3>
+      <div class="grid3"><div><label>${t("col_date")}</label><input type="text" id="ex_date" placeholder="${datePh()}" value="${esc(fmtD(todayIso))}"></div>
+        <div><label>${t("exp_cat")}</label><select id="ex_cat">${(S.exp_cats || []).map(k => `<option value="${k}">${esc(cats[k] || k)}</option>`).join("")}</select></div>
+        <div><label>${t("exp_amount")} (€)</label><input type="text" id="ex_amount" placeholder="0,00"></div></div>
+      <div class="grid2"><div><label>${t("exp_supplier")}</label><input type="text" id="ex_sup"></div><div><label>${t("note")}</label><input type="text" id="ex_note"></div></div>
+      <div class="actions" style="margin-top:10px"><button class="btn" onclick="expAdd(${p.id}, false)">${t("exp_add")}</button>
+        <button class="btn ghost" onclick="expAdd(${p.id}, true)">${t("exp_add_file")}</button>
+        <span class="muted small">${t("exp_drop_help")}</span></div>` : ""}
+      ${S.ia_inbox ? `<p class="muted small" style="margin-top:10px">${t("exp_ia_where").replace("{p}", esc(S.ia_inbox))}</p>` : `<p class="muted small" style="margin-top:10px">${t("exp_ia_none")}</p>`}
+    </div>
+    ${invoices.length ? `<div class="card"><h2>${t("prop_invoices")}</h2><table><tbody>${invoices.map(d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(fmtD(d.doc_date))}</td><td><span class="kdot ${d.kind}"></span>${t(d.kind)}</td>
+      <td class="wrap">${esc(d.party_name)}</td><td class="num">${fmtMoney(d.total)} ${esc(d.currency)}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
+  }
+  const allDone = open && cur === st.length - 1 && !cl.filter(c => c.stage === p.stage && !["na", "later", "ok", "soon"].includes(c.state)).length
+    && !tasks.filter(x => x.stage === p.stage && !x.done_at && x.doc_type !== "__archive").length;
   $("procPage").innerHTML = `
     <div class="phead">
       <button class="btn ghost small" onclick="boardClosed = ${open ? "false" : "true"}; show('board')">&larr; ${t("tab_procs")}</button>
       <div style="flex:1;min-width:0"><h1 class="ptitle">${esc(p.ref)} <span class="muted" style="font-size:15px">${esc(p.address || "")}${p.place ? ", " + esc(p.place) : ""}</span></h1>
-        <div class="muted small">${t("biz_" + p.business)}${p.typology ? " | " + esc(p.typology) : ""}${p.price ? " | " + fmtMoney(p.price) + " EUR" : ""}${p.commission ? " | " + t("commission") + " " + esc(p.commission) : ""}
-        ${p.artigo ? " | " + t("prop_artigo_s") + " " + esc(p.artigo) : ""}${p.descricao ? " | " + t("prop_descricao_s") + " " + esc(p.descricao) : ""}</div></div>
+        <div class="muted small">${t("biz_" + p.business)}${p.typology ? " | " + esc(p.typology) : ""}${p.price ? " | " + fmtMoney(num(p.price)) + " €" : ""}${p.commission ? " | " + t("commission") + " " + esc(p.commission) + (comm ? " (" + fmtMoney(comm) + " €)" : "") : ""}
+        ${expTotal ? " | " + t("tab_expenses") + " " + fmtMoney(expTotal) + " €" : ""}${p.artigo ? " | " + t("prop_artigo_s") + " " + esc(p.artigo) : ""}${p.descricao ? " | " + t("prop_descricao_s") + " " + esc(p.descricao) : ""}</div></div>
       ${open ? "" : `<span class="chip st-closed">${t(p.state === "withdrawn" ? "proc_withdrawn" : "proc_done")} ${esc(p.archived_year || "")}</span>`}
       <button class="btn ghost small" onclick="propForm(propData.property)">${t("edit")}</button>
-      <button class="btn ghost small" onclick="api('/api/properties/${p.id}/open', {}).catch(fail)">${t("show_folder")}</button>
       <button class="btn ghost small" onclick="dossier(${p.id})">${t("prop_dossier")}</button>
-      ${open ? (cur < st.length - 1 ? `<button class="btn small" onclick="moveStage(${p.id}, '${st[cur + 1]}')">${t("stage_next")}: ${esc(stageName(st[cur + 1]))} &rarr;</button>`
-                : `<button class="btn small" onclick="closeProc(${p.id}, 'done')">${t("proc_close")}</button>`)
+      ${open ? `<select id="stageSel" class="small" style="width:auto"><option value="">${t("stage_change")}</option>${st.map(x => `<option value="${x}" ${x === p.stage ? "disabled" : ""}>${esc(stageName(x))}</option>`).join("")}</select>
+        ${cur === st.length - 1 ? `<button class="btn small" onclick="closeProc(${p.id}, 'done')">${t("proc_close")}</button>` : ""}`
              : `<button class="btn small" onclick="reopenProc(${p.id})">${t("proc_reopen")}</button>`}
     </div>
     <div class="stepper">${stepper}</div>
-    ${(() => {
-      if (!open || cur >= st.length - 1) return "";
-      const need = cl.filter(c => c.stage === p.stage && !["na", "later"].includes(c.state));
-      const left = need.filter(c => !["ok", "soon"].includes(c.state)).length + tasks.filter(x => x.stage === p.stage && !x.done_at).length;
-      return left ? "" : `<div class="notice same stagedone">${t("stage_done").replace("{s}", esc(stageName(p.stage)))}
-        <button class="btn small" onclick="moveStage(${p.id}, '${st[cur + 1]}')">${t("stage_next")}: ${esc(stageName(st[cur + 1]))} &rarr;</button></div>`;
-    })()}
-    ${waitingCount(p.id) ? `<div class="notice waitbar">${t("proc_waiting").replace("{n}", waitingCount(p.id))}
-        <button class="btn small" onclick="openSort(${p.id})">${t("proc_sort_open")}</button></div>` : ""}
+    ${allDone ? `<div class="notice same stagedone">${t("all_done_close")}<button class="btn small" onclick="closeProc(${p.id}, 'done')">${t("proc_close")}</button></div>` : ""}
+    ${queueCount(p.id) ? `<div class="notice waitbar">${t("proc_waiting2").replace("{n}", queueCount(p.id))}
+        <button class="btn small" onclick="openQueue(${p.id})">${t("queue_open")}</button></div>` : ""}
     <div class="pgrid">
-      <div class="pmain">
-        <div class="card">
-          <div class="chead"><h2>${esc(stageName(procTab))}</h2>
-            ${open && procTab !== p.stage ? `<button class="btn link" onclick="moveStage(${p.id}, '${procTab}')">${t("stage_set_here")}</button>` : ""}
-            ${open && procTab === p.stage ? `<span class="chip st-active">${t("stage_current")}</span>` : ""}</div>
-          <h3>${t("prop_checklist")}</h3>
-          ${stageCl.length ? `<table class="cl"><tbody>${stageCl.map(c => {
-            const d = c.doc ? byId[c.doc.id] : null;
-            return `<tr><td class="st"><span class="state ${c.state}">${esc(stateLabel(c))}</span></td>
-              <td>${d ? `<a href="#" onclick="previewDoc(${d.id});return false">${esc(propTypeName(c.type))}</a>` : esc(propTypeName(c.type))}${c.count > 1 ? ` <span class="muted small">(${c.count})</span>` : ""}</td>
-              <td class="muted small">${d ? esc(fmtD(d.doc_date)) : ""}${d && d.expires ? " &rarr; " + esc(fmtD(d.expires)) : ""}</td>
-              <td style="text-align:right">${!d && open ? `<button class="btn link" onclick="toggleNa(${p.id}, '${c.type}', ${c.state !== "na"})">${c.state === "na" ? t("cl_applies") : t("cl_set_na")}</button>` : ""}</td></tr>`;
-          }).join("")}</tbody></table>` : `<p class="muted small">${t("stage_no_docs")}</p>`}
-          ${stageDocs.length ? `<h3>${t("prop_other_docs")}</h3><table><tbody>${stageDocs.map(docRow).join("")}</tbody></table>` : ""}
-          <h3>${t("tasks")}</h3>
-          <div class="tasks">${stageTasks.map(x => `<div class="task ${x.done_at ? "done" : ""}">
-            <input type="checkbox" ${x.done_at ? "checked" : ""} ${open ? "" : "disabled"} onchange="taskDone(${x.id}, this.checked)">
-            <span class="tt">${esc(x.title)}${x.done_at && x.done_by && x.done_by !== "-" ? ` <span class="muted small">(${esc(x.done_by === "auto" ? t("auto_done") : x.done_by)})</span>` : ""}</span>
-            ${open ? `<input type="text" class="due ${!x.done_at && x.due && x.due < todayIso ? "late" : ""}" placeholder="${t("due")}" value="${esc(fmtD(x.due || ""))}" onchange="taskDue(${x.id}, this.value)">
-            <button class="btn link" title="${t("remove")}" onclick="taskDel(${x.id})">&times;</button>` : ""}</div>`).join("") || `<p class="muted small">${t("no_tasks")}</p>`}</div>
-          ${open ? `<div class="row" style="margin-top:8px"><input type="text" id="newTask" placeholder="${t("task_add_ph")}" onkeydown="if(event.key==='Enter')taskAdd()">
-            <button class="btn ghost small narrow" onclick="taskAdd()">+</button></div>` : ""}
-        </div>
-        ${photos.length ? `<div class="card"><h2>${t("photos")} <span class="muted">${photos.length}</span></h2>
-          <div class="thumbs">${photos.map(d => `<img loading="lazy" src="/preview/doc/${d.id}?w=220" onclick="previewDoc(${d.id}, procPhotos())">`).join("")}</div></div>` : ""}
-        ${invoices.length ? `<div class="card"><h2>${t("prop_invoices")}</h2>
-          ${invoices.length ? `<table><tbody>${invoices.map(d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(fmtD(d.doc_date))}</td><td><span class="kdot ${d.kind}"></span>${t(d.kind)}</td>
-            <td class="wrap">${esc(d.party_name)}</td><td class="num">${fmtMoney(d.total)} ${esc(d.currency)}</td></tr>`).join("")}</tbody></table>
-            <p class="muted small">${totals.map(x => `${t(x.kind)}: ${fmtMoney(x.sum)} ${esc(x.currency)}`).join(" &nbsp;|&nbsp; ")}</p>` : ""}</div>` : ""}
-      </div>
+      <div class="pmain">${main}</div>
       <div class="pside">
-        ${open ? `<div class="drop small" id="procDrop"><b>${t("proc_drop")}</b><div class="muted small">${t("proc_drop_help")}</div>
-          <div class="actions" style="margin-top:8px"><button class="btn small" onclick="addDocsFor(${p.id})">+ ${t("prop_add_docs")}</button>
-          ${waitingCount(p.id) ? `<button class="btn small" onclick="openSort(${p.id})">${t("proc_sort_n").replace("{n}", waitingCount(p.id))}</button>` : ""}</div></div>` : ""}
+        ${open ? `<div class="drop small" id="procDrop"><b>${t("proc_drop")}</b><div class="muted small">${t("proc_drop_help2")}</div>
+          <div class="actions" style="margin-top:8px"><button class="btn small" onclick="addDocsFor(${p.id})">+ ${t("prop_add_docs")}</button></div></div>` : ""}
         <div class="card"><h2>${t("people")}</h2>
-          ${people.map(x => `<div class="person"><div><span class="chip">${t("role_" + x.role)}</span> <b>${esc(x.name)}</b>
+          ${people.map(x => `<div class="person"><div><span class="chip">${t("role_" + x.role)}</span> <a href="#" onclick="openPerson(${x.id});return false"><b>${esc(x.name)}</b></a>
             <div class="muted small">${[x.tax, x.phone, x.email].filter(Boolean).map(esc).join(" | ")}</div></div>
             ${open ? `<button class="btn link" onclick="unlinkPerson(${p.id}, ${x.id}, '${x.role}')">&times;</button>` : ""}</div>`).join("") || `<p class="muted small">${t("no_people")}</p>`}
           ${open ? `<button class="btn ghost small" onclick="addPersonTo(${p.id})">+ ${t("person_add")}</button>` : ""}</div>
@@ -1979,10 +2064,13 @@ function renderProc() {
           <div class="actions" style="margin-top:6px"><button class="btn ghost small" onclick="noteAdd(${p.id})">${t("note_add")}</button></div>
           <div class="notes">${notes.map(n => `<div class="note"><div class="muted small">${esc(n.ts.replace("T", " ").slice(0, 16))}${n.user ? " | " + esc(n.user) : ""}</div>${esc(n.text)}</div>`).join("")}</div></div>
         <div class="card"><h2>${t("history")}</h2><div class="hist">${history.map(h => `<div>${esc(h.ts.replace("T", " ").slice(0, 16))} &nbsp; ${t("h_" + h.action) || esc(h.action)}${h.what ? ": " + esc(h.what) : ""}${h.user ? ` <span class="muted">(${esc(h.user)})</span>` : ""}</div>`).join("")}</div></div>
-        ${open ? `<div class="actions"><button class="btn link" onclick="closeProc(${p.id}, 'withdrawn')">${t("proc_withdraw")}</button>
-          ${!docs.length && !invoices.length ? `<button class="btn link" onclick="delProp(${p.id})">${t("prop_delete")}</button>` : ""}</div>` : ""}
+        <div class="actions"><button class="btn link" onclick="api('/api/properties/${p.id}/open', {}).catch(fail)">${t("show_folder")}</button>
+          ${open ? `<button class="btn link" onclick="closeProc(${p.id}, 'withdrawn')">${t("proc_withdraw")}</button>
+          ${!docs.length && !invoices.length ? `<button class="btn link" onclick="delProp(${p.id})">${t("prop_delete")}</button>` : ""}` : ""}</div>
       </div>
     </div>`;
+  if ($("stageSel")) $("stageSel").onchange = async e => { const v = e.target.value; if (!v) return;
+    if (await confirmBox(t("stage_change_q").replace("{s}", stageName(v)), t("stage_change"))) moveStage(p.id, v); else e.target.value = ""; };
   const saveDates = async () => {
     const c = $("kd_cpcv").value.trim(), d = $("kd_deed").value.trim();
     const body = Object.assign({}, propData.property, {cpcv_date: c ? parseD(c) || "x" : "", deed_date: d ? parseD(d) || "x" : ""});
@@ -1994,7 +2082,46 @@ function renderProc() {
   if (!dz) return;
   ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); dz.classList.add("over"); }));
   ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("over"); }));
-  dz.addEventListener("drop", e => { e.stopPropagation(); if (e.dataTransfer.files.length) upload(e.dataTransfer.files, p.id); });
+  dz.addEventListener("drop", async e => { e.stopPropagation(); const f = await droppedFiles(e); if (f.length) upload(f, p.id); });
+}
+/* Files dropped, with the files inside dropped folders (and their sub-folders): an old process arrives as a folder. */
+async function droppedFiles(ev) {
+  const entries = Array.from(ev.dataTransfer.items || []).map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (entries.some(x => x.isDirectory)) {
+    const all = [];
+    for (const x of entries) await walkEntry(x, all);
+    return all.filter(f => /\.(pdf|jpe?g|png|tiff?)$/i.test(f.file.name)).map(f => { try { f.file._path = f.path; } catch (e) {} return f.file; });
+  }
+  return Array.from(ev.dataTransfer.files || []).filter(f => !/\.zip$/i.test(f.name));
+}
+/* "+ Add" next to a missing document: the files chosen are that document of this process, filed at once. */
+function addDocsAs(pid, type) {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.multiple = true; inp.accept = ".pdf,.jpg,.jpeg,.png,.tif,.tiff";
+  inp.onchange = () => { if (inp.files.length) upload(inp.files, pid, type); };
+  inp.click();
+}
+async function expAdd(pid, withFile) {
+  const body = {property_id: pid, exp_date: parseD($("ex_date").value) || new Date().toISOString().slice(0, 10), category: $("ex_cat").value,
+                amount: $("ex_amount").value, supplier: $("ex_sup").value, note: $("ex_note").value};
+  if (!num(body.amount)) { toast(t("err_amount"), true); $("ex_amount").focus(); return; }
+  if (!withFile) { try { await api("/api/expenses", body); toast(t("saved")); await loadProc(); } catch (e) { fail(e); } return; }
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = ".pdf,.jpg,.jpeg,.png,.tif,.tiff";
+  inp.onchange = async () => {
+    if (!inp.files.length) return;
+    const fd = new FormData(); fd.append("file", inp.files[0]); fd.append("fields", JSON.stringify(body));
+    try { const r = await fetch("/api/expenses/with-file", {method: "POST", body: fd}); const j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error || "err_upload"), {data: j});
+      toast(t("saved")); await loadProc(); } catch (e) { fail(e); }
+  };
+  inp.click();
+}
+async function expDel(id) { if (!await confirmBox(t("exp_del_q"), t("remove"))) return; await api("/api/expenses/" + id, undefined, "DELETE"); await loadProc(); }
+async function expSend(ids) {
+  try { const r = await api("/api/expenses/send-ia", {ids}); toast(t("exp_sent_n").replace("{n}", r.sent)); await loadProc(); } catch (e) { fail(e); }
+}
+async function expXlsx(pid) {
+  try { const r = await api("/api/properties/" + pid + "/expenses.xlsx", {lang: L}); if (r.path) toast(t("saved_to").replace("{p}", r.path)); } catch (e) { fail(e); }
 }
 async function moveStage(pid, stage) {
   try { await api("/api/properties/" + pid + "/stage", {stage}); procTab = stage; await loadState(); await loadProc(); toast(t("stage_moved").replace("{s}", stageName(stage))); } catch (e) { fail(e); }
@@ -2252,6 +2379,7 @@ function pvShow() {
   $("pvPrev").style.display = $("pvNext").style.display = n > 1 ? "" : "none";
   $("pvPrev").disabled = PV.i === 0; $("pvNext").disabled = PV.i === n - 1;
   $("pvGoProc").style.display = d.property_id && curView !== "proc" ? "" : "none";
+  $("pvFix").style.display = !d.family || d.family === "property" ? "" : "none";
   const photo = pvIsImage(d);
   $("pvBody").innerHTML = `<div class="pvstage ${photo ? "photo" : ""}" id="pvStage"><div class="pvin" id="pvIn"></div></div>`;
   const u = encodeURIComponent(d.updated_at || d.filed_at || "");
@@ -2302,6 +2430,25 @@ $("pvOpen").onclick = () => api("/api/open", {doc: PV.list[PV.i].id}).catch(fail
 $("pvSave").onclick = async () => { try { const r = await api("/api/docs/" + PV.list[PV.i].id + "/save-copy", {}); if (r.path) toast(t("saved_to").replace("{p}", r.path)); } catch (e) { fail(e); } };
 $("pvPrint").onclick = async () => { try { await api("/api/docs/" + PV.list[PV.i].id + "/print", {}); toast(t("pv_printing")); } catch (e) { fail(e); } };
 $("pvGoProc").onclick = () => { const pid = PV.list[PV.i].property_id; closePv(); openProc(pid); };
+/* Corrigir: a document filed as the wrong kind, in the wrong process or with the wrong date is moved and renamed. */
+$("pvFix").onclick = async () => {
+  const d = PV.list[PV.i]; if (!d || (d.family && d.family !== "property")) return;
+  const p = propById(d.property_id);
+  modal(`<h2>${t("pv_fix")}</h2>
+    <label>${t("process")}</label><select id="fxProp">${propOptions(d.property_id, false)}</select>
+    <label>${t("prop_doc_type")}</label><select id="fxType">${propTypeOptions(d.doc_type, false, p)}</select>
+    <div class="grid2"><div><label>${t("issue_date")}</label><input type="text" id="fxDate" placeholder="${datePh()}" value="${esc(fmtD(d.doc_date || ""))}"></div>
+      <div><label>${t("valid_until")}</label><input type="text" id="fxExp" placeholder="${datePh()}" value="${esc(fmtD(d.expires || ""))}"></div></div>
+    <div class="actions"><button class="btn" id="fxGo">${t("save")}</button><button class="btn ghost" onclick="closeModal()">${t("cancel")}</button><span class="status bad" id="fxErr"></span></div>`);
+  $("fxGo").onclick = async () => {
+    const dd = $("fxDate").value.trim(), ex = $("fxExp").value.trim();
+    const body = {property_id: +$("fxProp").value, doc_type: $("fxType").value, doc_date: dd ? parseD(dd) : d.doc_date, expires: ex ? parseD(ex) : ""};
+    try { const r = await api("/api/docs/" + d.id, body); closeModal(); toast(t("saved"));
+      Object.assign(d, body, r && r.rel_path ? {rel_path: r.rel_path} : {}); pvShow();
+      await loadState(); if (curView === "proc") loadProc(); else if (curView === "archive") loadDocs(); else if (curView === "personpage") renderPersonPage();
+    } catch (e) { $("fxErr").textContent = t(e.message) || e.message; }
+  };
+};
 function procPhotos() { return (propData ? propData.docs : []).filter(d => d.doc_type === "photos"); }
 function closePv() { $("pvModal").style.display = "none"; $("pvBody").innerHTML = ""; window.onmousemove = window.onmouseup = null; }
 document.addEventListener("keydown", e => {
@@ -2327,7 +2474,7 @@ function procFiles(pid) {
   return Object.keys(rows).filter(fn => String(uploadProp[fn] || "") === String(pid) || String(rows[fn].f.property_id || "") === String(pid))
     .sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
 }
-function waitingCount(pid) { return procFiles(pid).length; }
+
 async function openSort(pid) {
   sortPid = pid; sortSel = new Set(); sortLast = null;
   show("sort");
@@ -2456,6 +2603,148 @@ document.addEventListener("keydown", e => {
   if (e.key !== "Escape" || curView !== "sort" || $("modal").style.display === "flex" || !sortSel.size) return;
   sortSel = new Set(); renderSort();
 });
+/* ---- TO IDENTIFY: one screen for every file the program did not file by itself */
+let qFilter = "", qCur = null, qSel = new Set(), qLast = null;
+function queueFiles(filter) {
+  return Object.keys(rows).filter(fn => {
+    const pid = String(rows[fn].f.property_id || uploadProp[fn] || "");
+    return filter === "" ? true : filter === "none" ? !pid : pid === String(filter);
+  }).sort((a, b) => (rows[a].item.reading - rows[b].item.reading) || a.localeCompare(b, undefined, {numeric: true}));
+}
+function queueCount(pid) { return queueFiles(String(pid)).length; }
+function waitingCount(pid) { return queueCount(pid); }
+function openQueue(filter) { qFilter = filter === undefined ? "" : String(filter); qSel = new Set(); qCur = null; show("queue"); }
+function editingQueue() { const a = document.activeElement; return !!(a && a.closest && a.closest("#queuePage") && /INPUT|TEXTAREA|SELECT/.test(a.tagName)); }
+function qTargets() { return qSel.size > 1 ? [...qSel].filter(fn => rows[fn]) : (qCur && rows[qCur] ? [qCur] : []); }
+function renderQueue() {
+  const all = queueFiles(""), files = queueFiles(qFilter);
+  if (qFilter && !files.length && all.length) { qFilter = ""; return renderQueue(); }
+  if (!files.includes(qCur)) qCur = files.find(fn => !rows[fn].item.reading) || files[0] || null;
+  qSel = new Set([...qSel].filter(fn => files.includes(fn)));
+  const counts = {};
+  all.forEach(fn => { const k = String(rows[fn].f.property_id || uploadProp[fn] || "none"); counts[k] = (counts[k] || 0) + 1; });
+  const opts = `<option value="">${t("queue_all")} (${all.length})</option>` + (counts.none ? `<option value="none" ${qFilter === "none" ? "selected" : ""}>${t("queue_noproc")} (${counts.none})</option>` : "") +
+    (S.properties || []).filter(p => counts[p.id]).map(p => `<option value="${p.id}" ${qFilter === String(p.id) ? "selected" : ""}>${esc(p.ref)} ${esc(p.address || "")} (${counts[p.id]})</option>`).join("");
+  if (!files.length) {
+    $("queuePage").innerHTML = `<div class="empty" style="margin:80px auto;text-align:center"><h2>${t("queue_empty")}</h2><p class="muted">${t("queue_empty_help")}</p>
+      <div class="actions" style="justify-content:center;margin-top:14px"><button class="btn" onclick="document.getElementById('picker').click()">${t("add_files")}</button>
+      <button class="btn ghost" onclick="show('board')">${t("tab_procs")}</button></div></div>`;
+    return;
+  }
+  const many = qSel.size > 1, tg = qTargets(), r = rows[qCur], f = r ? r.f : {};
+  const same = k => tg.length && tg.every(fn => (rows[fn].f[k] || "") === (rows[tg[0]].f[k] || "")) ? (rows[tg[0]].f[k] || "") : "";
+  const pid = same("property_id"), p = propById(pid), dt = same("doc_type");
+  const tbtn = k => `<button class="${dt === k ? "on" : ""}" data-k="${k}">${esc(propTypeName(k))}</button>`;
+  const stg = p ? stagesOf(p) : ["angariacao", "mediacao", "preparacao", "comercializacao", "reserva", "escritura", "arrendamento", "fecho"];
+  const common = ["photos", "id_owner", "id_client", "despesa", "prop_other"];
+  const groups = stg.map(x => { const ks = (S.prop_types || []).map(y => y[0]).filter(k => !common.includes(k) && (p ? typeStage(k, p) === x : ptype(k)[1] === x));
+    return ks.length ? `<div class="qgroup">${esc(stageName(x))}</div><div class="qtypes">${ks.map(tbtn).join("")}</div>` : ""; }).join("");
+  const ready = tg.filter(fn => !rows[fn].item.reading && !rows[fn].need.length);
+  const guess = !many && r && !r.item.reading ? [f.property_id && f.property_how && f.property_how !== "chosen" ? t("found_by_" + f.property_how) : "",
+    r.item.read && r.item.read.ocr ? t("read_ocr") : ""].filter(Boolean).join(" | ") : "";
+  const cats = (S.exp_cat_names || {})[L] || (S.exp_cat_names || {}).en || {};
+  const pages = r && r.item.read ? r.item.read.pages || 1 : 1;
+  $("queuePage").innerHTML = `
+    <div class="qhead"><h1 class="ptitle" style="margin:0">${t("tab_queue")} <span class="muted">${files.length}</span></h1>
+      <select id="qFilter" style="width:auto;max-width:360px">${opts}</select><span class="grow" style="flex:1"></span>
+      <span class="muted small">${t("queue_page_help")}</span>
+      <button class="btn ghost small" onclick="document.getElementById('picker').click()">${t("add_files")}</button></div>
+    <div class="qmain">
+      <div class="qpv" id="qPv">${many ? `<div class="spvnone muted" style="margin:auto">${t("queue_many").replace("{n}", qSel.size)}</div>` : ""}</div>
+      <div class="qform">
+        ${many ? `<h2 style="margin:0">${t("queue_many_h").replace("{n}", qSel.size)}</h2>` : `<div class="muted small">${esc(qCur || "")}</div>
+          ${r && r.item.reading ? `<div class="notice">${t("reading_one")}</div>` : ""}${guess ? `<div class="muted small">${esc(guess)}</div>` : ""}
+          ${r && r.status === "duplicate" ? `<div class="notice same">${t("already_filed")}</div>` : ""}${r && r.status === "error" ? `<div class="notice">${esc(r.msg || "")}</div>` : ""}`}
+        <h3>${t("process")}</h3>
+        <select id="qProp" class="${pid ? "" : "warn"}">${!pid && many ? `<option value="">${t("choose_property")}</option>` : ""}${propOptions(pid, true)}</select>
+        <h3>${t("queue_what")}</h3>
+        <div class="qtypes">${common.map(tbtn).join("")}</div>${groups}
+        ${dt === "despesa" && !many ? `<div class="grid3" style="margin-top:10px">
+            <div><label>${t("exp_amount")} (€)</label><input type="text" id="qAmt" value="${esc(f.total || "")}"></div>
+            <div><label>${t("exp_cat")}</label><select id="qCat">${(S.exp_cats || []).map(k => `<option value="${k}" ${f.exp_cat === k ? "selected" : ""}>${esc(cats[k] || k)}</option>`).join("")}</select></div>
+            <div><label>${t("exp_supplier")}</label><input type="text" id="qSup" value="${esc(f.party_short || "")}"></div></div>` : ""}
+        ${!many && r && !r.item.reading ? `<div class="grid2" style="margin-top:10px">
+          <div><label>${t("issue_date")} <span class="muted">(${t("optional")})</span></label><input type="text" id="qDate" class="${f.date_auto ? "auto" : ""}" placeholder="${datePh()}" value="${esc(fmtD(f.doc_date || ""))}"></div>
+          <div><label>${t("valid_until")} <span class="muted">(${t("optional")})</span></label><input type="text" id="qExp" placeholder="${datePh()}" value="${esc(fmtD(f.expires || ""))}"></div></div>` : ""}
+        <div class="qfoot">
+          <button class="btn" id="qFile" ${ready.length && !filing ? "" : "disabled"}>${many ? t("queue_file_n").replace("{n}", ready.length) : t("file_this")} <span class="kbd">Enter</span></button>
+          <button class="btn ghost" id="qDiscard">${t("discard")}${many ? " (" + qSel.size + ")" : ""}</button>
+          ${!many && qCur && /\.pdf$/i.test(qCur) && pages > 1 ? `<button class="btn ghost" id="qSplit">${t("split_pages").replace("{n}", pages)}</button>` : ""}
+          ${!many ? `<button class="btn link" id="qFull">${t("queue_more_fields")}</button>` : ""}</div>
+        ${!many && r && r.need.length && !r.item.reading ? `<div class="muted small" style="margin-top:8px">${esc(needText(r))}</div>` : ""}
+      </div>
+    </div>
+    <div class="qstrip" id="qStrip">${files.map(fn => { const x = rows[fn], pp = propById(x.f.property_id || uploadProp[fn]);
+      return `<div class="qth ${fn === qCur && !many ? "cur" : ""} ${qSel.has(fn) ? "sel" : ""} ${x.item.reading ? "reading" : !x.need.length ? "ready" : ""}" data-fn="${esc(fn)}" title="${esc(fn)}">
+        <img loading="lazy" src="/preview/inbox/${encodeURIComponent(fn)}?w=150&m=${encodeURIComponent(x.item.modified)}">
+        <div class="ql">${x.item.reading ? t("reading_one") : x.f.doc_type ? esc(propTypeName(x.f.doc_type)) : "?"}</div><div class="ql muted">${pp ? esc(pp.ref) : "&ndash;"}</div></div>`; }).join("")}</div>`;
+  if (!many && qCur && rows[qCur]) {
+    showPages($("qPv"), "file=" + encodeURIComponent(qCur), "/preview/inbox/" + encodeURIComponent(qCur) + "?m=" + encodeURIComponent(rows[qCur].item.modified));
+    $("qPv").ondblclick = () => qFullView();
+  }
+  $("qFilter").onchange = e => { qFilter = e.target.value; qSel = new Set(); qCur = null; renderQueue(); };
+  $("qProp").onchange = async e => {
+    const v = e.target.value;
+    if (v === "new") { const g = tg.map(fn => rows[fn].f).find(x => x.artigo || x.descricao) || {};
+      const np = await propForm({artigo: g.artigo || "", descricao: g.descricao || ""}, true); if (!np) { renderQueue(); return; }
+      undoRows(t("orph_undo"), tg); tg.forEach(fn => setProp(fn, np)); renderQueue(); return; }
+    undoRows(t("orph_undo"), tg); tg.forEach(fn => setProp(fn, +v || null)); renderQueue();
+  };
+  $("queuePage").querySelectorAll(".qtypes button").forEach(b => b.onclick = () => { undoRows(t("bulk_type"), tg); tg.forEach(fn => setDocType(fn, b.dataset.k)); renderQueue(); });
+  const bindF = (id, fn2) => $(id) && ($(id).onchange = fn2);
+  bindF("qAmt", e => { f.total = e.target.value; });
+  bindF("qCat", e => { f.exp_cat = e.target.value; });
+  bindF("qSup", e => { f.party_short = f.party_name = e.target.value; });
+  bindF("qDate", e => { const v = e.target.value.trim(); f.doc_date = v ? parseD(v) : ""; f.date_auto = false; autoExpiry(f); recheck(r); renderQueue(); });
+  bindF("qExp", e => { const v = e.target.value.trim(); f.expires = v ? parseD(v) : ""; f.expires_auto = false; recheck(r); });
+  $("qFile").onclick = () => qFileNow();
+  $("qDiscard").onclick = async () => { const l = tg.slice(); qSel = new Set(); await discardRows(l); renderQueue(); };
+  if ($("qSplit")) $("qSplit").onclick = () => qSplit(qCur, pages);
+  if ($("qFull")) $("qFull").onclick = () => qFullView();
+  $("qStrip").querySelectorAll(".qth").forEach(el => el.onclick = ev => {
+    const fn = el.dataset.fn;
+    if (ev.shiftKey && qLast && files.includes(qLast)) { const a = files.indexOf(qLast), b = files.indexOf(fn); files.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(x => qSel.add(x)); if (qCur) qSel.add(qCur); }
+    else if (ev.ctrlKey || ev.metaKey) { if (!qSel.size && qCur) qSel.add(qCur); qSel.has(fn) ? qSel.delete(fn) : qSel.add(fn); }
+    else { qSel = new Set(); qCur = fn; }
+    qLast = fn; renderQueue();
+  });
+  const cur = $("qStrip").querySelector(".qth.cur"); if (cur) cur.scrollIntoView({block: "nearest", inline: "center"});
+}
+async function qFileNow() {
+  const tg = qTargets().filter(fn => !rows[fn].item.reading && !rows[fn].need.length);
+  if (!tg.length) { toast(t("queue_need"), true); return; }
+  const files = queueFiles(qFilter), i = files.indexOf(qCur);
+  qSel = new Set();
+  await fileRows(tg, false);
+  const rest = queueFiles(qFilter);
+  qCur = rest[Math.min(Math.max(i, 0), rest.length - 1)] || null;
+  renderQueue();
+}
+function qFullView() { if (!qCur) return; show("inbox"); setProcFilter(""); selFile = qCur; openFull(); sortReturn = "queue"; }
+async function qSplit(fn, pages) {
+  const parts = await new Promise(res => {
+    modal(`<h2>${t("split_title")}</h2><p class="muted small">${t("split_help").replace("{n}", pages)}</p>
+      <input type="text" id="spParts" placeholder="1-2, 3, 4-${pages}">
+      <div class="actions"><button class="btn" id="spGo">${t("split_go")}</button><button class="btn ghost" id="spNo">${t("cancel")}</button></div>`);
+    $("spGo").onclick = () => { const v = $("spParts").value; closeModal(); res(v); };
+    $("spNo").onclick = () => { closeModal(); res(null); };
+    $("spParts").focus();
+  });
+  if (parts === null) return;
+  try { const r = await api("/api/inbox/split", {file: fn, parts}); toast(t("split_done").replace("{n}", r.files.length)); delete rows[fn]; qCur = null; await loadInbox(); renderQueue(); }
+  catch (e) { fail(e); }
+}
+document.addEventListener("keydown", e => {
+  if (curView !== "queue" || $("modal").style.display === "flex" || $("pvModal").style.display === "flex") return;
+  if (e.key === "Escape" && qSel.size) { qSel = new Set(); renderQueue(); return; }
+  if (isTyping()) return;
+  if (e.key === "Enter") { e.preventDefault(); qFileNow(); }
+  else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    const files = queueFiles(qFilter), i = files.indexOf(qCur), j = i + (e.key === "ArrowRight" ? 1 : -1);
+    if (j >= 0 && j < files.length) { e.preventDefault(); qSel = new Set(); qCur = files[j]; renderQueue(); }
+  }
+});
+
 /* ---- files without a process: choose the process, then each process's own review screen does the rest */
 let orphSel = new Set(), orphLast = null, orphDrag = null;
 function renderOrph() {
@@ -2912,6 +3201,16 @@ function renderSettings() {
       <div style="display:none" id="s_example"></div>
       <div class="actions"><button class="btn" onclick="saveNames()">${t("save")}</button></div>
     </div>
+    <div class="card"><h2>${t("set_filing")}</h2>
+      <label class="check"><input type="checkbox" id="s_auto" ${s.auto_file !== false ? "checked" : ""}> ${t("set_auto_file")}</label>
+      <div class="muted small">${t("set_auto_file_help")}</div>
+      <h3 style="margin-top:16px">Invoice Archive</h3>
+      <label>${t("set_ia_inbox")}</label><div class="pathrow"><input type="text" id="s_ia_inbox" value="${esc(s.ia_inbox || "")}" placeholder="${esc(S.ia_inbox || t("set_ia_none"))}">
+        <button class="btn ghost small" onclick="chooseFolder('ia_inbox')">${t("choose")}</button></div>
+      <div class="muted small">${S.ia_inbox ? t("set_ia_found").replace("{p}", esc(S.ia_inbox)) : t("set_ia_none_help")}</div>
+      <label class="check" style="margin-top:8px"><input type="checkbox" id="s_ia_auto" ${s.ia_auto ? "checked" : ""}> ${t("set_ia_auto")}</label>
+      <div class="actions"><button class="btn" onclick="saveFiling()">${t("save")}</button></div>
+    </div>
     <div class="card"><h2>${t("set_props")}</h2>
       <div class="grid3">
         <div><label>${t("set_alert_days")}</label><input type="number" id="s_alert" min="0" max="365" value="${esc(s.alert_days || 30)}"></div>
@@ -3018,6 +3317,10 @@ async function saveNames() {
 async function resetStages() {
   if (!await confirmBox(t("set_stages_default_q"), t("set_stages_default"))) return;
   try { await api("/api/settings", {stage_docs: null, stage_tasks: null}); toast(t("saved")); await loadState(); renderSettings(); } catch (e) { fail(e); }
+}
+async function saveFiling() {
+  try { await api("/api/settings", {auto_file: $("s_auto").checked, ia_inbox: $("s_ia_inbox").value.trim(), ia_auto: $("s_ia_auto").checked});
+        toast(t("saved")); await loadState(); renderSettings(); } catch (e) { fail(e); }
 }
 async function saveProps() {
   const docs = {}, tasks = {};

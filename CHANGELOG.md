@@ -4,6 +4,21 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V3.0.0
+Install: full download (new: reading scanned documents). The update file works too, but without reading scans
+- Reads scanned documents (PDF scans and photos of pages): the words on the page are recognised, so a scanned caderneta, certidao or CPCV is identified like a text PDF
+- Files by itself what it is sure about (process and kind of document); the rest goes to one place: "To identify" (Por identificar), which replaces the inbox, "Por arquivar" and "files without a process"
+- To identify: one file at a time, large, with the process (best guess) and "Which document is it?" buttons; Enter files and goes to the next; Ctrl/Shift in the strip for several; split a PDF by pages
+- A scan holding several documents is split by itself; its parts go to the same process
+- Folder names help: an old process dropped as a folder with "Escrituras", "CPCV", "Fotos" sub-folders is recognised from them
+- Learns the article and registry number of a process from its caderneta or certidao
+- Process screen: stage tabs kept; new Photos, Identification and Expenses tabs; "+ Add" next to each missing document; "Change stage..." replaces the Next button; the stage moves by itself when its documents and tasks are done; a passed stage with missing documents shows in amber
+- Expenses per process: expected commission, expenses, what is left; manual expenses with or without receipt; supplier invoices (scan or PDF) become expenses by themselves; export to Excel
+- Link to Invoice Archive: finds its inbox by itself; sends expense receipts there by a click or automatically
+- Viewer: Correct (kind, process, dates) for anything filed wrong
+- Fixed: a window opened from the viewer appeared behind it; a folder dropped on a process drop zone was not read
+- The automatic-filing message counts every file of the drop, not only the last batch
+
 ## V2.2.0
 Install: update file (drop it onto the window) or full download
 - Four tabs: Processes, Documents, People, Settings. Inbox, Archive and Export are gone as tabs; nothing they did is lost

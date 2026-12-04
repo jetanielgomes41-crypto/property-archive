@@ -62,7 +62,7 @@ app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "2.2.0"
+APP_VERSION = "3.0.0"
 read_cache = {}
 uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
@@ -151,7 +151,7 @@ def state():
     base = {"settings": s, "library": core.library(s), "inbox": core.inbox_dir(s), "export_dir": core.export_dir(s),
             "data_dir": core.APP_DIR, "fonts_dir": core.USER_FONTS, "program": STATUS, "update_dir": os.path.join(core.APP_DIR, "update"),
             "can_install": can_install(), "installed": is_installed(), "install_target": install_target() if can_install() else "",
-            "folder_words": core.folder_words(s),
+            "folder_words": core.folder_words(s), "ia_inbox": core.ia_inbox(s), "exp_cats": core.EXP_CATS, "exp_cat_names": core.EXP_CAT_NAMES,
             "build_label": build_label(current_build(), s.get("date_format", "DMY")), "version": version_label()}
     problem = core.library_problem(s)
     if problem:                                   # the screen asks for another folder instead of failing silently
@@ -218,7 +218,7 @@ def settings_api():
             s["date_format"] = "DMY"
         if s.get("month_folder") not in ("name", "number_name"):
             s["month_folder"] = "name"
-        for k in ("online_lookup", "setup_done", "backup_reminder"):
+        for k in ("online_lookup", "setup_done", "backup_reminder", "auto_file", "ia_auto"):
             s[k] = bool(s[k])
         try:
             s["alert_days"] = max(0, min(365, int(s.get("alert_days") or 30)))
@@ -483,10 +483,21 @@ def prop_suggestion(r, filename, sug, con):
     prop = found.get("prop") or {}
     # V2.2: every file is a document of a process. An invoice (AT QR code) issued by the agency is the commission
     # invoice; any other invoice waits for a human to say what it is. Business accounting lives in Invoice Archive.
+    if not prop.get("prop_type") and path_hint.get(filename):
+        h = readers.classify_property("", path_hint[filename].replace("/", " ") + " x")
+        if not h.get("prop_type"):
+            hp = readers._plain(path_hint[filename])
+            for k, pat in (("photos", r"\bfotos?\b|fotografias|\bphotos?\b|imagens"), ("id_owner", r"identifica|\bcc\b|cartao|documentos? pessoais|\bbi\b")):
+                if re.search(pat, hp):
+                    h = {"prop_type": k, "prop_score": 3}
+                    break
+        if h.get("prop_type"):
+            prop = dict(prop, prop_type=h["prop_type"], prop_score=h.get("prop_score", 0))
     was_invoice = found.get("family") == "invoice"
     sug["family"] = "property"
     if was_invoice:                                   # the words of an invoice (mediação...) don't make it a contract
-        prop = dict(prop, prop_type="fatura_comissao" if sug.get("kind") == "income" else "")
+        # issued by the agency: the commission invoice; issued to it: an expense of the process
+        prop = dict(prop, prop_type="fatura_comissao" if sug.get("kind") == "income" else "despesa")
         if not prop.get("doc_date") and sug.get("doc_date"):
             prop["doc_date"] = sug["doc_date"]
     if uploads_for.get(filename):                      # dropped inside a process: that process, whatever the text says
@@ -515,12 +526,23 @@ def prop_suggestion(r, filename, sug, con):
         if sug["doc_type"] == "certidao_permanente" and sug["expires"] and not prop.get("doc_date"):
             sug["doc_date"] = core.add_months(sug["expires"], -6)   # the certificate shows its end; it runs 6 months
         sug["number"] = prop.get("number") or ""
-        if was_invoice:                               # keep who issued it, and the invoice number
+        if was_invoice:                               # keep who issued it, the invoice number and the amount
             sug["party_name"] = sug["party_short"] = sug.get("party_short") or sug.get("party_name") or ""
             sug["number"] = sug["number"] or (r.get("found") or {}).get("number") or ""
+            if sug["doc_type"] == "despesa" and not sug["party_short"]:     # the supplier: its name on top of the invoice
+                first = next((l.strip() for l in (r.get("text") or "").splitlines() if len(l.strip()) > 2), "")
+                sug["party_name"] = sug["party_short"] = first[:60] if not re.search(r"\d{4}", first) else ""
+            if sug["doc_type"] == "despesa":
+                sug["exp_cat"] = core.guess_exp_cat(dict(sug, note=(r.get("text") or "")[:600]))
         else:
             sug["party_name"] = sug["party_short"] = ""
         sug["guessed"] = False
+        # Sure enough to file without asking: the process is known for certain, and the kind of document is clear
+        # (its title or file name says it, a photo, or an invoice with its tax QR code).
+        structured = (r.get("found") or {}).get("source") in ("at_qr", "es_qr", "swiss_qr", "facturx")
+        sug["sure"] = bool(sug["property_id"] and how in ("chosen", "artigo", "descricao", "ref") and sug["doc_type"]
+                           and sug["doc_type"] != "prop_other"
+                           and (prop.get("prop_score", 0) >= 3 or sug["doc_type"] == "photos" or (was_invoice and structured)))
     return sug
 
 
@@ -730,6 +752,9 @@ def inbox_api():
                 out.append({"file": fn, "size": size, "modified": int(mtime), "reading": True,
                             "read": {}, "suggest": {"source": "reading", "kind": "expense"}, "need": ["reading"]})
                 continue
+            groups = readers.split_groups(r.get("page_types") or [])
+            if groups and split_file(p, groups, fn):          # several documents scanned in one file: one file each
+                continue
             sug = suggestion(r["found"], comps, con)
             prop_suggestion(r, fn, sug, con)
             need = ready_flags(sug)
@@ -738,6 +763,18 @@ def inbox_api():
                 need.append("dup")
             out.append({"file": fn, "size": size, "modified": int(mtime), "reading": False, "dup": dup,
                         "read": {k: v for k, v in r.items() if k not in ("qr", "sha256", "text")}, "suggest": sug, "need": need})
+        # parts of one scan belong to the same process: one part recognised (or already filed) tells it for the others
+        known = dict(split_pid)
+        for it in out:
+            par = split_parent.get(it["file"])
+            if par and not it["reading"] and it["suggest"].get("property_id"):
+                known.setdefault(par, it["suggest"]["property_id"])
+        for it in out:
+            par, sg = split_parent.get(it["file"]), it["suggest"]
+            if par and par in known and not it["reading"] and not sg.get("property_id"):
+                sg["property_id"], sg["property_how"] = known[par], "sibling"
+                sg["sure"] = bool(sg.get("doc_type") and sg["doc_type"] != "prop_other")
+                it["need"] = [n for n in it["need"] if n != "property"]
     finally:
         con.close()
     for k in list(read_cache):
@@ -889,7 +926,8 @@ def inbox_upload():
     except OSError as e:
         return err("err_upload", 500, detail=f"{e.strerror or e}: {d}")
     saved, refused = [], []
-    for f in request.files.getlist("files"):
+    paths = request.form.getlist("paths")
+    for i, f in enumerate(request.files.getlist("files")):
         name = os.path.basename(f.filename or "file")
         if not name.lower().endswith(core.FILE_TYPES):
             refused.append(name)
@@ -902,6 +940,9 @@ def inbox_upload():
             print("Upload failed:", repr(e), flush=True)
             return err("err_upload", 500, detail=f"{e.strerror or e}: {d}", saved=saved)
         saved.append(os.path.basename(dest))
+        folder = os.path.dirname((paths[i] if i < len(paths) else "") or "").replace("\\", "/")
+        if folder:                                  # the folders it came from (an old process kept in folders) help tell what it is
+            path_hint[os.path.basename(dest)] = folder
         try:
             if request.form.get("property"):
                 uploads_for[os.path.basename(dest)] = int(request.form["property"])
@@ -1091,6 +1132,8 @@ def inbox_file_many():
         try:
             p = inbox_path(name)
             r = core.file_document(p, item.get("fields") or {}, force=bool(item.get("force")))
+            if r.get("id") and split_parent.get(name):
+                split_pid[split_parent[name]] = (item.get("fields") or {}).get("property_id")
             if "duplicate" in r:
                 out.append({"file": name, "status": "duplicate", "duplicate": r["duplicate"]})
             else:
@@ -1245,6 +1288,7 @@ def property_detail(pid):
         tasks = core.process_tasks(con, pid)
         notes = core.rows(con.execute("SELECT * FROM notes WHERE property_id=? ORDER BY id DESC", (pid,)))
         people = core.process_people(con, pid)
+        expenses = core.list_expenses(con, pid)
         hist = core.rows(con.execute("SELECT ts, action, detail, doc_id FROM audit WHERE detail LIKE ? ORDER BY id DESC LIMIT 600",
                                      ('%"property": ' + str(pid) + "%",)))
     finally:
@@ -1257,7 +1301,7 @@ def property_detail(pid):
             continue
         if dd.get("property") == pid:
             mine.append({"ts": h["ts"], "action": h["action"], "user": dd.get("user", ""),
-                         "what": dd.get("task") or dd.get("person") or dd.get("to") or (os.path.basename(dd.get("file", "")) if dd.get("file") else "")})
+                         "what": dd.get("task") or dd.get("person") or dd.get("supplier") or dd.get("to") or (os.path.basename(dd.get("file", "")) if dd.get("file") else "")})
     totals = {}
     for d in inv:
         v = core.signed_total(d)
@@ -1268,7 +1312,147 @@ def property_detail(pid):
                and uploads_for.get(k[0]) == pid]
     return jsonify(property=p, docs=docs, invoices=inv, checklist=cl, summary=summary, tasks=tasks, notes=notes, people=people,
                    totals=[{"kind": k[0], "currency": k[1], "sum": round(v, 2)} for k, v in sorted(totals.items())],
-                   folder=core.property_folder(s, p), history=mine[:60], waiting=waiting)
+                   folder=core.property_folder(s, p), history=mine[:60], waiting=waiting, expenses=expenses,
+                   ia_inbox=core.ia_inbox(s))
+
+
+# ---------------------------------------------------------------- expenses
+@app.route("/api/expenses", methods=["POST"])
+def expense_save():
+    try:
+        return jsonify(core.save_expense(request.get_json() or {}))
+    except ValueError as e:
+        return err(str(e))
+
+
+@app.route("/api/expenses/<int:eid>", methods=["DELETE"])
+def expense_delete(eid):
+    core.delete_expense(eid)
+    return jsonify(ok=True)
+
+
+@app.route("/api/expenses/with-file", methods=["POST"])
+def expense_with_file():
+    """A new expense with its receipt: the receipt is filed in the process (Despesas) and the expense made from it."""
+    f = request.files.get("file")
+    fields = json.loads(request.form.get("fields") or "{}")
+    if not f or not f.filename:
+        return err("err_upload")
+    ext = os.path.splitext(f.filename)[1].lower()
+    if ext not in (".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff"):
+        return err("err_upload")
+    tmpd = os.path.join(core.APP_DIR, "data", "tmp")
+    os.makedirs(tmpd, exist_ok=True)
+    tmp = core.unique_path(tmpd, core.clean_part(os.path.splitext(f.filename)[0], "_") or "recibo", ext)
+    f.save(tmp)
+    if not core.money_str(fields.get("amount")):
+        os.remove(tmp)
+        return err("err_amount")
+    fd = {"property_id": fields.get("property_id"), "doc_type": "despesa", "doc_date": fields.get("exp_date") or date.today().isoformat(),
+          "party_short": fields.get("supplier", ""), "party_name": fields.get("supplier", ""), "party_tax": fields.get("supplier_tax", ""),
+          "total": fields.get("amount"), "exp_cat": fields.get("category"), "note": fields.get("note", ""), "expires": "", "number": ""}
+    try:
+        r = core.file_property_doc(tmp, fd, force=True)
+    except ValueError as e:
+        return err(str(e))
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    return jsonify(r)
+
+
+@app.route("/api/expenses/send-ia", methods=["POST"])
+def expense_send_ia():
+    try:
+        return jsonify(core.send_to_ia((request.get_json() or {}).get("ids") or []))
+    except ValueError as e:
+        return err(str(e))
+    except OSError as e:
+        return err("err_ia_copy", 500, detail=str(e))
+
+
+@app.route("/api/properties/<int:pid>/expenses.xlsx", methods=["POST"])
+def expenses_export(pid):
+    data, p = core.expenses_xlsx(pid, (request.get_json() or {}).get("lang") or core.get_settings()["ui_lang"])
+    name = core.clean_part(f"Despesas_{p['ref']}", "_") + ".xlsx"
+    dest, e = pick_dialog("save", filename=name, start=downloads_dir())
+    if e == "cancelled":
+        return jsonify(cancelled=True)
+    if not dest:
+        base, ext = os.path.splitext(name)
+        dest = core.unique_path(downloads_dir(), base, ext)
+    with open(dest, "wb") as fh:
+        fh.write(data)
+    return jsonify(path=dest)
+
+
+@app.route("/api/inbox/split", methods=["POST"])
+def inbox_split():
+    """A scan holding several documents: one PDF per page group, back in the inbox; the original goes to _Removed."""
+    b = request.get_json() or {}
+    try:
+        p = inbox_path(b.get("file"))
+    except FileNotFoundError:
+        return err("err_file_missing", 404)
+    if not p.lower().endswith(".pdf"):
+        return err("err_split_pdf")
+    from pypdf import PdfReader, PdfWriter
+    reader = PdfReader(p)
+    n = len(reader.pages)
+    # parts: "1-2,3,4-6"; empty: one file per page
+    spec = (b.get("parts") or "").replace(" ", "")
+    groups = []
+    try:
+        for part in (spec.split(",") if spec else [str(i + 1) for i in range(n)]):
+            a, _, z = part.partition("-")
+            a, z = int(a), int(z or a)
+            if not (1 <= a <= z <= n):
+                raise ValueError
+            groups.append(list(range(a - 1, z)))
+    except ValueError:
+        return err("err_split_parts")
+    made = split_file(p, groups, os.path.basename(p))
+    return jsonify(files=made, pages=n)
+
+
+path_hint = {}             # inbox file -> the folders it was dropped from ("Processo X/Escrituras")
+split_parent = {}          # file made by splitting a scan -> the scan it came from
+split_pid = {}             # scan -> the process its parts were filed in
+
+
+def split_file(p, groups, fn):
+    """Writes one PDF per group of pages into the inbox (same process as the original), the original goes to _Removed."""
+    try:
+        from pypdf import PdfReader, PdfWriter
+        reader = PdfReader(p)
+    except Exception:
+        return []
+    base = os.path.splitext(os.path.basename(p))[0]
+    made = []
+    for g in groups:
+        w = PdfWriter()
+        for i in g:
+            w.add_page(reader.pages[i])
+        label = f"p{g[0] + 1}" + (f"-{g[-1] + 1}" if len(g) > 1 else "")
+        out = core.unique_path(core.inbox_dir(), f"{base}_{label}", ".pdf")
+        with open(out, "wb") as fh:
+            w.write(fh)
+        if uploads_for.get(fn):
+            uploads_for[os.path.basename(out)] = uploads_for[fn]
+        split_parent[os.path.basename(out)] = fn
+        made.append(os.path.basename(out))
+    d = os.path.join(core.removed_dir(), "_Inbox")
+    os.makedirs(d, exist_ok=True)
+    bb, ext = os.path.splitext(os.path.basename(p))
+    shutil.move(p, core.unique_path(d, bb, ext))
+    con = core.db()
+    try:
+        core.log(con, None, "inbox_split", {"file": fn, "into": made})
+        con.commit()
+    finally:
+        con.close()
+    print(f"split {fn} into {made}", flush=True)
+    return made
 
 
 @app.route("/api/properties/<int:pid>", methods=["DELETE"])
@@ -1379,10 +1563,11 @@ def property_note(pid):
 @app.route("/api/tasks", methods=["POST"])
 def task_save():
     try:
+        core.LAST_MOVE["stage"] = ""
         tid = core.save_task(request.get_json() or {})
     except ValueError as e:
         return err(str(e))
-    return jsonify(id=tid)
+    return jsonify(id=tid, moved=core.LAST_MOVE["stage"])
 
 
 @app.route("/api/tasks/<int:tid>", methods=["DELETE"])

@@ -48,11 +48,11 @@ the archive. Sale: Angariação, Contrato de mediação, Preparação,
 Comercialização, Reserva e CPCV, Escritura, Fecho. Rent: the same up to
 Comercialização, then Arrendamento and Fecho.
 
-Four tabs: Processes, Documents, People, Settings.
+Tabs: Processes, To identify, Documents, People, Settings.
 
 Processes (home): one line per process with its stage (3/7 Preparação), the
 next task and what needs attention: expired or expiring documents, overdue
-tasks, a deed in the next 7 days, files waiting to be filed. Those come
+tasks, a deed in the next 7 days, files waiting to be identified. Those come
 first. Active / Closed switches to the closed processes. The search finds a
 reference, address, owner, article or year.
 
@@ -67,38 +67,51 @@ tasks of the earlier stages are marked done; drop the old files in and
 close it.
 
 THE PROCESS SCREEN
-Stage tabs along the top. Each stage shows the documents it asks for
-(OK, missing, expires soon, expired, not applicable, later), its tasks
-with due dates, and the other documents filed in it. On the right: drop
-zone, people (owner, buyer, tenant, notary, bank, lawyer), key dates (CPCV,
-deed), notes, history. "Next" moves the process to the following stage.
-Filing a document of a later stage moves the process there by itself (a
-CPCV: Reserva e CPCV). It never moves back by itself.
+Tabs along the top: one per stage (what it asks for, what is OK or missing,
+its tasks), then Photos, Identification and Expenses. A missing document has
+"+ Add" next to it: the file chosen is that document, filed at once.
+The stage moves by itself: when a document of a later stage is filed (a
+CPCV: Reserva e CPCV) or when everything the current stage asks for is done.
+"Change stage..." is there for the exceptions. A passed stage with documents
+still missing shows its number in amber instead of a tick. On the right:
+drop zone, people, key dates (CPCV, deed), notes, history.
 
-FILING DOCUMENTS
-- Inside a process: drop files on its drop zone or click Add documents. They
-  belong to that process at once and the "Por arquivar" screen opens: what the
-  program recognised is already on its line, the rest waits on the left.
-  One click shows a file large on the left, a double click opens it with
-  every field. Select one or several (Ctrl or Shift) and click the line where
-  they go, or drag them. "Arquivar tudo" files everything.
-- In the inbox: one click on a line shows the file on the right, a double
-  click opens it large. Ctrl click or Shift click ticks several lines. When
-  you change the process or the document on a ticked line while others are
-  ticked, the program asks: this file only, or all the ticked ones.
-- Anywhere else (window, Add files on the Processes tab, scanner folder): the
-  program recognises the process from the article, registry number,
-  reference or address. When it cannot, it asks once for the whole batch:
-  which process, a new one, or decide one by one. Files still without a
-  process wait under "n files without a process" on the Processes tab:
-  select them and click their process.
+GETTING DOCUMENTS IN
+Drop files, or a whole folder, anywhere on the window or on a process, or
+save them from the scanner app to the inbox folder. The program reads every
+file, scans too (it reads the words on scanned pages by itself), and:
+- files at once what it is sure about: the process (article, registry
+  number, reference, or dropped inside that process) and the kind of
+  document (its title, file name or folder name; a photo; an invoice with
+  its AT QR code);
+- splits by itself a scan holding several documents (a caderneta, a
+  certidao and a CPCV scanned together), and the parts follow each other
+  into the same process;
+- learns: a caderneta or certidao filed in a process that had no article or
+  registry number gives the process that number;
+- puts the rest in "To identify": the file large, the process with its best
+  guess, "Which document is it?" buttons, Enter files and goes to the next.
+  Ctrl or Shift in the strip below selects several, and one click on a kind
+  applies to all of them. "Split pages" for a PDF it did not split itself.
+Everything filed automatically can be undone (Ctrl+Z) and corrected later in
+the viewer (Correct: another kind, process or date).
 - Images with no text are photos, kept as JPG, named REF-0123_001.jpg,
   _002... An image that looks like a scanned page waits to be identified.
 - A document with no date takes the file's date (shown in grey). No
   valid-until date is worked out from it.
-- Invoices: the commission invoice (AT QR code, issued by your company) is
-  filed in the process (Fecho). The business accounting belongs in Invoice
-  Archive.
+- Settings > Filing: turn off automatic filing to see every file first.
+
+EXPENSES
+Each process has an Expenses tab: expected commission (price x %),
+expenses, and what is left. "Save expense" (fuel, a banner, photos...) with
+or without the receipt. A supplier invoice dropped in a process (scan or
+PDF, AT QR code) becomes an expense by itself: supplier, amount and date are
+read from it. Export to Excel.
+Invoice Archive: when it is installed on the same computer, the program
+finds its inbox folder by itself (Settings > Filing shows it, or choose it).
+"Send to Invoice Archive" copies the receipts there; or turn on sending
+every receipt when it is filed. Invoice Archive then files them as usual.
+The commission invoice (issued by your company) is filed in Fecho.
 
 VIEWING
 Click any document: it opens large. The arrows (on screen or on the

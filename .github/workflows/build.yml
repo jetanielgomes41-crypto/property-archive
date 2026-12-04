@@ -30,6 +30,7 @@ jobs:
           bash tools/get_fonts.sh
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+          python -m pip install rapidocr_onnxruntime || echo "OCR (reading scans) not available on this machine"
           python tools/make_icon.py
           python tools/stamp.py
           mkdir -p vendor
@@ -37,7 +38,7 @@ jobs:
           curl -L --fail -o vendor/MicrosoftEdgeWebview2Setup.exe "https://go.microsoft.com/fwlink/p/?LinkId=2124703" || echo "WebView2 bootstrapper not downloaded"
           ls -la vendor
       - name: Build
-        run: python -m PyInstaller --noconfirm --onedir --noconsole --add-data "vendor;vendor" --name PropertyArchive --icon icon.ico --add-data "templates;templates" --add-data "static;static" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all zxingcpp --collect-all certifi --collect-all openpyxl --collect-all webview --copy-metadata werkzeug --copy-metadata flask --hidden-import truststore --hidden-import archive --hidden-import core --hidden-import readers --hidden-import lookup --hidden-import build_info --exclude-module pkg_resources app.py
+        run: python -m PyInstaller --noconfirm --onedir --noconsole --add-data "vendor;vendor" --name PropertyArchive --icon icon.ico --add-data "templates;templates" --add-data "static;static" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all zxingcpp --collect-all certifi --collect-all openpyxl --collect-all webview --collect-all rapidocr_onnxruntime --collect-all onnxruntime --hidden-import cv2 --copy-metadata werkzeug --copy-metadata flask --hidden-import truststore --hidden-import archive --hidden-import core --hidden-import readers --hidden-import lookup --hidden-import build_info --exclude-module pkg_resources app.py
       - name: Zip the program folder
         shell: pwsh
         run: Compress-Archive -Path dist/PropertyArchive -DestinationPath PropertyArchive-Windows.zip
@@ -64,10 +65,11 @@ jobs:
           bash tools/get_fonts.sh
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+          python -m pip install rapidocr_onnxruntime || echo "OCR (reading scans) not available on this machine"
           python tools/make_icon.py
           python tools/stamp.py
       - name: Build
-        run: python -m PyInstaller --noconfirm --onedir --windowed --name "Property Archive" --icon icon.png --osx-bundle-identifier com.eigervisuals.propertyarchive --add-data "templates:templates" --add-data "static:static" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all zxingcpp --collect-all certifi --collect-all openpyxl --collect-all webview --copy-metadata werkzeug --copy-metadata flask --hidden-import truststore --hidden-import archive --hidden-import core --hidden-import readers --hidden-import lookup --hidden-import build_info --exclude-module pkg_resources app.py
+        run: python -m PyInstaller --noconfirm --onedir --windowed --name "Property Archive" --icon icon.png --osx-bundle-identifier com.eigervisuals.propertyarchive --add-data "templates:templates" --add-data "static:static" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all zxingcpp --collect-all certifi --collect-all openpyxl --collect-all webview --collect-all rapidocr_onnxruntime --collect-all onnxruntime --hidden-import cv2 --copy-metadata werkzeug --copy-metadata flask --hidden-import truststore --hidden-import archive --hidden-import core --hidden-import readers --hidden-import lookup --hidden-import build_info --exclude-module pkg_resources app.py
       - name: Zip the app
         run: ditto -c -k --keepParent "dist/Property Archive.app" PropertyArchive-Mac.zip
       - uses: actions/upload-artifact@v4
@@ -95,10 +97,11 @@ jobs:
           bash tools/get_fonts.sh
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+          python -m pip install rapidocr_onnxruntime || echo "OCR (reading scans) not available on this machine"
           python tools/make_icon.py
           python tools/stamp.py
       - name: Build
-        run: python -m PyInstaller --noconfirm --onedir --windowed --name "Property Archive" --icon icon.png --osx-bundle-identifier com.eigervisuals.propertyarchive --add-data "templates:templates" --add-data "static:static" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all zxingcpp --collect-all certifi --collect-all openpyxl --collect-all webview --copy-metadata werkzeug --copy-metadata flask --hidden-import truststore --hidden-import archive --hidden-import core --hidden-import readers --hidden-import lookup --hidden-import build_info --exclude-module pkg_resources app.py
+        run: python -m PyInstaller --noconfirm --onedir --windowed --name "Property Archive" --icon icon.png --osx-bundle-identifier com.eigervisuals.propertyarchive --add-data "templates:templates" --add-data "static:static" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all zxingcpp --collect-all certifi --collect-all openpyxl --collect-all webview --collect-all rapidocr_onnxruntime --collect-all onnxruntime --hidden-import cv2 --copy-metadata werkzeug --copy-metadata flask --hidden-import truststore --hidden-import archive --hidden-import core --hidden-import readers --hidden-import lookup --hidden-import build_info --exclude-module pkg_resources app.py
       - name: Zip the app
         run: ditto -c -k --keepParent "dist/Property Archive.app" PropertyArchive-Mac.zip
       - uses: actions/upload-artifact@v4
