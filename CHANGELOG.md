@@ -4,6 +4,16 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V3.2.0
+Install: full download (new: iPhone photos). The update file works too, but without HEIC photos
+- Four kinds of process, each with its own stages and documents: Venda, Compra (the agency works for the buyer: client, search and visits, reserve, deed), Arrendamento, Trespasse (business transfer: activity licence, lease of the premises, accounts, promissory contract, transfer contract, notice to the landlord)
+- References per kind, each with its own count: SMI-VENDA-2026-001, SMI-COMPRA-2026-001, SMI-ARRENDAMENTO-2026-001, SMI-TRESPASSE-2026-001. Settings > Kinds of process and references: change the letters or any word, or add a kind (Permuta, Terreno...) that follows the stages of an existing one. A reference typed by hand is kept, and the count skips it
+- Listings per process: portal, the portal's ad code, link, date, active or removed. Searching the ad code in the process list finds the process
+- Contracts: choose the owner, buyer or tenant from People (or a new person) right in the form; "Make a document" on the process list picks the template and the process
+- Commission invoices: "Send to Invoice Archive" in Fecho, or automatically (Settings), where they are filed as income
+- Photos and videos: the tab is now "Photos and videos"; videos have their own Vídeos folder and play in the viewer; each batch records who made it (own or a hired photographer) and can be linked to the photographer's expense; any size is copied straight from the card or disk, with a warning above 2 GB
+- iPhone photos (HEIC) are read and shown like any other photo
+
 ## V3.1.0
 Install: full download (new: Word contracts). The update file alone does not work coming from V3.0.x
 - Company data entered once (first start, or Settings > Your company): name, NIPC, AMI licence, head office, capital, registry, insurance, dispute resolution entity, manager. Every contract and form takes it from there

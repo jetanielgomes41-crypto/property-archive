@@ -361,6 +361,11 @@ def _plain(t):
 # Words that show what a property document is. Checked on the text without accents, in lower case.
 # The title area (start of the text and the file name) counts three times as much as the rest.
 PROP_SIGNS = [
+    ("promessa_trespasse", r"contrato[\s-]*promessa de trespasse|promitentes?[\s-]*trespass"),
+    ("contrato_trespasse", r"contrato de trespasse|\btrespassante\b|\btrespassario\b|trespasse do estabelecimento|trespasse do (seu )?estabelecimento comercial"),
+    ("comunicacao_senhorio", r"comunicacao (ao|do) senhorio|notificacao (ao|do) senhorio|comunica(r|mos)? (o|que) trespasse"),
+    ("licenca_atividade", r"licenca de (exploracao|atividade|funcionamento)|alvara sanitario|mera comunicacao previa|balcao do empreendedor"),
+    ("contas_inventario", r"\binventario\b|\bbalancete\b|demonstracao de resultados|informacao empresarial simplificada"),
     ("cpcv", r"contrato[\s-]*promessa de compra e venda|promitentes?[\s-]*vendedor|promitentes?[\s-]*comprador|\bcpcv\b"),
     ("contrato_arrendamento", r"contrato de arrendamento|\bsenhorio\b|\barrendatario\b|\barrendamento urbano\b"),
     ("contrato_mediacao", r"contrato de mediacao imobiliaria|mediacao imobiliaria|\bami\s*n|regime exclusivo|\bmediadora?\b"),
@@ -606,7 +611,7 @@ def ocr_text(images):
 
 
 # Documents that start with their own title page; only these split a scan in several documents.
-TITLE_TYPES = {"caderneta", "certidao_permanente", "certificado_energetico", "licenca_utilizacao", "ficha_tecnica", "cpcv", "contrato_mediacao",
+TITLE_TYPES = {"contrato_trespasse", "promessa_trespasse", "licenca_atividade", "caderneta", "certidao_permanente", "certificado_energetico", "licenca_utilizacao", "ficha_tecnica", "cpcv", "contrato_mediacao",
                "contrato_arrendamento", "escritura", "condominio", "distrate", "imi", "procuracao", "habilitacao", "id_owner"}
 
 

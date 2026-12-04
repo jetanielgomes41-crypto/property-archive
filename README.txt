@@ -45,11 +45,19 @@ insurance, dispute resolution entity, manager, and the prefix of the process
 references (SAL gives SAL-2026-001). Written once, used by every contract.
 
 
-PROCESSES (V2)
-Every mediation is a process tied to a property, from the first contact to
-the archive. Sale: Angariação, Contrato de mediação, Preparação,
-Comercialização, Reserva e CPCV, Escritura, Fecho. Rent: the same up to
-Comercialização, then Arrendamento and Fecho.
+PROCESSES
+Every mediation is a process, from the first contact to the archive.
+Venda: Angariação, Contrato de mediação, Preparação, Comercialização,
+Reserva e CPCV, Escritura, Fecho. Arrendamento: the same up to
+Comercialização, then Arrendamento and Fecho. Compra (working for the buyer):
+Angariação do cliente, Contrato de mediação, Pesquisa e visitas, Reserva e
+CPCV, Escritura, Fecho. Trespasse: Angariação, Contrato de mediação,
+Preparação, Comercialização, Contrato-promessa, Trespasse, Comunicação ao
+senhorio, Fecho.
+References: SMI-VENDA-2026-001, one count per kind, starting again every
+year. Settings > Kinds of process and references changes the letters and the
+words, and adds kinds (Permuta, Terreno...) that follow the stages of an
+existing kind.
 
 Tabs: Processes, To identify, Documents, People, Settings.
 
@@ -71,7 +79,12 @@ close it.
 
 THE PROCESS SCREEN
 Tabs along the top: one per stage (what it asks for, what is OK or missing,
-its tasks), then Photos, Identification, Expenses and Contracts. A missing document has
+its tasks), then Photos and videos, Identification, Expenses and Contracts.
+Listings (right side): portal, the portal's ad code, link. Typing the ad code
+in the process search finds the process.
+Photos and videos: "Add photos and videos" opens the system's file window;
+files of any size are copied (the originals stay where they are), with who
+made them. Videos go to their own Vídeos folder and play in the viewer. A missing document has
 "+ Add" next to it: the file chosen is that document, filed at once.
 The stage moves by itself: when a document of a later stage is filed (a
 CPCV: Reserva e CPCV) or when everything the current stage asks for is done.

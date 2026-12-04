@@ -318,6 +318,17 @@ tr.ir .dupline{color:#FF4040}
 .step.extra{flex:.8;min-width:100px;border-style:dashed}
 .step.extra.sel{border-style:solid}
 .thumbs.big{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.vtile{position:relative;background:#111;border:1px solid var(--line);border-radius:4px;aspect-ratio:4/3;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.vtile video{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.vtile .vplay{position:absolute;font-size:30px;color:#fff;text-shadow:0 0 8px #000}
+.vtile .vname{position:absolute;left:6px;right:6px;bottom:4px;font-size:11px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 4px #000}
+.vtile.raw .vname{position:static;white-space:normal;text-align:center;padding:8px}
+.mbatch{margin-bottom:16px}
+.mbatch .bhead{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.pvvideo{max-width:100%;max-height:calc(100% - 30px);background:#000}
+.pvvnote{text-align:center;margin-top:6px}
+.bar{height:6px;background:#222;border-radius:3px;margin:8px 0 4px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--red,#FF0000)}
 .money{display:flex;gap:14px;margin:6px 0 14px}
 .money>div{flex:1;background:#0d0d0d;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
 .money b{font-family:var(--title);font-size:20px;display:block;margin-top:4px}
@@ -422,7 +433,7 @@ tr.ir .dupline{color:#FF4040}
         <button class="btn small" onclick="document.getElementById('picker').click()" data-t="add_files">+ Add files</button>
         <button class="btn ghost small" id="refreshBtn" onclick="refreshInbox()" data-t="refresh">Refresh</button>
         <button class="btn ghost small" onclick="openPlace('inbox')" data-t="open_folder">Open folder</button>
-        <input type="file" id="picker" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff" style="display:none">
+        <input type="file" id="picker" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.heic,.heif,.webp" style="display:none">
       </div>
     </div>
     <div class="inboxmain" id="inboxMain">
@@ -439,6 +450,7 @@ tr.ir .dupline{color:#FF4040}
       <span class="seg"><button class="on" id="bOpen" data-t="procs_open">Active</button><button id="bClosed" data-t="procs_closed">Closed</button></span>
       <span style="flex:1"></span>
       <button class="btn ghost small" onclick="document.getElementById('picker').click()" data-t="add_files">+ Add files</button>
+      <button class="btn ghost small" onclick="makeDocPick()" data-t="make_doc">Make a document</button>
       <button class="btn ghost small" onclick="propForm(null, false, true)" data-t="proc_old">Organize an old process</button>
       <button class="btn small" id="newPropBtn" onclick="propForm(null)">+ <span data-t="proc_new">New process</span></button>
     </div>
@@ -916,6 +928,15 @@ async function installUpdate(file) {
 $("picker").onchange = () => { upload($("picker").files); $("picker").value = ""; };
 let uploadPreset = {};
 async function upload(files, pid, preset) {
+  files = Array.from(files);
+  // videos never go through To identify: they belong to a process, with who made them
+  const vids = files.filter(f => VIDEO_RE.test(f.name));
+  const toMedia = pid && curView === "proc" && procTab === "photos" ? files.filter(f => VIDEO_RE.test(f.name) || /\.(jpe?g|png|heic|heif|webp|tiff?)$/i.test(f.name)) : vids;
+  if (toMedia.length) {
+    if (pid) mediaDrop(pid, toMedia); else toast(t("media_need_proc"), true);
+    files = files.filter(f => !toMedia.includes(f));
+    if (!files.length) return;
+  }
   const fd = new FormData();
   for (const f of files) { fd.append("files", f); fd.append("paths", f._path || ""); }
   if (pid) fd.append("property", pid);
@@ -1669,7 +1690,16 @@ function propById(id) { return (S.properties || []).find(p => String(p.id) === S
 function propLabel(p) { return p ? p.ref + (p.address ? " - " + p.address : "") : ""; }
 function propTypeName(k, lang) { const N = S.prop_type_names || {}; return ((N[lang || L] || N.en || {})[k]) || k || ""; }
 function stageName(k, lang) { const N = S.stage_names || {}; return ((N[lang || L] || N.en || {})[k]) || k || ""; }
-function stagesOf(p) { return (S.stages || {})[p && p.business === "rent" ? "rent" : "sale"] || []; }
+function bizInfo(b) { return (S.businesses || []).find(x => x.key === b) || {key: b, base: "sale", code: "", custom: false, name: ""}; }
+function bizBase(b) { const x = bizInfo(b); return (S.stages || {})[x.base] ? x.base : "sale"; }
+function bizName(b) { const x = bizInfo(b); return x.custom ? x.name : t("biz_" + (x.key || "sale")); }
+function stagesOf(p) { return (S.stages || {})[bizBase(p && p.business)] || []; }
+/* From which stage the other party (buyer, tenant) comes in: id_client becomes the usual identification. */
+function clientStageIdx(p) {
+  const st = stagesOf(p); if (bizBase(p && p.business) === "buy") return 0;
+  const i = st.findIndex(x => ["reserva", "arrendamento", "promessa_t"].includes(x)); return i < 0 ? 99 : i;
+}
+function clientNow(p) { return stagesOf(p).indexOf(p.stage) >= clientStageIdx(p); }
 function ptype(k) { return (S.prop_types || []).find(a => a[0] === k) || [k, "", 0, ""]; }
 function propValidity(k) { return ptype(k)[2]; }
 function folderLang() { return S.settings.folder_lang || S.settings.ui_lang || "pt"; }
@@ -1678,6 +1708,8 @@ function isOpen(p) { return p && p.state === "open" && !p.archived_year; }
 function typeStage(k, p, cur) {
   const st = stagesOf(p), home = ptype(k)[1];
   if (st.includes(home)) return home;
+  const mapped = ((S.home_map || {})[bizBase(p && p.business)] || {})[home];
+  if (mapped && st.includes(mapped)) return mapped;
   if (["reserva", "escritura"].includes(home) && st.includes("arrendamento")) return "arrendamento";
   if (home === "arrendamento" && st.includes("reserva")) return "reserva";
   const c = cur || (p && p.stage);
@@ -1712,7 +1744,7 @@ function propOptions(sel, withNew) {
 }
 /* Kinds of document grouped by stage; the stages of the chosen process when there is one. */
 function propTypeOptions(sel, withEmpty, p) {
-  const st = p ? stagesOf(p) : ["angariacao", "mediacao", "preparacao", "comercializacao", "reserva", "escritura", "arrendamento", "fecho"];
+  const st = p ? stagesOf(p) : (S.all_stages || []);
   const types = (S.prop_types || []).filter(x => x[0] !== "prop_other");
   const used = new Set();
   let html = withEmpty ? `<option value="">${t("choose_type")}</option>` : "";
@@ -1763,7 +1795,7 @@ function quickTypes(p) {
   if (!p) return [...common.slice(0, 6), "id_owner", "photos", "prop_other"];
   const st = p.stage, skip = ["prop_other", "photos", "id_owner", "id_client"];
   const list = (S.prop_types || []).filter(x => typeStage(x[0], p) === st && !skip.includes(x[0])).map(x => x[0]).slice(0, 5);
-  const idk = stagesOf(p).indexOf(st) >= stagesOf(p).indexOf(p.business === "rent" ? "arrendamento" : "reserva") ? "id_client" : "id_owner";
+  const idk = stagesOf(p).indexOf(st) >= clientStageIdx(p) ? "id_client" : "id_owner";
   const out = [...list, idk, "photos"];
   for (const k of common) { if (out.length >= 8) break; if (!out.includes(k) && typeStage(k, p) !== "") out.push(k); }
   return [...out.slice(0, 8), "prop_other"];
@@ -1949,7 +1981,7 @@ function needsLook(p) {
 function renderBoard() {
   const q = plainTxt($("bQ").value);
   $("bOpen").classList.toggle("on", !boardClosed); $("bClosed").classList.toggle("on", boardClosed);
-  const hay = p => plainTxt([p.ref, p.address, p.place, p.artigo, p.descricao, p.archived_year, (p.summary.owners || []).join(" ")].join(" "));
+  const hay = p => plainTxt([p.ref, p.address, p.place, p.artigo, p.descricao, p.archived_year, (p.summary.owners || []).join(" "), (p.listing_codes || []).join(" "), bizName(p.business)].join(" "));
   const words = q.split(/\s+/).filter(Boolean);
   let list = (S.properties || []).filter(p => (boardClosed ? !isOpen(p) : isOpen(p)) && words.every(w => hay(p).includes(w)));
   if (boardClosed) list.sort((a, b) => (b.closed_at || "").localeCompare(a.closed_at || ""));
@@ -1969,7 +2001,7 @@ function renderBoard() {
     const sm = p.summary || {}, st = stagesOf(p), cur = st.indexOf(p.stage), w = waitingCount(p.id);
     const steps = st.map((x, i) => `<i class="${i < cur ? "past" : i === cur ? "now" : ""}" title="${esc(stageName(x))}"></i>`).join("");
     return `<div class="prow ${!boardClosed && needsLook(p) ? "att" : ""}" onclick="openProc(${p.id})">
-      <div><div class="pref">${esc(p.ref)} <span class="muted small" style="font-family:var(--body)">${t("biz_" + p.business)}</span></div>
+      <div><div class="pref">${esc(p.ref)} <span class="muted small" style="font-family:var(--body)">${bizName(p.business)}</span></div>
         <div class="small">${esc(p.address || "")}</div></div>
       <div class="small">${(sm.owners || []).length ? `<div>${esc(sm.owners.join(", "))}</div>` : ""}
         ${boardClosed ? `<div class="muted">${t(p.state === "withdrawn" ? "proc_withdrawn" : "proc_done")} ${esc(p.archived_year || "")} | ${esc(fmtD((p.closed_at || "").slice(0, 10)))}</div>`
@@ -2019,7 +2051,7 @@ function renderProc() {
   const stageDocs = docs.filter(d => !special(d) && !listed.has(d.id) && (d.stage === procTab || (!d.stage && typeStage(d.doc_type, p) === procTab)));
   const stageTasks = tasks.filter(x => x.stage === procTab);
   const todayIso = new Date().toISOString().slice(0, 10);
-  const photos = docs.filter(d => d.doc_type === "photos"), ids = docs.filter(d => ["id_owner", "id_client"].includes(d.doc_type));
+  const photos = docs.filter(d => d.doc_type === "photos"), videos = docs.filter(d => d.doc_type === "videos"), ids = docs.filter(d => ["id_owner", "id_client"].includes(d.doc_type));
   const expTotal = (expenses || []).reduce((a, e) => a + num(e.amount), 0), comm = commissionValue(p);
   const stepper = st.map((s, i) => {
     const c = cl.filter(x => x.stage === s && !["na", "later"].includes(x.state)), done = c.filter(x => ["ok", "soon"].includes(x.state)).length;
@@ -2028,7 +2060,7 @@ function renderProc() {
       <span class="sn ${i < cur && done < c.length ? "warn" : ""}" title="${i < cur && done < c.length ? esc(t("stage_missing_docs")) : ""}">${i < cur && done >= c.length ? "&#10003;" : i + 1}</span><span class="sl">${esc(stageName(s))}</span>
       <span class="sm">${[c.length ? done + "/" + c.length : "", tOpen && i <= cur ? `${tOpen} ${t("tasks_short")}` : ""].filter(Boolean).join(" &middot; ")}</span></button>`;
   }).join("") + `<span class="stepgap"></span>` +
-    [["photos", t("photos"), photos.length], ["ids", t("tab_ids"), ids.length], ["expenses", t("tab_expenses"), expenses.length ? fmtMoney(expTotal) + " €" : ""],
+    [["photos", t("media_tab"), photos.length + videos.length], ["ids", t("tab_ids"), ids.length], ["expenses", t("tab_expenses"), expenses.length ? fmtMoney(expTotal) + " €" : ""],
      ["contracts", t("tab_contracts"), (propData.contracts || []).length || ""]].map(([k, l, n]) =>
       `<button class="step extra ${procTab === k ? "sel" : ""}" onclick="procTab='${k}';renderProc()"><span class="sl">${esc(l)}</span><span class="sm">${n || ""}</span></button>`).join("");
   const docRow = d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(propTypeName(d.doc_type))}</td><td class="muted small">${esc(fmtD(d.doc_date))}${d.expires ? " &rarr; " + esc(fmtD(d.expires)) : ""}</td>
@@ -2044,7 +2076,8 @@ function renderProc() {
         const d = c.doc ? byId[c.doc.id] : null;
         return `<tr><td class="st"><span class="state ${c.state}">${esc(stateLabel(c))}</span></td>
           <td>${d ? `<a href="#" onclick="previewDoc(${d.id});return false">${esc(propTypeName(c.type))}</a>` : esc(propTypeName(c.type))}${c.count > 1 ? ` <span class="muted small">(${c.count})</span>` : ""}</td>
-          <td class="muted small">${d ? esc(fmtD(d.doc_date)) : ""}${d && d.expires ? " &rarr; " + esc(fmtD(d.expires)) : ""}</td>
+          <td class="muted small">${d ? esc(fmtD(d.doc_date)) : ""}${d && d.expires ? " &rarr; " + esc(fmtD(d.expires)) : ""}
+            ${d && c.type === "fatura_comissao" && S.ia_inbox ? (d.sent_ia ? ` | ${t("exp_sent")}` : ` | <a href="#" onclick="docSendIa(${d.id});return false">${t("inc_send_ia")}</a>`) : ""}</td>
           <td style="text-align:right;white-space:nowrap">${open && c.type !== "fatura_comissao_x" && (!d || ["expired", "soon"].includes(c.state)) && c.state !== "na" ? addBtn(c.type, d ? t("add_newer") : t("add_this")) : ""}
             ${!d && open ? `<button class="btn link" onclick="toggleNa(${p.id}, '${c.type}', ${c.state !== "na"})">${c.state === "na" ? t("cl_applies") : t("cl_set_na")}</button>` : ""}</td></tr>`;
       }).join("")}</tbody></table>` : `<p class="muted small">${t("stage_no_docs")}</p>`}
@@ -2059,9 +2092,22 @@ function renderProc() {
         <button class="btn ghost small narrow" onclick="taskAdd()">+</button></div>` : ""}
     </div>`;
   } else if (procTab === "photos") {
-    main = `<div class="card"><div class="chead"><h2>${t("photos")} <span class="muted">${photos.length}</span></h2>${addBtn("photos", t("add_photos"))}</div>
-      ${photos.length ? `<div class="thumbs big">${photos.map(d => `<img loading="lazy" src="/preview/doc/${d.id}?w=320" onclick="previewDoc(${d.id}, procPhotos())">`).join("")}</div>`
-        : `<p class="muted small">${t("no_photos")}</p>`}</div>`;
+    // photos and videos by batch: who made them (own or a hired photographer), then the files
+    const batches = propData.media || [], bName = b => b ? (b.author || t("media_own")) + (b.hired ? " | " + t("media_hired") : "") : t("media_earlier");
+    const groups = [...new Set([...photos, ...videos].map(d => d.media_id || 0))].sort((a, b) => b - a);
+    const tile = d => d.doc_type === "videos"
+      ? `<div class="vtile" onclick="previewDoc(${d.id}, procMedia())"><video muted preload="metadata" src="/doc-file/${d.id}#t=0.5"></video><span class="vplay">&#9654;</span><span class="vname">${esc((d.rel_path || "").split("/").pop())}</span></div>`
+      : /\.(cr2|cr3|nef|arw|raf|dng|orf|rw2)$/i.test(d.rel_path || "") ? `<div class="vtile raw" onclick="previewDoc(${d.id}, procMedia())"><span class="vname">RAW ${esc((d.rel_path || "").split("/").pop())}</span></div>`
+      : `<img loading="lazy" src="/preview/doc/${d.id}?w=320" onclick="previewDoc(${d.id}, procMedia())">`;
+    main = `<div class="card"><div class="chead"><h2>${t("media_tab")} <span class="muted">${photos.length} ${t("media_photos_n")} | ${videos.length} ${t("media_videos_n")}</span></h2>
+        ${open ? `<button class="btn small" onclick="mediaPick(${p.id})">+ ${t("media_add")}</button>` : ""}</div>
+      <div id="mediaJob"></div>
+      ${groups.length ? groups.map(g => { const b = batches.find(x => x.id === g), list = [...photos, ...videos].filter(d => (d.media_id || 0) === g);
+        return `<div class="mbatch"><div class="bhead">${esc(bName(b))} <span class="muted small" style="text-transform:none">${list.length} | ${esc(fmtD(((b && b.created) || list[list.length - 1].filed_at || "").slice(0, 10)))}${b && b.note ? " | " + esc(b.note) : ""}</span>
+          ${b && open ? `<button class="btn link" onclick="mediaBatchEdit(${b.id})">${t("edit")}</button>` : ""}</div>
+          <div class="thumbs big">${list.map(tile).join("")}</div></div>`; }).join("")
+        : `<p class="muted small">${t("no_media")}</p>`}
+      <p class="muted small" style="margin-top:10px">${t("media_help")}</p></div>`;
   } else if (procTab === "contracts") {
     const T = S.settings.templates || [], made = propData.contracts || [];
     main = `<div class="card"><div class="chead"><h2>${t("tab_contracts")}</h2></div>
@@ -2111,7 +2157,7 @@ function renderProc() {
     <div class="phead">
       <button class="btn ghost small" onclick="boardClosed = ${open ? "false" : "true"}; show('board')">&larr; ${t("tab_procs")}</button>
       <div style="flex:1;min-width:0"><h1 class="ptitle">${esc(p.ref)} <span class="muted" style="font-size:15px">${esc(p.address || "")}${p.place ? ", " + esc(p.place) : ""}</span></h1>
-        <div class="muted small">${t("biz_" + p.business)}${p.typology ? " | " + esc(p.typology) : ""}${p.price ? " | " + fmtMoney(num(p.price)) + " €" : ""}${p.commission ? " | " + t("commission") + " " + esc(p.commission) + (comm ? " (" + fmtMoney(comm) + " €)" : "") : ""}
+        <div class="muted small">${bizName(p.business)}${p.typology ? " | " + esc(p.typology) : ""}${p.price ? " | " + fmtMoney(num(p.price)) + " €" : ""}${p.commission ? " | " + t("commission") + " " + esc(p.commission) + (comm ? " (" + fmtMoney(comm) + " €)" : "") : ""}
         ${expTotal ? " | " + t("tab_expenses") + " " + fmtMoney(expTotal) + " €" : ""}${p.artigo ? " | " + t("prop_artigo_s") + " " + esc(p.artigo) : ""}${p.descricao ? " | " + t("prop_descricao_s") + " " + esc(p.descricao) : ""}</div></div>
       ${open ? "" : `<span class="chip st-closed">${t(p.state === "withdrawn" ? "proc_withdrawn" : "proc_done")} ${esc(p.archived_year || "")}</span>`}
       <button class="btn ghost small" onclick="propForm(propData.property)">${t("edit")}</button>
@@ -2134,10 +2180,17 @@ function renderProc() {
             <div class="muted small">${[x.tax, x.phone, x.email].filter(Boolean).map(esc).join(" | ")}</div></div>
             ${open ? `<button class="btn link" onclick="unlinkPerson(${p.id}, ${x.id}, '${x.role}')">&times;</button>` : ""}</div>`).join("") || `<p class="muted small">${t("no_people")}</p>`}
           ${open ? `<button class="btn ghost small" onclick="addPersonTo(${p.id})">+ ${t("person_add")}</button>` : ""}</div>
+        <div class="card"><h2>${t("listings")}</h2>
+          ${(propData.listings || []).map(l => `<div class="person"><div><b>${esc(l.portal || "")}</b> ${l.code ? `<span class="chip">${esc(l.code)}</span>` : ""}
+              ${l.active ? "" : `<span class="state na">${t("lst_removed")}</span>`}
+              <div class="muted small">${esc(fmtD(l.published || ""))}${l.url ? ` | <a href="#" onclick="api('/api/open-url', {url: ${esc(JSON.stringify(l.url))}}).catch(fail);return false">${t("lst_open")}</a>` : ""}
+              ${open ? ` | <a href="#" onclick="lstToggle(${l.id});return false">${t(l.active ? "lst_mark_removed" : "lst_mark_active")}</a>` : ""}</div></div>
+            ${open ? `<button class="btn link" onclick="lstDel(${l.id})">&times;</button>` : ""}</div>`).join("") || `<p class="muted small">${t("lst_none")}</p>`}
+          ${open ? `<button class="btn ghost small" onclick="lstForm(${p.id})">+ ${t("lst_add")}</button>` : ""}</div>
         <div class="card"><h2>${t("key_dates")}</h2>
           <div class="grid2">
-            <div><label>${t("cpcv_date")}</label><input type="text" id="kd_cpcv" placeholder="${datePh()}" value="${esc(fmtD(p.cpcv_date || ""))}"></div>
-            <div><label>${t("deed_date")}</label><input type="text" id="kd_deed" placeholder="${datePh()}" value="${esc(fmtD(p.deed_date || ""))}"></div>
+            <div><label>${t(bizBase(p.business) === "transfer" ? "promise_date" : bizBase(p.business) === "rent" ? "reserve_date" : "cpcv_date")}</label><input type="text" id="kd_cpcv" placeholder="${datePh()}" value="${esc(fmtD(p.cpcv_date || ""))}"></div>
+            <div><label>${t(bizBase(p.business) === "transfer" ? "transfer_date" : bizBase(p.business) === "rent" ? "lease_date" : "deed_date")}</label><input type="text" id="kd_deed" placeholder="${datePh()}" value="${esc(fmtD(p.deed_date || ""))}"></div>
           </div>
           ${(() => { const m = docs.find(d => d.doc_type === "contrato_mediacao" && d.expires); return m ? `<div class="muted small" style="margin-top:6px">${t("mediation_until")} ${esc(fmtD(m.expires))}</div>` : ""; })()}
         </div>
@@ -2166,22 +2219,50 @@ function renderProc() {
   ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("over"); }));
   dz.addEventListener("drop", async e => { e.stopPropagation(); const f = await droppedFiles(e); if (f.length) upload(f, p.id); });
 }
+/* Listings: where the process is advertised. The portal's ad code is what a caller quotes; the search finds the process by it. */
+function lstForm(pid) {
+  const portals = S.settings.listing_portals || [];
+  modal(`<h2>${t("lst_add")}</h2>
+    <div class="grid2"><div><label>${t("lst_portal")}</label><input type="text" id="ls_portal" list="lsPortals" value="${esc(portals[0] || "")}">
+      <datalist id="lsPortals">${portals.map(x => `<option value="${esc(x)}">`).join("")}</datalist></div>
+      <div><label>${t("lst_code")}</label><input type="text" id="ls_code" placeholder="33456789"></div></div>
+    <label>${t("lst_url")}</label><input type="text" id="ls_url" placeholder="https://www.idealista.pt/imovel/33456789/">
+    <div class="grid2"><div><label>${t("lst_date")}</label><input type="text" id="ls_date" placeholder="${datePh()}" value="${esc(fmtD(new Date().toISOString().slice(0, 10)))}"></div><div></div></div>
+    <p class="muted small">${t("lst_help")}</p>
+    <div class="actions"><button class="btn" id="ls_ok">${t("save")}</button><button class="btn ghost" onclick="closeModal()">${t("cancel")}</button><span class="status bad" id="ls_err"></span></div>`);
+  $("ls_url").oninput = () => { if (!$("ls_code").value) { const m = $("ls_url").value.match(/(\d{5,})/g); if (m) $("ls_code").placeholder = m[m.length - 1]; } };
+  $("ls_ok").onclick = async () => {
+    let code = $("ls_code").value.trim(); if (!code && $("ls_code").placeholder !== "33456789") code = $("ls_code").placeholder;
+    try { await api("/api/listings", {property_id: pid, portal: $("ls_portal").value, code, url: $("ls_url").value, published: parseD($("ls_date").value) || ""});
+      const pt = $("ls_portal").value.trim();
+      if (pt && !portals.includes(pt)) await api("/api/settings", {listing_portals: [...portals, pt]});
+      closeModal(); toast(t("saved")); await loadState(); await loadProc(); } catch (e) { $("ls_err").textContent = t(e.message); }
+  };
+}
+async function lstToggle(id) {
+  const l = (propData.listings || []).find(x => x.id === id); if (!l) return;
+  try { await api("/api/listings", Object.assign({}, l, {active: !l.active})); await loadState(); await loadProc(); } catch (e) { fail(e); }
+}
+async function lstDel(id) { try { await api("/api/listings/" + id, undefined, "DELETE"); await loadState(); await loadProc(); } catch (e) { fail(e); } }
 /* Files dropped, with the files inside dropped folders (and their sub-folders): an old process arrives as a folder. */
 async function droppedFiles(ev) {
   const entries = Array.from(ev.dataTransfer.items || []).map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
   if (entries.some(x => x.isDirectory)) {
     const all = [];
     for (const x of entries) await walkEntry(x, all);
-    return all.filter(f => /\.(pdf|jpe?g|png|tiff?)$/i.test(f.file.name)).map(f => { try { f.file._path = f.path; } catch (e) {} return f.file; });
+    return all.filter(f => /\.(pdf|jpe?g|png|tiff?|heic|heif|webp|mp4|mov|m4v|avi|mkv|mts|m2ts|wmv|webm|3gp)$/i.test(f.file.name)).map(f => { try { f.file._path = f.path; } catch (e) {} return f.file; });
   }
   return Array.from(ev.dataTransfer.files || []).filter(f => !/\.zip$/i.test(f.name));
 }
 /* "+ Add" next to a missing document: the files chosen are that document of this process, filed at once. */
 function addDocsAs(pid, type) {
   const inp = document.createElement("input");
-  inp.type = "file"; inp.multiple = true; inp.accept = ".pdf,.jpg,.jpeg,.png,.tif,.tiff";
+  inp.type = "file"; inp.multiple = true; inp.accept = ".pdf,.jpg,.jpeg,.png,.tif,.tiff,.heic,.heif,.webp";
   inp.onchange = () => { if (inp.files.length) upload(inp.files, pid, type); };
   inp.click();
+}
+async function docSendIa(id) {
+  try { const r = await api("/api/docs/send-ia", {ids: [id]}); toast(t("inc_sent").replace("{p}", r.folder)); await loadProc(); } catch (e) { fail(e); }
 }
 async function expAdd(pid, withFile) {
   const body = {property_id: pid, exp_date: parseD($("ex_date").value) || new Date().toISOString().slice(0, 10), category: $("ex_cat").value,
@@ -2270,13 +2351,13 @@ function propForm(p, fromInbox, old) {
   p = Object.assign({business: "sale"}, p || {});
   return new Promise(res => {
     const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
-    const stageOpts = b => (S.stages[b] || []).map(x => [x, stageName(x)]);
+    const stageOpts = b => (S.stages[bizBase(b)] || []).map(x => [x, stageName(x)]);
     modal(`<div class="propform"><h2>${isNew ? (old ? t("proc_old") : t("proc_new")) : t("proc_edit")}</h2>
       ${old ? `<p class="muted small">${t("proc_old_help")}</p>` : ""}
       <div class="grid3">
-        <div><label>${t("prop_ref")} *</label><input type="text" id="pf_ref" value="${esc(p.ref || (isNew ? S.next_ref || "" : ""))}" placeholder="${esc(t("prop_ref_ph"))}"></div>
-        <div><label>${t("prop_business")}</label>${sel("pf_biz", [["sale", t("biz_sale")], ["rent", t("biz_rent")]], p.business)}</div>
-        ${isNew ? `<div><label>${t(old ? "stage_reached" : "stage_start")}</label><span id="pf_stw">${sel("pf_stage", stageOpts(p.business), old ? "fecho" : "angariacao")}</span></div>` :
+        <div><label>${t("prop_business")}</label>${sel("pf_biz", (S.businesses || []).map(b => [b.key, bizName(b.key)]), p.business)}</div>
+        <div><label>${t("prop_ref")} *</label><input type="text" id="pf_ref" value="${esc(p.ref || (isNew ? (S.next_refs || {})[p.business] || S.next_ref || "" : ""))}" placeholder="${esc(t("prop_ref_ph"))}"></div>
+        ${isNew ? `<div><label>${t(old ? "stage_reached" : "stage_start")}</label><span id="pf_stw">${sel("pf_stage", stageOpts(p.business), old ? "fecho" : stagesOf(p)[0])}</span></div>` :
                   `<div><label>${t("prop_typology")}</label><input type="text" id="pf_typ" value="${esc(p.typology || "")}" placeholder="${esc(t("prop_typology_ph"))}"></div>`}
       </div>
       <label>${t("prop_address")}</label><input type="text" id="pf_addr" value="${esc(p.address || "")}">
@@ -2287,7 +2368,7 @@ function propForm(p, fromInbox, old) {
         ${isNew ? `<div><label>${t("prop_typology")}</label><input type="text" id="pf_typ" value="${esc(p.typology || "")}" placeholder="${esc(t("prop_typology_ph"))}"></div>` : ""}
         <div><label>${t("prop_price")}</label><input type="text" id="pf_price" value="${esc(p.price || "")}"></div>
         <div><label>${t("commission")}</label><input type="text" id="pf_comm" value="${esc(p.commission || "")}" placeholder="${esc(t("commission_ph"))}"></div>
-        ${isNew ? `<div><label>${t("prop_owner")}</label><input type="text" id="pf_own" list="peopleNames"></div>
+        ${isNew ? `<div><label id="pf_own_l">${t(bizBase(p.business) === "buy" ? "prop_client_buyer" : bizBase(p.business) === "transfer" ? "ct_transferor" : "prop_owner")}</label><input type="text" id="pf_own" list="peopleNames"></div>
         <div><label>${t("prop_owner_tax")}</label><input type="text" id="pf_otax"></div>` : ""}
       </div>
       <datalist id="peopleNames"></datalist>
@@ -2297,7 +2378,12 @@ function propForm(p, fromInbox, old) {
     $("modalBox").classList.add("wide");
     let people = [];
     if (isNew) api("/api/people").then(list => { people = list; $("peopleNames").innerHTML = list.map(x => `<option value="${esc(x.name)}">`).join(""); }).catch(() => {});
-    if (isNew) $("pf_biz").onchange = e => { $("pf_stw").innerHTML = sel("pf_stage", stageOpts(e.target.value), old ? "fecho" : "angariacao"); };
+    if (isNew) $("pf_biz").onchange = e => {
+      const b = e.target.value, refs = S.next_refs || {};
+      $("pf_stw").innerHTML = sel("pf_stage", stageOpts(b), old ? "fecho" : (S.stages[bizBase(b)] || [])[0]);
+      if (Object.values(refs).includes($("pf_ref").value.trim()) || !$("pf_ref").value.trim()) $("pf_ref").value = refs[b] || "";   // the proposed reference follows the kind
+      $("pf_own_l").textContent = t(bizBase(b) === "buy" ? "prop_client_buyer" : bizBase(b) === "transfer" ? "ct_transferor" : "prop_owner");
+    };
     if (isNew) $("pf_own").onchange = e => { const x = people.find(y => y.name === e.target.value); if (x) $("pf_otax").value = x.tax || ""; };
     const close = v => { $("modalBox").classList.remove("wide"); closeModal(); res(v); };
     $("pf_no").onclick = () => close(null);
@@ -2414,12 +2500,12 @@ function personForm(id, link) {
     };
   });
 }
-async function addPersonTo(pid) {
+async function addPersonTo(pid, preset, after) {
   let list = [];
   try { list = await api("/api/people"); } catch (e) { fail(e); return; }
   peopleList = list;
   modal(`<h2>${t("person_add")}</h2>
-    <label>${t("person_role")}</label><select id="ap_role">${(S.roles || []).map(r => `<option value="${r}">${t("role_" + r)}</option>`).join("")}</select>
+    <label>${t("person_role")}</label><select id="ap_role">${(S.roles || []).map(r => `<option value="${r}" ${r === preset ? "selected" : ""}>${t("role_" + r)}</option>`).join("")}</select>
     <label>${t("person_existing")}</label><input type="text" id="ap_q" placeholder="${t("search")}">
     <div class="pick" id="ap_list"></div>
     <div class="actions"><button class="btn" id="ap_new">+ ${t("person_new")}</button><button class="btn ghost" onclick="closeModal()">${t("cancel")}</button></div>`);
@@ -2427,9 +2513,10 @@ async function addPersonTo(pid) {
     $("ap_list").innerHTML = list.filter(x => !q || plainTxt([x.name, x.tax, x.phone].join(" ")).includes(q)).slice(0, 30).map(x =>
       `<button class="btn ghost pickrow" data-id="${x.id}"><b>${esc(x.name)}</b> <span class="muted small">${esc([x.tax, x.phone].filter(Boolean).join(" | "))}</span></button>`).join("") || `<p class="muted small">${t("no_people_all")}</p>`;
     $("ap_list").querySelectorAll(".pickrow").forEach(b => b.onclick = async () => {
-      try { await api("/api/properties/" + pid + "/people", {person_id: +b.dataset.id, role: $("ap_role").value}); closeModal(); await loadState(); await loadProc(); } catch (e) { fail(e); } }); };
+      try { await api("/api/properties/" + pid + "/people", {person_id: +b.dataset.id, role: $("ap_role").value}); closeModal(); await loadState();
+        if (after) after(+b.dataset.id); else await loadProc(); } catch (e) { fail(e); } }); };
   $("ap_q").oninput = draw; draw();
-  $("ap_new").onclick = async () => { const role = $("ap_role").value; closeModal(); const id = await personForm(null, {pid, role}); if (id) { await loadState(); await loadProc(); } };
+  $("ap_new").onclick = async () => { const role = $("ap_role").value; closeModal(); const id = await personForm(null, {pid, role}); if (id) { await loadState(); if (after) after(id); else await loadProc(); } };
 }
 async function unlinkPerson(pid, person_id, role) {
   try { await api("/api/properties/" + pid + "/people", {person_id, role, on: false}); await loadState(); await loadProc(); } catch (e) { fail(e); }
@@ -2440,7 +2527,7 @@ function renderClosed() {
   const list = (S.properties || []).filter(p => !isOpen(p) && (!q || plainTxt([p.ref, p.address, p.place, (p.summary.owners || []).join(" "), p.archived_year].join(" ")).includes(q)))
     .sort((a, b) => (b.closed_at || "").localeCompare(a.closed_at || ""));
   $("closedRows").innerHTML = list.length ? list.map(p => `<tr class="r" onclick="openProc(${p.id})"><td><b>${esc(p.ref)}</b></td><td class="wrap">${esc(p.address || "")}</td>
-    <td>${t("biz_" + p.business)}</td><td>${t(p.state === "withdrawn" ? "proc_withdrawn" : "proc_done")}</td><td>${esc(p.archived_year || "")}</td>
+    <td>${bizName(p.business)}</td><td>${t(p.state === "withdrawn" ? "proc_withdrawn" : "proc_done")}</td><td>${esc(p.archived_year || "")}</td>
     <td>${esc(fmtD((p.closed_at || "").slice(0, 10)))}</td><td>${p.summary.docs}</td></tr>`).join("")
     : `<tr><td colspan="7" class="muted" style="padding:24px 12px">${t("closed_none")}</td></tr>`;
 }
@@ -2464,7 +2551,8 @@ function previewDoc(id, list) {
   $("pvModal").style.display = "flex";
   pvShow();
 }
-function pvIsImage(d) { return /\.(jpe?g|png)$/i.test(d.rel_path || ""); }
+function pvIsImage(d) { return /\.(jpe?g|png|webp|heic|heif|tiff?|cr2|cr3|nef|arw|raf|dng|orf|rw2)$/i.test(d.rel_path || ""); }
+function pvIsVideo(d) { return VIDEO_RE.test(d.rel_path || ""); }
 function pvShow() {
   const d = PV.list[PV.i]; if (!d) return;
   const n = PV.list.length;
@@ -2480,6 +2568,11 @@ function pvShow() {
   const photo = pvIsImage(d);
   $("pvBody").innerHTML = `<div class="pvstage ${photo ? "photo" : ""}" id="pvStage"><div class="pvin" id="pvIn"></div></div>`;
   const u = encodeURIComponent(d.updated_at || d.filed_at || "");
+  if (pvIsVideo(d)) {
+    $("pvBody").innerHTML = `<div class="pvstage photo"><video class="pvvideo" controls autoplay src="/doc-file/${d.id}"></video>
+      <div class="muted small pvvnote">${t("video_open_hint")}</div></div>`;
+    return;
+  }
   if (photo) $("pvIn").innerHTML = `<img src="/doc-file/${d.id}?u=${u}" alt="">`;
   else if (/\.docx$/i.test(d.rel_path || "")) {
     $("pvIn").innerHTML = `<div class="docpv" style="width:100%">…</div>`;
@@ -2555,6 +2648,80 @@ $("pvFix").onclick = async () => {
   };
 };
 function procPhotos() { return (propData ? propData.docs : []).filter(d => d.doc_type === "photos"); }
+function procMedia() { return (propData ? propData.docs : []).filter(d => ["photos", "videos"].includes(d.doc_type)).sort((a, b) => (b.media_id || 0) - (a.media_id || 0)); }
+const VIDEO_RE = /\.(mp4|mov|m4v|avi|mkv|mts|m2ts|wmv|webm|3gp)$/i;
+function fmtSize(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(1).replace(".", ",") + " GB" : Math.max(1, Math.round(n / 1048576)) + " MB"; }
+/* Photos and videos of a process: the system's file window (any size, copied straight from the card or the disk),
+   who made them, a warning before a very large copy, then the copy in the background with its progress. */
+async function mediaPick(pid) {
+  let r; try { r = await api("/api/properties/" + pid + "/media/pick", {}); } catch (e) { fail(e); return; }
+  if (r.cancelled) { if (r.reason && r.reason !== "cancelled") mediaUploadPick(pid); return; }
+  mediaAsk(pid, r.files.filter(f => f.kind), null);
+}
+/* Without the program's window (a test in a browser): the browser's own picker, sent like a drop. */
+function mediaUploadPick(pid) {
+  const inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.accept = "image/*,video/*,.heic,.heif";
+  inp.onchange = () => { if (inp.files.length) mediaDrop(pid, Array.from(inp.files)); }; inp.click();
+}
+function mediaDrop(pid, files) {
+  const big = files.filter(f => f.size > 4 * 1073741824);
+  if (big.length) { toast(t("media_too_big_drop").replace("{f}", big.map(f => f.name).join(", ")), true); files = files.filter(f => !big.includes(f)); }
+  if (files.length) mediaAsk(pid, files.map(f => ({name: f.name, size: f.size, kind: VIDEO_RE.test(f.name) ? "videos" : "photos"})), files);
+}
+function mediaAsk(pid, list, files) {
+  if (!list.length) return;
+  const total = list.reduce((a, f) => a + (f.size || 0), 0), nv = list.filter(f => f.kind === "videos").length;
+  const warnGb = +(S.settings.video_warn_gb || 0), big = warnGb && total > warnGb * 1073741824;
+  const authors = [...new Set((propData.media || []).map(b => b.author).filter(Boolean))];
+  modal(`<h2>${t("media_add")}</h2>
+    <p>${list.length - nv} ${t("media_photos_n")} | ${nv} ${t("media_videos_n")} | <b>${fmtSize(total)}</b></p>
+    ${big ? `<div class="notice">${t("media_big_warn").replace("{s}", fmtSize(total)).replace("{g}", warnGb)}</div>` : ""}
+    <label>${t("media_author")}</label>
+    <div class="seg" style="margin-bottom:8px"><button id="ma_own" class="on">${t("media_own")}</button><button id="ma_hired">${t("media_hired")}</button></div>
+    <input type="text" id="ma_name" list="maAuthors" placeholder="${esc(t("media_author_ph"))}" style="display:none">
+    <datalist id="maAuthors">${authors.map(a => `<option value="${esc(a)}">`).join("")}</datalist>
+    <label>${t("note")}</label><input type="text" id="ma_note" placeholder="${esc(t("media_note_ph"))}">
+    <p class="muted small">${t("media_rights_help")}</p>
+    <div class="actions"><button class="btn" id="ma_go">${t(big ? "media_copy_anyway" : "media_copy")}</button><button class="btn ghost" onclick="closeModal()">${t("cancel")}</button></div>`);
+  let hired = false;
+  $("ma_own").onclick = () => { hired = false; $("ma_own").classList.add("on"); $("ma_hired").classList.remove("on"); $("ma_name").style.display = "none"; };
+  $("ma_hired").onclick = () => { hired = true; $("ma_hired").classList.add("on"); $("ma_own").classList.remove("on"); $("ma_name").style.display = ""; $("ma_name").focus(); };
+  $("ma_go").onclick = async () => {
+    const meta = {author: hired ? $("ma_name").value.trim() : "", hired, note: $("ma_note").value.trim()};
+    closeModal();
+    try {
+      if (files) { const fd = new FormData(); files.forEach(f => fd.append("files", f)); fd.append("fields", JSON.stringify(meta));
+        toast(t("media_sending"));
+        const r = await fetch("/api/properties/" + pid + "/media/upload", {method: "POST", body: fd}); const j = await r.json();
+        if (!r.ok) throw new Error(j.error || "err_upload"); }
+      else await api("/api/properties/" + pid + "/media/import", Object.assign({paths: list.map(f => f.path)}, meta));
+      mediaFollow(pid);
+    } catch (e) { fail(e); }
+  };
+}
+async function mediaFollow(pid) {
+  let j; try { j = await api("/api/media/job"); } catch (e) { return; }
+  const box = $("mediaJob");
+  if (j.running) {
+    if (box) box.innerHTML = `<div class="notice">${t("media_copying").replace("{a}", j.done_files).replace("{b}", j.files)} ${esc(j.current || "")}
+      <div class="bar"><span style="width:${j.total ? Math.round(j.done / j.total * 100) : 0}%"></span></div><span class="muted small">${fmtSize(j.done)} / ${fmtSize(j.total)}</span></div>`;
+    setTimeout(() => mediaFollow(pid), 700); return;
+  }
+  toast(t("media_done").replace("{n}", (j.ids || []).length) + (j.dups ? " | " + t("media_dups").replace("{n}", j.dups) : "") + ((j.errors || []).length ? " | " + j.errors.join("; ") : ""), !!(j.errors || []).length);
+  await loadState(); if (curView === "proc" && curProp === pid) { procTab = "photos"; await loadProc(); }
+}
+function mediaBatchEdit(bid) {
+  const b = (propData.media || []).find(x => x.id === bid); if (!b) return;
+  const exps = propData.expenses || [];
+  modal(`<h2>${t("media_batch")}</h2>
+    <label class="check"><input type="checkbox" id="mb_hired" ${b.hired ? "checked" : ""}> ${t("media_hired")}</label>
+    <label>${t("media_author")}</label><input type="text" id="mb_author" value="${esc(b.author || "")}">
+    <label>${t("note")}</label><input type="text" id="mb_note" value="${esc(b.note || "")}">
+    <label>${t("media_expense")}</label><select id="mb_exp"><option value="">-</option>${exps.map(e => `<option value="${e.id}" ${e.id === b.expense_id ? "selected" : ""}>${esc(fmtD(e.exp_date))} | ${esc(e.supplier || "")} | ${fmtMoney(e.amount)} €</option>`).join("")}</select>
+    <div class="actions"><button class="btn" id="mb_ok">${t("save")}</button><button class="btn ghost" onclick="closeModal()">${t("cancel")}</button></div>`);
+  $("mb_ok").onclick = async () => { try { await api("/api/media/" + bid, {author: $("mb_author").value, hired: $("mb_hired").checked, note: $("mb_note").value, expense_id: $("mb_exp").value || null});
+    closeModal(); await loadProc(); } catch (e) { fail(e); } };
+}
 function closePv() { $("pvModal").style.display = "none"; $("pvBody").innerHTML = ""; window.onmousemove = window.onmouseup = null; }
 document.addEventListener("keydown", e => {
   if ($("pvModal").style.display !== "flex" || isTyping()) return;
@@ -2655,8 +2822,8 @@ function renderSort() {
       </div>
       <div class="sright">
         <div class="sblock"><div class="bhead">${t("sort_common")}</div>
-          ${slot("photos", propTypeName("photos"))}${slot(stagesOf(p).indexOf(p.stage) >= stagesOf(p).indexOf(p.business === "rent" ? "arrendamento" : "reserva") ? "id_client" : "id_owner", propTypeName("id_owner"))}
-          ${slot(stagesOf(p).indexOf(p.stage) >= stagesOf(p).indexOf(p.business === "rent" ? "arrendamento" : "reserva") ? "id_owner" : "id_client", propTypeName("id_client"))}
+          ${slot("photos", propTypeName("photos"))}${slot(clientNow(p) ? "id_client" : "id_owner", propTypeName(clientNow(p) ? "id_client" : "id_owner"))}
+          ${slot(clientNow(p) ? "id_owner" : "id_client", propTypeName(clientNow(p) ? "id_owner" : "id_client"))}
           ${slot("prop_other", propTypeName("prop_other"), ` <span class="muted small">(${esc(stageName(p.stage))})</span>`)}</div>
         ${blocks}
       </div></div>` : `<div class="empty" style="margin:60px auto">${t("sort_empty")}<div class="actions" style="justify-content:center;margin-top:14px">
@@ -2740,7 +2907,7 @@ function renderQueue() {
   const same = k => tg.length && tg.every(fn => (rows[fn].f[k] || "") === (rows[tg[0]].f[k] || "")) ? (rows[tg[0]].f[k] || "") : "";
   const pid = same("property_id"), p = propById(pid), dt = same("doc_type");
   const tbtn = k => `<button class="${dt === k ? "on" : ""}" data-k="${k}">${esc(propTypeName(k))}</button>`;
-  const stg = p ? stagesOf(p) : ["angariacao", "mediacao", "preparacao", "comercializacao", "reserva", "escritura", "arrendamento", "fecho"];
+  const stg = p ? stagesOf(p) : (S.all_stages || []);
   const common = ["photos", "id_owner", "id_client", "despesa", "prop_other"];
   const groups = stg.map(x => { const ks = (S.prop_types || []).map(y => y[0]).filter(k => !common.includes(k) && (p ? typeStage(k, p) === x : ptype(k)[1] === x));
     return ks.length ? `<div class="qgroup">${esc(stageName(x))}</div><div class="qtypes">${ks.map(tbtn).join("")}</div>` : ""; }).join("");
@@ -2845,7 +3012,7 @@ function typeSearch(inp, box, p, pick) {
     if (k === "__new") {
       const name = inp.value.trim(); if (!name) return;
       const stage = await new Promise(res => {
-        const st = p ? stagesOf(p) : ["angariacao", "mediacao", "preparacao", "comercializacao", "reserva", "escritura", "arrendamento", "fecho"];
+        const st = p ? stagesOf(p) : (S.all_stages || []);
         modal(`<h2>${esc(t("type_new_h"))}</h2><p><b>${esc(name)}</b></p><label>${t("type_new_stage")}</label>
           <select id="tnStage"><option value="">${t("type_any_stage")}</option>${st.map(x => `<option value="${x}">${esc(stageName(x))}</option>`).join("")}</select>
           <p class="muted small">${t("type_new_help")}</p>
@@ -3372,15 +3539,16 @@ function renderSettings() {
         <button class="btn ghost small" onclick="chooseFolder('ia_inbox')">${t("choose")}</button></div>
       <div class="muted small">${S.ia_inbox ? t("set_ia_found").replace("{p}", esc(S.ia_inbox)) : t("set_ia_none_help")}</div>
       <label class="check" style="margin-top:8px"><input type="checkbox" id="s_ia_auto" ${s.ia_auto ? "checked" : ""}> ${t("set_ia_auto")}</label>
+      <label class="check"><input type="checkbox" id="s_ia_auto_inc" ${s.ia_auto_income ? "checked" : ""}> ${t("set_ia_auto_income")}</label>
       <div class="actions"><button class="btn" onclick="saveFiling()">${t("save")}</button></div>
     </div>
     <div class="card"><h2>${t("co_title")}</h2>
       ${(() => { const c = s.company || {}; const miss = ["name", "nipc", "ami", "hq", "insurer", "policy", "insured_amount"].filter(k => !c[k]);
         return `<div class="small"><b>${esc(c.name || "")}</b> ${c.ami ? "| AMI " + esc(c.ami) : ""} ${c.nipc ? "| NIPC " + esc(c.nipc) : ""}</div>
         <div class="muted small">${esc([c.address, c.phone, c.email].filter(Boolean).join(" | "))}</div>
-        <div class="small" style="margin-top:6px">${t("co_ref_now")}: <b>${esc(S.next_ref || "")}</b></div>
         ${miss.length ? `<div class="notice" style="margin-top:8px">${t("co_missing")}: ${miss.map(k => t((CO_FIELDS.find(x => x[0] === k) || [, k])[1])).join(", ")}</div>` : ""}`; })()}
       <div class="actions"><button class="btn" onclick="companyForm(false)">${t("edit")}</button></div></div>
+    ${bizCard(s)}
     ${templatesCard(s)}
     <div class="card"><h2>${t("set_custom_types")}</h2>
       ${(s.custom_types || []).length ? (s.custom_types || []).map(c => `<div class="person"><div><b>${esc(c.name)}</b> <span class="muted small">${esc(c.stage ? stageName(c.stage) : t("type_any_stage"))}</span></div>
@@ -3395,8 +3563,8 @@ function renderSettings() {
       <div class="muted small" style="margin-top:4px">${esc(t("set_prop_pattern_help"))} ${esc(t("set_users_help"))}</div>
       <label>${t("example")}</label><div class="fname" id="s_pexample"></div>
       <h3>${t("set_stages")}</h3><p class="muted small">${t("set_stages_help")}</p>
-      ${["angariacao", "mediacao", "preparacao", "comercializacao", "reserva", "escritura", "arrendamento", "fecho"].map(st => `<div class="stagecfg">
-        <div class="bhead">${esc(stageName(st))}</div>
+      ${(S.all_stages || []).map(st => `<div class="stagecfg">
+        <div class="bhead">${esc(stageName(st))} <span class="muted small" style="text-transform:none">(${esc((S.businesses || []).filter(b => !b.custom && (S.stages[b.key] || []).includes(st)).map(b => bizName(b.key)).join(", "))})</span></div>
         <div class="grid2"><div><label>${t("set_stage_docs")}</label><div class="clgrid">${(S.check_keys || []).filter(k => k !== "prop_other").map(k =>
           `<label class="check" style="margin:2px 0"><input type="checkbox" class="sdk" data-s="${st}" value="${k}" ${(S.stage_docs[st] || []).includes(k) ? "checked" : ""}> ${esc(propTypeName(k))}</label>`).join("")}</div></div>
         <div><label>${t("set_stage_tasks")}</label><textarea class="stk" data-s="${st}" rows="5">${esc((S.stage_tasks[st] || []).join("\n"))}</textarea></div></div></div>`).join("")}
@@ -3602,13 +3770,22 @@ async function renderContract() {
     return `<div class="fld"><label title="${esc(f.context)}">${esc(label)}</label><input type="text" data-k="${k}" class="${v ? "" : "warn"}" value="${esc(v)}"></div>`;
   };
   const missing = tp.fields.filter(f => f.kind === "text" && !/assinatura/i.test(f.label) && !val(f)).length;
+  // the people of the contract: who fills the owner and the buyer or tenant blanks, and a way to pick someone else
+  const base = bizBase(p.business), usesRole = r => tp.fields.some(f => (f.source || "").startsWith(r + "."));
+  const onlyClient = base === "buy" && !usesRole("buyer");      // a mediation contract of a purchase: the client is the buyer
+  const roleRows = [["owner", onlyClient ? "buyer" : "owner", onlyClient ? "ct_client_buyer" : base === "buy" ? "ct_seller" : base === "rent" ? "ct_landlord" : base === "transfer" ? "ct_transferor" : "ct_owner"],
+                    ["buyer", base === "rent" ? "tenant" : "buyer", base === "buy" ? "ct_client_buyer" : base === "rent" ? "ct_tenant" : base === "transfer" ? "ct_transferee" : "ct_buyer"]]
+    .filter(([k]) => usesRole(k));
+  const peopleBox = roleRows.length ? `<div class="sec">${t("people")}</div>` + roleRows.map(([k, role, lab]) =>
+    `<div class="fld ctperson"><label>${t(lab)}</label><div class="pathrow"><input type="text" readonly value="${esc(ctr.known[k + ".name"] || "")}" placeholder="${esc(t("ct_nobody"))}">
+      <button class="btn ghost small" onclick="ctrPick('${role}', '${k}')">${t("ct_pick")}</button></div></div>`).join("") : "";
   $("contractPage").innerHTML = `
     <div class="qhead"><button class="btn ghost small" onclick="openProc(${p.id})">&larr; ${esc(p.ref)}</button>
       <h1 class="ptitle" style="margin:0">${esc(tp.name)}</h1><span class="muted">${esc(p.address || "")}</span><span style="flex:1"></span>
       <span class="muted small" id="ctrMiss">${missing ? t("ct_missing").replace("{n}", missing) : t("ct_complete")}</span>
       <button class="btn" id="ctrGo">${t("ct_generate")}</button></div>
     <div class="cgrid">
-      <div class="cform">${secs.map(sec => { const h = tp.fields.filter(f => f.section === sec).map(fieldHtml).join(""); return h ? `<div class="sec">${esc(sec || t("tp_start"))}</div>${h}` : ""; }).join("")}
+      <div class="cform">${peopleBox}${secs.map(sec => { const h = tp.fields.filter(f => f.section === sec).map(fieldHtml).join(""); return h ? `<div class="sec">${esc(sec || t("tp_start"))}</div>${h}` : ""; }).join("")}
         <p class="muted small" style="margin-top:12px">${t("ct_help")}</p></div>
       <div class="cprev"><div class="docpv" id="ctrPv">${r0.html}</div></div>
     </div>`;
@@ -3631,6 +3808,28 @@ async function renderContract() {
   };
 }
 
+/* "Fazer documento" from the process list: the model, then the process (search by reference, address, person). */
+function makeDocPick() {
+  const tps = (S.settings.templates || []).filter(x => x.checked !== false);
+  if (!tps.length) { toast(t("md_no_models"), true); show("settings"); return; }
+  const P = (S.properties || []).filter(isOpen);
+  modal(`<h2>${t("make_doc")}</h2>
+    <label>${t("md_model")}</label><select id="md_t">${tps.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select>
+    <label>${t("md_process")}</label><input type="text" id="md_q" placeholder="${esc(t("board_search2"))}">
+    <div class="pick" id="md_list"></div>
+    <div class="actions"><button class="btn ghost" onclick="closeModal()">${t("cancel")}</button></div>`);
+  const draw = () => { const q = plainTxt($("md_q").value);
+    $("md_list").innerHTML = P.filter(p => !q || plainTxt([p.ref, p.address, p.place, (p.summary.owners || []).join(" "), (p.listing_codes || []).join(" ")].join(" ")).includes(q)).slice(0, 30)
+      .map(p => `<button class="btn ghost pickrow" data-id="${p.id}"><b>${esc(p.ref)}</b> <span class="muted small">${esc([p.address, bizName(p.business), (p.summary.owners || []).join(", ")].filter(Boolean).join(" | "))}</span></button>`).join("")
+      || `<p class="muted small">${t("board_none")}</p>`;
+    $("md_list").querySelectorAll(".pickrow").forEach(b => b.onclick = () => { const tid = $("md_t").value; closeModal(); openContract(+b.dataset.id, tid); }); };
+  $("md_q").oninput = draw; draw(); $("md_q").focus();
+}
+/* Pick the person of a contract from People (or a new one): linked to the process, and the form takes their data. */
+function ctrPick(role, k) {
+  addPersonTo(ctr.pid, role, id => { Object.keys(ctr.values).forEach(x => { if (x.startsWith(k + ".")) delete ctr.values[x]; });
+    ctr.values._picked = Object.assign({}, ctr.values._picked, {[k]: id}); renderContract(); });
+}
 /* The agency's own data: entered once, used by every contract and form, the references and the register. */
 const CO_FIELDS = [["name", "co_name"], ["nipc", "co_nipc"], ["hq", "co_hq"], ["address", "co_address"], ["city", "co_city"], ["capital", "co_capital"],
   ["registry", "co_registry"], ["ami", "co_ami"], ["phone", "co_phone"], ["email", "co_email"], ["manager", "co_manager"], ["manager_id", "co_manager_id"],
@@ -3646,7 +3845,7 @@ function companyForm(first) {
     ${grp("co_h_people", ["manager", "manager_id", "manager_nif", "agent"])}
     ${grp("co_h_ins", ["insurer", "policy", "insured_amount", "ral", "ral_site"])}
     <h3>${t("co_h_ref")}</h3><div class="grid3"><div><label>${t("co_ref_prefix")}</label><input type="text" id="co_pref" maxlength="6" value="${esc(S.settings.ref_prefix || S.ref_prefix_used || "")}"></div>
-      <div class="muted small" style="grid-column:span 2;align-self:end">${t("co_ref_help").replace("{x}", esc((S.settings.ref_prefix || S.ref_prefix_used || "REF").toUpperCase() + "-" + new Date().getFullYear() + "-001"))}</div></div>
+      <div class="muted small" style="grid-column:span 2;align-self:end">${t("co_ref_help").replace("{x}", esc((S.settings.ref_prefix || S.ref_prefix_used || "REF").toUpperCase() + "-" + (bizInfo("sale").code || "VENDA") + "-" + new Date().getFullYear() + "-001"))}</div></div>
     <div class="actions"><button class="btn" id="coSave">${t("save")}</button><button class="btn ghost" id="coLater">${t(first ? "co_later" : "cancel")}</button></div>`);
   $("modalBox").classList.add("wide");
   const done = async (save) => {
@@ -3663,8 +3862,43 @@ async function removeType(key) {
   try { S = await api("/api/types/" + key, undefined, "DELETE"); toast(t("saved")); renderSettings(); } catch (e) { fail(e); }
 }
 async function saveFiling() {
-  try { await api("/api/settings", {auto_file: $("s_auto").checked, ia_inbox: $("s_ia_inbox").value.trim(), ia_auto: $("s_ia_auto").checked, ui_scale: $("s_scale").value});
+  try { await api("/api/settings", {auto_file: $("s_auto").checked, ia_inbox: $("s_ia_inbox").value.trim(), ia_auto: $("s_ia_auto").checked, ia_auto_income: $("s_ia_auto_inc").checked, ui_scale: $("s_scale").value});
         toast(t("saved")); await loadState(); renderSettings(); } catch (e) { fail(e); }
+}
+/* Kinds of process and their references: SMI-VENDA-2026-001. The prefix and every word can be changed; a kind can be added. */
+function bizCard(s) {
+  const pre = (s.ref_prefix || S.ref_prefix_used || "REF").toUpperCase(), y = new Date().getFullYear();
+  const bases = ["sale", "buy", "rent", "transfer"];
+  const rowsH = (S.businesses || []).map(b => `<tr><td><b>${esc(bizName(b.key))}</b>${b.custom ? ` <span class="muted small">(${t("biz_follows")} ${esc(t("biz_" + b.base))})</span>` : ""}</td>
+      <td><input type="text" class="bzcode" data-k="${b.key}" value="${esc(b.code)}" maxlength="16" style="max-width:190px"></td>
+      <td class="muted small">${esc((S.next_refs || {})[b.key] || "")}</td>
+      <td>${b.custom ? `<button class="btn link" onclick="bizRemove('${b.key}')">&times;</button>` : ""}</td></tr>`).join("");
+  return `<div class="card"><h2>${t("biz_card")}</h2>
+    <div class="grid3"><div><label>${t("co_ref_prefix")}</label><input type="text" id="bz_pref" maxlength="6" value="${esc(pre)}"></div>
+      <div class="muted small" style="grid-column:span 2;align-self:end">${t("biz_help").replace("{x}", esc(pre + "-" + ((S.businesses || [])[0] || {}).code + "-" + y + "-001"))}</div></div>
+    <table class="list" style="margin-top:10px"><thead><tr><th>${t("biz_kind")}</th><th>${t("biz_code")}</th><th>${t("biz_next")}</th><th></th></tr></thead><tbody>${rowsH}</tbody></table>
+    <h3 style="margin-top:14px">${t("biz_add")}</h3>
+    <div class="grid3"><div><label>${t("biz_name")}</label><input type="text" id="bz_name" placeholder="Permuta"></div>
+      <div><label>${t("biz_code")}</label><input type="text" id="bz_code" maxlength="16" placeholder="PERMUTA"></div>
+      <div><label>${t("biz_base")}</label><select id="bz_base">${bases.map(b => `<option value="${b}">${esc(t("biz_" + b))}</option>`).join("")}</select></div></div>
+    <div class="muted small">${t("biz_add_help")}</div>
+    <div class="actions"><button class="btn" onclick="bizSave()">${t("save")}</button><button class="btn ghost" onclick="bizSave(true)">+ ${t("biz_add_btn")}</button></div></div>`;
+}
+async function bizSave(add) {
+  const codes = {}, custom = (S.settings.biz_custom || []).map(x => Object.assign({}, x));
+  document.querySelectorAll(".bzcode").forEach(i => { const v = i.value.trim().toUpperCase(); const c = custom.find(x => x.key === i.dataset.k); if (c) c.code = v; else codes[i.dataset.k] = v; });
+  if (add) {
+    const name = $("bz_name").value.trim(), code = ($("bz_code").value.trim() || name).toUpperCase();
+    if (!name) { toast(t("biz_name_needed"), true); $("bz_name").focus(); return; }
+    custom.push({name, code, base: $("bz_base").value});
+  }
+  try { await api("/api/settings", {ref_prefix: $("bz_pref").value.trim().toUpperCase(), biz_codes: codes, biz_custom: custom}); toast(t("saved")); await loadState(); renderSettings(); }
+  catch (e) { fail(e); }
+}
+async function bizRemove(k) {
+  if ((S.properties || []).some(p => p.business === k)) { toast(t("biz_in_use"), true); return; }
+  try { await api("/api/settings", {biz_custom: (S.settings.biz_custom || []).filter(x => x.key !== k)}); toast(t("saved")); await loadState(); renderSettings(); }
+  catch (e) { fail(e); }
 }
 async function saveProps() {
   const docs = {}, tasks = {};

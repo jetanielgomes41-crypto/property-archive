@@ -10,6 +10,7 @@ import sqlite3
 import stat
 import sys
 import threading
+import time
 import unicodedata
 import zipfile
 from datetime import date, datetime
@@ -62,7 +63,14 @@ for _d in (APP_DIR, DATA, USER_FONTS):
     os.makedirs(_d, exist_ok=True)
 
 lock = threading.RLock()
-FILE_TYPES = (".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff")
+FILE_TYPES = (".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff", ".heic", ".heif", ".webp")
+
+try:                                   # V3.2: iPhone photos (HEIC) open like any other picture
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+    HEIC_OK = True
+except Exception:
+    HEIC_OK = False
 
 # ---------------------------------------------------------------- settings
 
@@ -107,13 +115,18 @@ DEFAULT_SETTINGS = {
     "auto_file": True,               # V3: a document the program is sure about is filed at once
     "custom_types": [],
     "company": {},                   # V3.1: the agency's own data, entered once, used by every contract and form
-    "ref_prefix": "",                # letters of the process reference (SAL-2026-001); empty: from the company name
+    "ref_prefix": "",                # letters of the process reference (SMI-VENDA-2026-001); empty: initials of the company name
+    "biz_codes": {},                 # V3.2: the word of each kind of process in the reference ({"rent": "ARRENDAMENTO"})
+    "biz_custom": [],                # V3.2: kinds of process added in Settings: [{key, name, code, base}]
+    "listing_portals": ["Idealista", "Imovirtual", "Casa Sapo", "Supercasa", "OLX", "Site próprio"],
+    "video_warn_gb": 2,
     "templates": [],                 # contract and form templates uploaded in Settings (see contracts.py)
     "starter_done": False,
     "company_done": False,           # the company step was shown once              # kinds of document added by the user: [{"key": "c_...", "name": "...", "stage": ""}]
     "ui_scale": "auto",              # size of the screen: "auto" or a number (0.8 .. 1.4)
     "ia_inbox": "",                  # Invoice Archive's inbox (empty: found by itself)
     "ia_auto": False,                # copy every expense receipt to Invoice Archive when it is filed
+    "ia_auto_income": False,         # V3.2: the same for commission invoices (income in Invoice Archive)
     "alert_days": 30,                # a document that expires within this many days is shown as "expires soon"
     "stage_docs": None,              # None: the default lists (STAGE_DOCS); else {stage: [document kinds]}
     "stage_tasks": None,             # None: the default starting tasks (STAGE_TASKS); else {stage: [titles]}
@@ -223,6 +236,10 @@ CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY, name TEXT, tax TEXT, p
 CREATE TABLE IF NOT EXISTS process_people(property_id INTEGER, person_id INTEGER, role TEXT);
 CREATE TABLE IF NOT EXISTS contracts(id INTEGER PRIMARY KEY, template_id TEXT, template_name TEXT, number INTEGER, year INTEGER,
   property_id INTEGER, doc_id INTEGER, parties TEXT, created TEXT, user TEXT);
+CREATE TABLE IF NOT EXISTS listings(id INTEGER PRIMARY KEY, property_id INTEGER, portal TEXT, code TEXT, url TEXT, published TEXT,
+  active INTEGER DEFAULT 1, note TEXT, created TEXT, user TEXT, removed INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS media_batches(id INTEGER PRIMARY KEY, property_id INTEGER, author TEXT, hired INTEGER DEFAULT 0,
+  expense_id INTEGER, note TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS expenses(id INTEGER PRIMARY KEY, property_id INTEGER, exp_date TEXT, category TEXT, supplier TEXT,
   supplier_tax TEXT, amount TEXT, note TEXT, doc_id INTEGER, sent_ia TEXT DEFAULT '', created TEXT, user TEXT, removed INTEGER DEFAULT 0);
 """
@@ -276,6 +293,9 @@ def db(s=None):
     dcols = [r[1] for r in con.execute("PRAGMA table_info(documents)")]
     if "body" not in dcols:                           # V2.2: the words of the document, for searching
         con.execute("ALTER TABLE documents ADD COLUMN body TEXT DEFAULT NULL")
+    if "sent_ia" not in dcols:                        # V3.2: a commission invoice copied to Invoice Archive; the batch of a photo or video
+        con.execute("ALTER TABLE documents ADD COLUMN sent_ia TEXT DEFAULT ''")
+        con.execute("ALTER TABLE documents ADD COLUMN media_id INTEGER")
     if con.execute("PRAGMA user_version").fetchone()[0] < 2:      # V2.1.1: the "close and archive" task ticks itself
         for t in rows(con.execute("SELECT id, stage, title FROM tasks WHERE doc_type IS NULL OR doc_type=''")):
             k = task_doc(t["stage"], t["title"])
@@ -1253,9 +1273,19 @@ def years_available(con):
 # The stages of a process. A sale runs through seven, a rental through six.
 STAGES = {
     "sale": ["angariacao", "mediacao", "preparacao", "comercializacao", "reserva", "escritura", "fecho"],
+    "buy": ["cliente", "mediacao", "pesquisa", "reserva", "escritura", "fecho"],
     "rent": ["angariacao", "mediacao", "preparacao", "comercializacao", "arrendamento", "fecho"],
+    "transfer": ["angariacao_t", "mediacao", "prep_t", "comercializacao", "promessa_t", "trespasse", "comunicacao", "fecho"],
 }
-ALL_STAGES = ["angariacao", "mediacao", "preparacao", "comercializacao", "reserva", "escritura", "arrendamento", "fecho"]
+BUSINESSES = ["sale", "buy", "rent", "transfer"]
+# the word in the reference: SMI-VENDA-2026-001. Changed in Settings.
+BIZ_CODES = {"sale": "VENDA", "buy": "COMPRA", "rent": "ARRENDAMENTO", "transfer": "TRESPASSE"}
+ALL_STAGES = ["angariacao", "cliente", "angariacao_t", "mediacao", "preparacao", "prep_t", "comercializacao", "pesquisa", "reserva",
+              "promessa_t", "escritura", "trespasse", "arrendamento", "comunicacao", "fecho"]
+# where a kind of document goes in a process whose stages do not have its usual stage
+HOME_MAP = {"buy": {"angariacao": "cliente", "preparacao": "reserva", "comercializacao": "pesquisa", "arrendamento": "reserva"},
+            "transfer": {"angariacao": "angariacao_t", "preparacao": "prep_t", "reserva": "promessa_t", "escritura": "trespasse",
+                         "arrendamento": "prep_t"}}
 STATES = ["open", "done", "withdrawn"]
 
 # Every kind of document: (key, stage it belongs to, default validity in months, own folder or "").
@@ -1271,6 +1301,9 @@ PROP_TYPES = [
     ("id_client", "reserva", 0, "ids"), ("cpcv", "reserva", 0, ""), ("sinal", "reserva", 0, ""), ("credito", "reserva", 0, ""),
     ("escritura", "escritura", 0, ""), ("distrate", "escritura", 0, ""),
     ("contrato_arrendamento", "arrendamento", 0, ""), ("caucao", "arrendamento", 0, ""),
+    ("licenca_atividade", "prep_t", 0, ""), ("contas_inventario", "prep_t", 0, ""),
+    ("promessa_trespasse", "promessa_t", 0, ""), ("contrato_trespasse", "trespasse", 0, ""), ("comunicacao_senhorio", "comunicacao", 0, ""),
+    ("videos", "", 0, "videos"),
     ("fatura_comissao", "fecho", 0, ""), ("despesa", "", 0, "expenses"),
     ("prop_other", "", 0, ""),
 ]
@@ -1278,7 +1311,9 @@ PROP_TYPE_KEYS = [t[0] for t in PROP_TYPES]
 PROP_HOME = {t[0]: t[1] for t in PROP_TYPES}
 PROP_VALIDITY = {t[0]: t[2] for t in PROP_TYPES}
 PROP_SPECIAL = {t[0]: t[3] for t in PROP_TYPES}
-IMAGE_EXT = (".jpg", ".jpeg", ".png", ".tif", ".tiff")
+IMAGE_EXT = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".heic", ".heif", ".webp")
+VIDEO_EXT = (".mp4", ".mov", ".m4v", ".avi", ".mkv", ".mts", ".m2ts", ".wmv", ".webm", ".3gp")
+RAW_EXT = (".cr2", ".cr3", ".nef", ".arw", ".raf", ".dng", ".orf", ".rw2")
 
 # What each stage needs before it can be called complete. "fatura_comissao" is met by an income invoice linked to the process.
 STAGE_DOCS = {
@@ -1286,6 +1321,9 @@ STAGE_DOCS = {
     "preparacao": ["certidao_permanente", "licenca_utilizacao", "certificado_energetico", "ficha_tecnica", "plantas", "condominio", "photos"],
     "comercializacao": [], "reserva": ["id_client", "cpcv", "sinal"], "escritura": ["escritura"],
     "arrendamento": ["id_client", "contrato_arrendamento"], "fecho": ["fatura_comissao"],
+    "cliente": ["id_client"], "pesquisa": [],
+    "angariacao_t": ["id_owner"], "prep_t": ["licenca_atividade", "contrato_arrendamento", "contas_inventario"],
+    "promessa_t": ["id_client", "promessa_trespasse"], "trespasse": ["contrato_trespasse"], "comunicacao": ["comunicacao_senhorio"],
 }
 CHECK_KEYS = list(PROP_TYPE_KEYS)
 
@@ -1297,6 +1335,13 @@ STAGE_TASKS = {
            "reserva": ["Assinar o CPCV", "Confirmar o pagamento do sinal", "Acompanhar o crédito do comprador"],
            "escritura": ["Marcar a escritura", "Enviar o dossiê ao notário ou solicitador"],
            "arrendamento": ["Assinar o contrato de arrendamento", "Receber a caução e a primeira renda", "Confirmar a comunicação do contrato às Finanças"],
+           "cliente": ["Reunir com o cliente", "Definir o que procura e o orçamento", "Pedir a identificação do cliente"],
+           "pesquisa": ["Procurar imóveis", "Marcar e registar as visitas", "Apresentar a proposta"],
+           "angariacao_t": ["Visitar o estabelecimento", "Avaliar o negócio", "Pedir a identificação do trespassante"],
+           "prep_t": ["Pedir a licença de atividade", "Pedir o contrato de arrendamento do espaço", "Pedir as contas e o inventário"],
+           "promessa_t": ["Assinar o contrato-promessa de trespasse", "Confirmar o pagamento do sinal"],
+           "trespasse": ["Assinar o contrato de trespasse"],
+           "comunicacao": ["Comunicar o trespasse ao senhorio (no prazo de um mês)"],
            "fecho": ["Emitir a fatura da comissão", "Confirmar o pagamento da comissão", "Fechar e arquivar o processo"]},
     "en": {"angariacao": ["Visit the property", "Valuation", "Get the owner's identification", "Get the caderneta predial"],
            "mediacao": ["Sign the mediation contract", "File the signed contract"],
@@ -1305,6 +1350,13 @@ STAGE_TASKS = {
            "reserva": ["Sign the CPCV", "Confirm the deposit payment", "Follow the buyer's loan"],
            "escritura": ["Book the deed", "Send the dossier to the notary or solicitor"],
            "arrendamento": ["Sign the lease", "Receive the deposit and first rent", "Check the lease was reported to the tax office"],
+           "cliente": ["Meet the client", "Agree what they are looking for and the budget", "Get the client's identification"],
+           "pesquisa": ["Search for properties", "Book and log the visits", "Present the offer"],
+           "angariacao_t": ["Visit the business", "Value the business", "Get the transferor's identification"],
+           "prep_t": ["Get the activity licence", "Get the lease of the premises", "Get the accounts and inventory"],
+           "promessa_t": ["Sign the promissory transfer contract", "Confirm the deposit payment"],
+           "trespasse": ["Sign the transfer contract"],
+           "comunicacao": ["Notify the landlord of the transfer (within one month)"],
            "fecho": ["Issue the commission invoice", "Confirm the commission payment", "Close and archive the process"]},
     "fr": {"angariacao": ["Visiter le bien", "Faire l'estimation", "Obtenir l'identité du propriétaire", "Obtenir la caderneta predial"],
            "mediacao": ["Signer le mandat", "Classer le mandat signé"],
@@ -1313,6 +1365,13 @@ STAGE_TASKS = {
            "reserva": ["Signer le CPCV", "Confirmer le paiement de l'acompte", "Suivre le prêt de l'acheteur"],
            "escritura": ["Fixer la date de l'acte", "Envoyer le dossier au notaire"],
            "arrendamento": ["Signer le bail", "Recevoir la caution et le premier loyer", "Vérifier la déclaration du bail aux impôts"],
+           "cliente": ["Rencontrer le client", "Définir sa recherche et son budget", "Obtenir l'identité du client"],
+           "pesquisa": ["Chercher des biens", "Fixer et noter les visites", "Présenter l'offre"],
+           "angariacao_t": ["Visiter le commerce", "Estimer le fonds", "Obtenir l'identité du cédant"],
+           "prep_t": ["Obtenir la licence d'activité", "Obtenir le bail du local", "Obtenir les comptes et l'inventaire"],
+           "promessa_t": ["Signer la promesse de cession", "Confirmer le paiement de l'acompte"],
+           "trespasse": ["Signer l'acte de cession"],
+           "comunicacao": ["Informer le bailleur de la cession (dans le mois)"],
            "fecho": ["Émettre la facture de commission", "Confirmer le paiement de la commission", "Clôturer et archiver le dossier"]},
     "es": {"angariacao": ["Visitar el inmueble", "Hacer la valoración", "Pedir la identificación del propietario", "Pedir la caderneta predial"],
            "mediacao": ["Firmar el contrato de mediación", "Archivar el contrato firmado"],
@@ -1321,6 +1380,13 @@ STAGE_TASKS = {
            "reserva": ["Firmar el CPCV", "Confirmar el pago de las arras", "Seguir el préstamo del comprador"],
            "escritura": ["Fijar la escritura", "Enviar el dosier al notario"],
            "arrendamento": ["Firmar el contrato de alquiler", "Recibir la fianza y la primera renta", "Comprobar la comunicación del contrato a Hacienda"],
+           "cliente": ["Reunirse con el cliente", "Definir qué busca y el presupuesto", "Pedir la identificación del cliente"],
+           "pesquisa": ["Buscar inmuebles", "Fijar y registrar las visitas", "Presentar la oferta"],
+           "angariacao_t": ["Visitar el negocio", "Valorar el negocio", "Pedir la identificación del cedente"],
+           "prep_t": ["Pedir la licencia de actividad", "Pedir el contrato de alquiler del local", "Pedir las cuentas y el inventario"],
+           "promessa_t": ["Firmar el contrato de promesa de traspaso", "Confirmar el pago de las arras"],
+           "trespasse": ["Firmar el contrato de traspaso"],
+           "comunicacao": ["Comunicar el traspaso al arrendador (en un mes)"],
            "fecho": ["Emitir la factura de comisión", "Confirmar el pago de la comisión", "Cerrar y archivar el proceso"]},
 }
 
@@ -1332,7 +1398,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Contrato de mediação", "ficha_angariacao": "Ficha de angariação", "ficha_visita": "Ficha de visita",
            "avaliacao": "Avaliação", "proposta": "Proposta", "cpcv": "CPCV", "sinal": "Comprovativo de sinal", "credito": "Crédito e avaliação bancária",
            "escritura": "Escritura ou DPA", "contrato_arrendamento": "Contrato de arrendamento", "caucao": "Caução e rendas",
-           "id_client": "Identificação do cliente", "photos": "Fotografias", "prop_other": "Outro documento", "fatura_comissao": "Fatura da comissão", "despesa": "Despesa (recibo)"},
+           "licenca_atividade": "Licença de atividade", "contas_inventario": "Contas e inventário", "promessa_trespasse": "Contrato-promessa de trespasse", "contrato_trespasse": "Contrato de trespasse", "comunicacao_senhorio": "Comunicação ao senhorio", "videos": "Vídeos", "id_client": "Identificação do cliente", "photos": "Fotografias", "prop_other": "Outro documento", "fatura_comissao": "Fatura da comissão", "despesa": "Despesa (recibo)"},
     "en": {"caderneta": "Property tax record (caderneta)", "certidao_permanente": "Land registry certificate", "licenca_utilizacao": "Use licence",
            "certificado_energetico": "Energy certificate", "ficha_tecnica": "Housing technical sheet", "plantas": "Floor plans",
            "condominio": "Condominium statement", "imi": "Property tax (IMI)", "distrate": "Mortgage and release",
@@ -1340,7 +1406,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Mediation contract", "ficha_angariacao": "Listing sheet", "ficha_visita": "Visit sheet",
            "avaliacao": "Valuation", "proposta": "Offer", "cpcv": "Promissory contract (CPCV)", "sinal": "Deposit receipt", "credito": "Loan and bank valuation",
            "escritura": "Deed", "contrato_arrendamento": "Lease contract", "caucao": "Deposit and rents",
-           "id_client": "Client identification", "photos": "Photos", "prop_other": "Other document", "fatura_comissao": "Commission invoice", "despesa": "Expense (receipt)"},
+           "licenca_atividade": "Activity licence", "contas_inventario": "Accounts and inventory", "promessa_trespasse": "Promissory transfer contract", "contrato_trespasse": "Business transfer contract", "comunicacao_senhorio": "Notice to the landlord", "videos": "Videos", "id_client": "Client identification", "photos": "Photos", "prop_other": "Other document", "fatura_comissao": "Commission invoice", "despesa": "Expense (receipt)"},
     "es": {"caderneta": "Ficha catastral (caderneta)", "certidao_permanente": "Nota del registro (certidão)", "licenca_utilizacao": "Licencia de uso",
            "certificado_energetico": "Certificado energético", "ficha_tecnica": "Ficha técnica de la vivienda", "plantas": "Planos",
            "condominio": "Certificado de la comunidad", "imi": "IMI e impuestos", "distrate": "Hipoteca y cancelación",
@@ -1348,7 +1414,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Contrato de mediación", "ficha_angariacao": "Ficha de captación", "ficha_visita": "Ficha de visita",
            "avaliacao": "Valoración", "proposta": "Oferta", "cpcv": "Contrato de arras (CPCV)", "sinal": "Justificante de arras", "credito": "Préstamo y tasación",
            "escritura": "Escritura", "contrato_arrendamento": "Contrato de alquiler", "caucao": "Fianza y rentas",
-           "id_client": "Identificación del cliente", "photos": "Fotos", "prop_other": "Otro documento", "fatura_comissao": "Factura de comisión", "despesa": "Gasto (recibo)"},
+           "licenca_atividade": "Licencia de actividad", "contas_inventario": "Cuentas e inventario", "promessa_trespasse": "Promesa de traspaso", "contrato_trespasse": "Contrato de traspaso", "comunicacao_senhorio": "Comunicación al arrendador", "videos": "Vídeos", "id_client": "Identificación del cliente", "photos": "Fotos", "prop_other": "Otro documento", "fatura_comissao": "Factura de comisión", "despesa": "Gasto (recibo)"},
     "fr": {"caderneta": "Fiche fiscale (caderneta)", "certidao_permanente": "Extrait du registre foncier", "licenca_utilizacao": "Permis d'habiter",
            "certificado_energetico": "Certificat énergétique", "ficha_tecnica": "Fiche technique du logement", "plantas": "Plans",
            "condominio": "Attestation de copropriété", "imi": "Impôt foncier (IMI)", "distrate": "Hypothèque et mainlevée",
@@ -1356,26 +1422,26 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Mandat de vente", "ficha_angariacao": "Fiche de rentrée", "ficha_visita": "Bon de visite",
            "avaliacao": "Estimation", "proposta": "Offre", "cpcv": "Promesse de vente (CPCV)", "sinal": "Reçu d'acompte", "credito": "Prêt et estimation bancaire",
            "escritura": "Acte de vente", "contrato_arrendamento": "Bail", "caucao": "Caution et loyers",
-           "id_client": "Identité du client", "photos": "Photos", "prop_other": "Autre document", "fatura_comissao": "Facture de commission", "despesa": "Dépense (reçu)"},
+           "licenca_atividade": "Licence d'activité", "contas_inventario": "Comptes et inventaire", "promessa_trespasse": "Promesse de cession", "contrato_trespasse": "Acte de cession", "comunicacao_senhorio": "Notification au bailleur", "videos": "Vidéos", "id_client": "Identité du client", "photos": "Photos", "prop_other": "Autre document", "fatura_comissao": "Facture de commission", "despesa": "Dépense (reçu)"},
 }
 STAGE_NAMES = {
-    "pt": {"angariacao": "Angariação", "mediacao": "Contrato de mediação", "preparacao": "Preparação", "comercializacao": "Comercialização",
+    "pt": {"cliente": "Angariação do cliente", "pesquisa": "Pesquisa e visitas", "angariacao_t": "Angariação", "prep_t": "Preparação", "promessa_t": "Contrato-promessa", "trespasse": "Trespasse", "comunicacao": "Comunicação ao senhorio", "angariacao": "Angariação", "mediacao": "Contrato de mediação", "preparacao": "Preparação", "comercializacao": "Comercialização",
            "reserva": "Reserva e CPCV", "escritura": "Escritura", "arrendamento": "Arrendamento", "fecho": "Fecho"},
-    "en": {"angariacao": "Listing", "mediacao": "Mediation contract", "preparacao": "Preparation", "comercializacao": "Marketing",
+    "en": {"cliente": "Client intake", "pesquisa": "Search and visits", "angariacao_t": "Listing", "prep_t": "Preparation", "promessa_t": "Promissory contract", "trespasse": "Transfer", "comunicacao": "Notice to the landlord", "angariacao": "Listing", "mediacao": "Mediation contract", "preparacao": "Preparation", "comercializacao": "Marketing",
            "reserva": "Reservation and CPCV", "escritura": "Deed", "arrendamento": "Lease", "fecho": "Closing"},
-    "es": {"angariacao": "Captación", "mediacao": "Contrato de mediación", "preparacao": "Preparación", "comercializacao": "Comercialización",
+    "es": {"cliente": "Captación del cliente", "pesquisa": "Búsqueda y visitas", "angariacao_t": "Captación", "prep_t": "Preparación", "promessa_t": "Promesa", "trespasse": "Traspaso", "comunicacao": "Aviso al arrendador", "angariacao": "Captación", "mediacao": "Contrato de mediación", "preparacao": "Preparación", "comercializacao": "Comercialización",
            "reserva": "Reserva y CPCV", "escritura": "Escritura", "arrendamento": "Alquiler", "fecho": "Cierre"},
-    "fr": {"angariacao": "Rentrée du bien", "mediacao": "Mandat", "preparacao": "Préparation", "comercializacao": "Commercialisation",
+    "fr": {"cliente": "Rentrée du client", "pesquisa": "Recherche et visites", "angariacao_t": "Rentrée du commerce", "prep_t": "Préparation", "promessa_t": "Promesse", "trespasse": "Cession", "comunicacao": "Avis au bailleur", "angariacao": "Rentrée du bien", "mediacao": "Mandat", "preparacao": "Préparation", "comercializacao": "Commercialisation",
            "reserva": "Réservation et CPCV", "escritura": "Acte", "arrendamento": "Location", "fecho": "Clôture"},
 }
 PROP_WORDS = {
-    "pt": {"processes": "Processos", "archive": "Arquivo", "photos": "Fotografias", "ids": "Identificação", "invoices": "Faturas", "expenses": "Despesas",
+    "pt": {"processes": "Processos", "archive": "Arquivo", "videos": "Vídeos", "photos": "Fotografias", "ids": "Identificação", "invoices": "Faturas", "expenses": "Despesas",
            "checklist": "Lista de documentos", "withdrawn": "Retirados"},
-    "en": {"processes": "Processes", "archive": "Archive", "photos": "Photos", "ids": "Identification", "invoices": "Invoices", "expenses": "Expenses",
+    "en": {"processes": "Processes", "archive": "Archive", "videos": "Videos", "photos": "Photos", "ids": "Identification", "invoices": "Invoices", "expenses": "Expenses",
            "checklist": "Document checklist", "withdrawn": "Withdrawn"},
-    "es": {"processes": "Procesos", "archive": "Archivo", "photos": "Fotos", "ids": "Identificación", "invoices": "Facturas", "expenses": "Gastos",
+    "es": {"processes": "Procesos", "archive": "Archivo", "videos": "Vídeos", "photos": "Fotos", "ids": "Identificación", "invoices": "Facturas", "expenses": "Gastos",
            "checklist": "Lista de documentos", "withdrawn": "Retirados"},
-    "fr": {"processes": "Dossiers", "archive": "Archives", "photos": "Photos", "ids": "Identité", "invoices": "Factures", "expenses": "Dépenses",
+    "fr": {"processes": "Dossiers", "archive": "Archives", "videos": "Vidéos", "photos": "Photos", "ids": "Identité", "invoices": "Factures", "expenses": "Dépenses",
            "checklist": "Liste des documents", "withdrawn": "Retirés"},
 }
 ROLES = ["owner", "buyer", "tenant", "notary", "bank", "lawyer", "other"]
@@ -1397,8 +1463,34 @@ def stage_name(key, lang):
     return STAGE_NAMES.get(lang, STAGE_NAMES["en"]).get(key, key)
 
 
+def base_business(b, s=None):
+    """The built-in kind a business follows: a type made in Settings (PERMUTA, TERRENO...) borrows the stages of one."""
+    if b in STAGES:
+        return b
+    for x in ((s or get_settings()).get("biz_custom") or []):
+        if x.get("key") == b and x.get("base") in STAGES:
+            return x["base"]
+    return "sale"
+
+
+def biz_code(x):
+    return re.sub(r"[^A-Z0-9]", "", plain(str(x or "")).upper())[:16]
+
+
+def businesses(s=None):
+    """Every kind of process: [{key, code, base, custom, name}]."""
+    s = s or get_settings()
+    codes = s.get("biz_codes") or {}
+    out = [{"key": b, "code": biz_code(codes.get(b)) or BIZ_CODES[b], "base": b, "custom": False, "name": ""} for b in BUSINESSES]
+    for x in (s.get("biz_custom") or []):
+        if x.get("key") and x.get("base") in STAGES:
+            out.append({"key": x["key"], "code": biz_code(x.get("code") or x.get("name")), "base": x["base"], "custom": True,
+                        "name": x.get("name") or ""})
+    return out
+
+
 def stages_of(p):
-    return STAGES["rent" if (p or {}).get("business") == "rent" else "sale"]
+    return STAGES[base_business((p or {}).get("business"))]
 
 
 def stage_docs(s, stage):
@@ -1414,6 +1506,9 @@ TASK_DOCS = {
     "angariacao": {2: "id_owner", 3: "caderneta"}, "mediacao": {1: "contrato_mediacao"},
     "preparacao": {0: "certidao_permanente", 1: "certificado_energetico", 2: "photos"},
     "reserva": {0: "cpcv", 1: "sinal"}, "arrendamento": {0: "contrato_arrendamento"}, "fecho": {0: "fatura_comissao", 2: "__archive"},
+    "cliente": {2: "id_client"}, "angariacao_t": {2: "id_owner"},
+    "prep_t": {0: "licenca_atividade", 1: "contrato_arrendamento", 2: "contas_inventario"},
+    "promessa_t": {0: "promessa_trespasse"}, "trespasse": {0: "contrato_trespasse"}, "comunicacao": {0: "comunicacao_senhorio"},
 }
 
 
@@ -1487,6 +1582,9 @@ def type_stage(doc_type, p, current=None):
     home = PROP_HOME.get(doc_type) or ""
     if home in st:
         return home
+    home = HOME_MAP.get(base_business((p or {}).get("business")), {}).get(home, home)
+    if home in st:
+        return home
     if home in ("reserva", "escritura") and "arrendamento" in st:
         return "arrendamento"
     if home == "arrendamento" and "reserva" in st:
@@ -1503,7 +1601,7 @@ def stage_folder_name(p, stage, lang):
 
 def checklist_types(s, business):                     # kept for older screens: every document the process needs
     out = []
-    for st in STAGES["rent" if business == "rent" else "sale"]:
+    for st in STAGES[base_business(business)]:
         out += [k for k in stage_docs(s, st) if k not in out]
     return out
 
@@ -1565,11 +1663,87 @@ def get_property(con, pid):
 
 def list_properties(con, include_closed=True):
     out = []
+    codes = {}
+    for r in con.execute("SELECT property_id, code FROM listings WHERE removed=0 AND code<>''"):
+        codes.setdefault(r[0], []).append(r[1])
     for r in con.execute("SELECT id FROM properties ORDER BY ref COLLATE NOCASE"):
         p = get_property(con, r[0])
         if include_closed or (p["state"] == "open" and not p.get("archived_year")):
+            p["listing_codes"] = codes.get(p["id"], [])
             out.append(p)
     return out
+
+
+# ---------------------------------------------------------------- listings (V3.2): where a process is advertised
+def list_listings(con, pid):
+    return rows(con.execute("SELECT * FROM listings WHERE property_id=? AND removed=0 ORDER BY active DESC, published DESC, id DESC", (pid,)))
+
+
+def save_listing(b):
+    """A listing of a process on a portal: portal, the portal's own ad code (what callers quote), link, date, active."""
+    pid = int(b.get("property_id") or 0)
+    portal = str(b.get("portal") or "").strip()[:40]
+    code = re.sub(r"\s+", "", str(b.get("code") or ""))[:40]
+    url = str(b.get("url") or "").strip()[:500]
+    if url and not re.match(r"https?://", url, re.I):
+        url = "https://" + url
+    if not code and url:                     # the ad code is usually the last number of the link
+        m = re.findall(r"(\d{5,})", url)
+        code = m[-1] if m else ""
+    pub = str(b.get("published") or "").strip()[:10]
+    if pub:
+        try:
+            date.fromisoformat(pub)
+        except ValueError:
+            raise ValueError("err_date")
+    if not portal and not code and not url:
+        raise ValueError("err_listing_empty")
+    s = get_settings()
+    with lock:
+        con = db(s)
+        try:
+            if not con.execute("SELECT 1 FROM properties WHERE id=?", (pid,)).fetchone():
+                raise ValueError("err_not_found")
+            if b.get("id"):
+                con.execute("UPDATE listings SET portal=?, code=?, url=?, published=?, active=?, note=? WHERE id=? AND property_id=?",
+                            (portal, code, url, pub, 1 if b.get("active", True) else 0, str(b.get("note") or "")[:300], int(b["id"]), pid))
+                lid = int(b["id"])
+                plog(con, pid, "listing_edited", {"to": f"{portal} {code}".strip()})
+            else:
+                lid = con.execute("INSERT INTO listings(property_id, portal, code, url, published, active, note, created, user) VALUES(?,?,?,?,?,?,?,?,?)",
+                                  (pid, portal, code, url, pub or date.today().isoformat(), 1, str(b.get("note") or "")[:300], now(),
+                                   current_user(s))).lastrowid
+                plog(con, pid, "listing_added", {"to": f"{portal} {code}".strip()})
+            con.commit()
+            return {"id": lid}
+        finally:
+            con.close()
+
+
+def delete_listing(lid):
+    with lock:
+        con = db()
+        try:
+            r = con.execute("SELECT property_id, portal, code FROM listings WHERE id=?", (lid,)).fetchone()
+            if r:
+                con.execute("UPDATE listings SET removed=1 WHERE id=?", (lid,))
+                plog(con, r[0], "listing_removed", {"to": f"{r[1]} {r[2]}".strip()})
+                con.commit()
+        finally:
+            con.close()
+
+
+def find_by_listing(q):
+    """The process of an ad code (or part of a portal link)."""
+    q = re.sub(r"\s+", "", str(q or ""))
+    if len(q) < 4:
+        return []
+    con = db()
+    try:
+        return [r[0] for r in con.execute("SELECT DISTINCT property_id FROM listings WHERE removed=0 AND (code LIKE ? OR url LIKE ?)",
+                                          (f"%{q}%", f"%{q}%"))]
+    finally:
+        con.close()
 
 
 def norm_ref(x):
@@ -1601,7 +1775,7 @@ def save_property(con, p):
     ref = str(p.get("ref") or "").strip()
     if not ref or not clean_part(ref, " "):
         raise ValueError("err_prop_ref")
-    business = p.get("business") if p.get("business") in ("sale", "rent") else "sale"
+    business = p.get("business") if p.get("business") in [b["key"] for b in businesses()] else "sale"
     same = [r for r in con.execute("SELECT id, ref FROM properties")
             if norm_ref(r["ref"]) == norm_ref(ref) and r["id"] != (int(p["id"]) if p.get("id") else -1)]
     if same:
@@ -1627,8 +1801,8 @@ def save_property(con, p):
         old = get_property(con, int(p["id"]))
         if not old:
             raise ValueError("err_not_found")
-        if business != old["business"] and old["stage"] not in STAGES[business]:
-            con.execute("UPDATE properties SET stage=? WHERE id=?", (STAGES[business][-2], old["id"]))
+        if business != old["business"] and old["stage"] not in STAGES[base_business(business)]:
+            con.execute("UPDATE properties SET stage=? WHERE id=?", (STAGES[base_business(business)][-2], old["id"]))
         sets = ", ".join(f"{k}=?" for k in vals)
         con.execute(f"UPDATE properties SET {sets}, updated=? WHERE id=?", tuple(vals.values()) + (now(), old["id"]))
         changes = {k: [old.get(k), v] for k, v in vals.items() if str(old.get(k) or "") != str(v)}
@@ -1638,7 +1812,8 @@ def save_property(con, p):
             add_stage_tasks(con, dict(old, business=business))
         moved = prop_folder_name(old) != prop_folder_name(dict(old, **vals)) or business != old["business"]
         return old["id"], (prop_folder_name(old) if moved else None)
-    stage = p.get("stage") if p.get("stage") in STAGES[business] else STAGES[business][0]
+    bst = STAGES[base_business(business)]
+    stage = p.get("stage") if p.get("stage") in bst else bst[0]
     cols = list(vals) + ["stage", "state", "na", "created", "updated", "closed_at", "status"]
     cur = con.execute(f"INSERT INTO properties({', '.join(cols)}) VALUES({', '.join('?' * len(cols))})",
                       tuple(vals.values()) + (stage, "open", "[]", now(), now(), "", "open"))
@@ -2150,6 +2325,11 @@ def file_property_doc(src_path, f, force=False):
         if exp_id and s.get("ia_auto"):
             try:
                 send_to_ia([exp_id])
+            except Exception as e:
+                print("Invoice Archive copy failed:", repr(e), flush=True)
+        if f["doc_type"] == "fatura_comissao" and s.get("ia_auto_income"):
+            try:
+                send_docs_to_ia([doc_id])
             except Exception as e:
                 print("Invoice Archive copy failed:", repr(e), flush=True)
         return {"id": doc_id, "rel_path": rel, "rel_path2": "", "advanced": advanced, "expense": exp_id}
@@ -3048,11 +3228,44 @@ def send_to_ia(ids):
                 if not os.path.exists(src):
                     continue
                 base, ext = os.path.splitext(os.path.basename(src))
-                target = unique_path(dest, clean_part(f"{e['ref']}_{base}", s["replace_char"]), ext)
+                target = unique_path(dest, clean_part(base if (e["ref"] or "") in base else f"{e['ref']}_{base}", s["replace_char"]), ext)
                 shutil.copyfile(src, target)
                 make_writable(target)
                 con.execute("UPDATE expenses SET sent_ia=? WHERE id=?", (now(), int(eid)))
                 plog(con, e["property_id"], "expense_sent_ia", {"id": eid, "to": target})
+                sent += 1
+            con.commit()
+        finally:
+            con.close()
+    return {"sent": sent, "folder": dest}
+
+
+def send_docs_to_ia(ids):
+    """Copies documents of a process (the commission invoice) into Invoice Archive's inbox, where it is filed as income:
+    the issuer on its QR code is the agency itself."""
+    s = get_settings()
+    dest = ia_inbox(s)
+    if not dest:
+        raise ValueError("err_ia_missing")
+    os.makedirs(dest, exist_ok=True)
+    sent = 0
+    with lock:
+        con = db(s)
+        try:
+            for i in ids:
+                d = con.execute("SELECT d.*, p.ref FROM documents d LEFT JOIN properties p ON p.id=d.property_id WHERE d.id=? AND d.removed=0",
+                                (int(i),)).fetchone()
+                if not d:
+                    continue
+                src = doc_abs(s, dict(d))
+                if not os.path.exists(src):
+                    continue
+                base, ext = os.path.splitext(os.path.basename(src))
+                target = unique_path(dest, clean_part(base if (d["ref"] or "") in base else f"{d['ref'] or ''}_{base}".strip("_"), s["replace_char"]), ext)
+                shutil.copyfile(src, target)
+                make_writable(target)
+                con.execute("UPDATE documents SET sent_ia=? WHERE id=?", (now(), int(i)))
+                plog(con, d["property_id"], "doc_sent_ia", {"id": int(i), "to": target})
                 sent += 1
             con.commit()
         finally:
@@ -3181,14 +3394,19 @@ def ref_prefix(s=None):
             name = plain((r[0] or r[1]) if r else "")
     finally:
         con.close()
-    words = [w for w in re.split(r"[^a-z0-9]+", name) if w and w not in ("lda", "unipessoal", "sa", "mediacao", "imobiliaria", "de", "da", "do")]
+    # the initials of the name: Salinas Mediação Imobiliária, Lda gives SMI
+    words = [w for w in re.split(r"[^a-z0-9]+", name) if w and w not in ("lda", "unipessoal", "sa", "de", "da", "do", "e")]
+    if len(words) >= 2:
+        return "".join(w[0] for w in words[:4]).upper()
     return (words[0][:3].upper() if words else "REF")
 
 
-def next_ref(s=None):
-    """The next process reference: SAL-2026-001, SAL-2026-002... the number starts again every year."""
+def next_ref(s=None, business="sale"):
+    """The next process reference of a kind of process: SMI-VENDA-2026-001, SMI-VENDA-2026-002... Each kind has its own
+    counter and the number starts again every year. A number already used, even typed by hand, is never given again."""
     s = s or get_settings()
     pre, year = ref_prefix(s), date.today().year
+    code = next((b["code"] for b in businesses(s) if b["key"] == business), "") or BIZ_CODES["sale"]
     con = db(s)
     try:
         refs = [r[0] for r in con.execute("SELECT ref FROM properties")]
@@ -3196,7 +3414,159 @@ def next_ref(s=None):
         con.close()
     n = 0
     for r in refs:
-        m = re.fullmatch(re.escape(pre) + r"-" + str(year) + r"-(\d+)", str(r or "").strip(), re.I)
+        m = re.fullmatch(re.escape(pre) + r"-" + re.escape(code) + r"-" + str(year) + r"-(\d+)", str(r or "").strip(), re.I)
         if m:
             n = max(n, int(m.group(1)))
-    return f"{pre}-{year}-{n + 1:03d}"
+    return f"{pre}-{code}-{year}-{n + 1:03d}"
+
+
+def next_refs(s=None):
+    s = s or get_settings()
+    return {b["key"]: next_ref(s, b["key"]) for b in businesses(s)}
+
+
+
+# ---------------------------------------------------------------- photos and videos (V3.2)
+MEDIA_JOB = {"id": 0, "running": False}
+
+
+def media_kind(path):
+    ext = os.path.splitext(path)[1].lower()
+    if ext in VIDEO_EXT:
+        return "videos"
+    if ext in IMAGE_EXT or ext in RAW_EXT:
+        return "photos"
+    return ""
+
+
+def new_media_batch(pid, author="", hired=False, note=""):
+    with lock:
+        con = db()
+        try:
+            bid = con.execute("INSERT INTO media_batches(property_id, author, hired, note, created) VALUES(?,?,?,?,?)",
+                              (int(pid), str(author or "").strip()[:80], 1 if hired else 0, str(note or "").strip()[:300], now())).lastrowid
+            con.commit()
+            return bid
+        finally:
+            con.close()
+
+
+def import_media(pid, src, batch_id=None, keep_source=True, progress=None):
+    """One photo or video into the process: copied (never moved from the user's own folder) in one pass that also takes
+    its fingerprint, then locked. Photos go to Fotografias, videos to Vídeos. Returns {id} or {duplicate: id}."""
+    s = fix_folder_lang(get_settings())
+    kind = media_kind(src)
+    if not kind:
+        raise ValueError("err_media_type")
+    con = db(s)
+    try:
+        p = get_property(con, int(pid))
+    finally:
+        con.close()
+    if not p:
+        raise ValueError("err_prop_missing")
+    folder = property_folder(s, p, doc_type=kind)
+    os.makedirs(folder, exist_ok=True)
+    ext = os.path.splitext(src)[1].lower()
+    ext = ".jpg" if ext == ".jpeg" else ext
+    part = unique_path(folder, "._copying_" + str(int(time.time() * 1000)), ".part")
+    h = hashlib.sha256()
+    try:
+        with open(src, "rb") as fi, open(part, "wb") as fo:
+            while True:
+                chunk = fi.read(8 << 20)
+                if not chunk:
+                    break
+                h.update(chunk)
+                fo.write(chunk)
+                if progress:
+                    progress(len(chunk))
+        digest = h.hexdigest()
+        with lock:
+            con = db(s)
+            try:
+                dup = con.execute("SELECT id FROM documents WHERE removed=0 AND sha256=?", (digest,)).fetchone()
+                if dup:
+                    os.remove(part)
+                    return {"duplicate": dup[0]}
+                dest = unique_path(folder, photo_base(folder, p["ref"], s["replace_char"]), ext)
+                os.replace(part, dest)
+                if os.path.getsize(dest) != os.path.getsize(src):
+                    os.remove(dest)
+                    raise ValueError("err_copy_check")
+                make_readonly(dest)
+                rel = _rel(s, dest)
+                try:
+                    taken = datetime.fromtimestamp(os.path.getmtime(src)).date().isoformat()
+                except (OSError, ValueError):
+                    taken = date.today().isoformat()
+                cur = con.execute(
+                    "INSERT INTO documents(company_id, kind, doc_date, number, party_tax, party_name, total, currency, vat, category, paid, note, "
+                    "rel_path, sha256, original_name, source, atcud, filed_at, updated_at, rel_path2, doc_type, family, property_id, expires, stage, media_id) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (first_company_id(con), "doc", taken, "", "", "", "", "", "", "", 0, "", rel, digest, os.path.basename(src), "media",
+                     "", now(), now(), "", kind, "property", p["id"], "", "", batch_id))
+                doc_id = cur.lastrowid
+                log(con, doc_id, "filed", {"file": rel, "sha256": digest, "from": os.path.basename(src), "property": p["id"], "ref": p["ref"],
+                                           "user": current_user(s)})
+                tick_tasks(con, p["id"], kind)
+                con.commit()
+            finally:
+                con.close()
+    except BaseException:
+        if os.path.exists(part):
+            try:
+                os.remove(part)
+            except OSError:
+                pass
+        raise
+    if not keep_source:
+        try:
+            os.remove(src)
+        except OSError:
+            pass
+    return {"id": doc_id}
+
+
+def run_media_job(pid, paths, batch_id, keep_source=True):
+    """Copies a batch in the background; the screen follows it through MEDIA_JOB."""
+    sizes = []
+    for x in paths:
+        try:
+            sizes.append(os.path.getsize(x))
+        except OSError:
+            sizes.append(0)
+    job = {"id": MEDIA_JOB.get("id", 0) + 1, "running": True, "pid": pid, "total": sum(sizes), "done": 0, "files": len(paths),
+           "done_files": 0, "current": "", "dups": 0, "errors": [], "ids": []}
+    MEDIA_JOB.clear()
+    MEDIA_JOB.update(job)
+
+    def step(n):
+        MEDIA_JOB["done"] += n
+
+    def work():
+        for x in paths:
+            MEDIA_JOB["current"] = os.path.basename(x)
+            try:
+                r = import_media(pid, x, batch_id, keep_source=keep_source, progress=step)
+                if r.get("duplicate"):
+                    MEDIA_JOB["dups"] += 1
+                else:
+                    MEDIA_JOB["ids"].append(r["id"])
+            except Exception as e:
+                print("media import:", x, repr(e), flush=True)
+                MEDIA_JOB["errors"].append(os.path.basename(x) + ": " + (str(e) if isinstance(e, ValueError) else repr(e)))
+            MEDIA_JOB["done_files"] += 1
+        MEDIA_JOB["current"] = ""
+        MEDIA_JOB["running"] = False
+        with lock:
+            con = db()
+            try:
+                p = get_property(con, pid)
+                if p:
+                    complete_stages(con, p)
+                con.commit()
+            finally:
+                con.close()
+    threading.Thread(target=work, daemon=True).start()
+    return dict(MEDIA_JOB)

@@ -59,11 +59,11 @@ def static_files(name):
         if p.startswith(os.path.abspath(base)) and os.path.isfile(p):
             return send_file(p, max_age=0)
     return "", 404
-app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024 * 1024     # V3.2: videos dropped on a process (larger ones: the file picker)
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "3.1.0"
+APP_VERSION = "3.2.0"
 read_cache = {}
 uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
@@ -159,7 +159,9 @@ def state():
     base = {"settings": s, "library": core.library(s), "inbox": core.inbox_dir(s), "export_dir": core.export_dir(s),
             "data_dir": core.APP_DIR, "fonts_dir": core.USER_FONTS, "program": STATUS, "update_dir": os.path.join(core.APP_DIR, "update"),
             "can_install": can_install(), "installed": is_installed(), "install_target": install_target() if can_install() else "",
-            "folder_words": core.folder_words(s), "ia_inbox": core.ia_inbox(s), "ocr": readers.ocr_status(), "next_ref": safe(core.next_ref, s),
+            "folder_words": core.folder_words(s), "ia_inbox": core.ia_inbox(s), "ocr": readers.ocr_status(), "heic": core.HEIC_OK,
+            "video_ext": core.VIDEO_EXT, "image_ext": core.IMAGE_EXT, "raw_ext": core.RAW_EXT, "next_ref": safe(core.next_ref, s), "next_refs": safe(core.next_refs, s) or {},
+            "businesses": core.businesses(s),
             "ref_prefix_used": safe(core.ref_prefix, s), "sources": contracts.SOURCES, "person_extra": core.PERSON_EXTRA, "exp_cats": core.EXP_CATS, "exp_cat_names": core.EXP_CAT_NAMES,
             "build_label": build_label(current_build(), s.get("date_format", "DMY")), "version": version_label()}
     problem = core.library_problem(s)
@@ -200,8 +202,8 @@ def property_state(s):
     finally:
         con.close()
     lang = s.get("ui_lang") or "pt"
-    return {"properties": props, "alerts": core.alerts(s), "prop_types": core.PROP_TYPES, "stages": core.STAGES,
-            "stage_names": core.STAGE_NAMES, "roles": core.ROLES, "check_keys": core.CHECK_KEYS,
+    return {"properties": props, "alerts": core.alerts(s), "prop_types": [x for x in core.PROP_TYPES if x[0] != "videos"], "stages": core.STAGES,
+            "stage_names": core.STAGE_NAMES, "home_map": core.HOME_MAP, "all_stages": core.ALL_STAGES, "roles": core.ROLES, "check_keys": core.CHECK_KEYS,
             "stage_docs": {st: core.stage_docs(s, st) for st in core.ALL_STAGES}, "default_stage_docs": core.STAGE_DOCS,
             "stage_tasks": {st: core.stage_tasks(s, st) for st in core.ALL_STAGES},
             "default_stage_tasks": core.STAGE_TASKS.get(lang, core.STAGE_TASKS["en"]),
@@ -227,7 +229,7 @@ def settings_api():
             s["date_format"] = "DMY"
         if s.get("month_folder") not in ("name", "number_name"):
             s["month_folder"] = "name"
-        for k in ("online_lookup", "setup_done", "backup_reminder", "auto_file", "ia_auto"):
+        for k in ("online_lookup", "setup_done", "backup_reminder", "auto_file", "ia_auto", "ia_auto_income"):
             s[k] = bool(s[k])
         try:
             s["alert_days"] = max(0, min(365, int(s.get("alert_days") or 30)))
@@ -263,6 +265,34 @@ def settings_api():
         if not isinstance(s.get("company"), dict):
             s["company"] = {}
         s["company"] = {str(k)[:40]: str(v or "").strip()[:300] for k, v in s["company"].items()}
+        codes = s.get("biz_codes") if isinstance(s.get("biz_codes"), dict) else {}
+        s["biz_codes"] = {k: core.biz_code(v) for k, v in codes.items() if k in core.BUSINESSES and core.biz_code(v)}
+        custom, seen = [], set(core.BUSINESSES)
+        for x in (s.get("biz_custom") if isinstance(s.get("biz_custom"), list) else []):
+            if not isinstance(x, dict) or x.get("base") not in core.STAGES:
+                continue
+            name = str(x.get("name") or "").strip()[:40]
+            code = core.biz_code(x.get("code") or name)
+            key = str(x.get("key") or "") or "x_" + code.lower()
+            if not name or not code or key in seen:
+                continue
+            seen.add(key)
+            custom.append({"key": key, "name": name, "code": code, "base": x["base"]})
+        old = [x for x in (core.get_settings().get("biz_custom") or []) if x.get("key") not in seen]
+        if old:                                   # a kind still used by a process is never removed
+            con = core.db(s)
+            try:
+                used = {r[0] for r in con.execute("SELECT DISTINCT business FROM properties")}
+            finally:
+                con.close()
+            custom += [x for x in old if x.get("key") in used]
+        s["biz_custom"] = custom
+        portals = s.get("listing_portals") if isinstance(s.get("listing_portals"), list) else []
+        s["listing_portals"] = [str(x).strip()[:40] for x in portals if str(x).strip()][:20]
+        try:
+            s["video_warn_gb"] = max(0, min(500, float(s.get("video_warn_gb") or 0)))
+        except (TypeError, ValueError):
+            s["video_warn_gb"] = 2
         core.save_settings(s)
         if s.get("setup_done") and not s.get("starter_done") and not core.library_problem(s):
             try:
@@ -1318,7 +1348,8 @@ def property_save():
         p = core.get_property(con, pid)
         if new and b.get("owner_name"):                 # the owner typed in the form becomes a person of the process
             person = core.save_person({"name": b["owner_name"], "tax": b.get("owner_tax") or ""}) if not b.get("owner_id") else int(b["owner_id"])
-            core.link_person(pid, person, "owner")
+            # a purchase: the person in the form is the client who buys
+            core.link_person(pid, person, "buyer" if core.base_business(p.get("business"), s) == "buy" else "owner")
     except ValueError:
         pass
     finally:
@@ -1344,6 +1375,8 @@ def property_detail(pid):
         notes = core.rows(con.execute("SELECT * FROM notes WHERE property_id=? ORDER BY id DESC", (pid,)))
         people = core.process_people(con, pid)
         expenses = core.list_expenses(con, pid)
+        listings = core.list_listings(con, pid)
+        media = core.rows(con.execute("SELECT * FROM media_batches WHERE property_id=? ORDER BY id", (pid,)))
         hist = core.rows(con.execute("SELECT ts, action, detail, doc_id FROM audit WHERE detail LIKE ? ORDER BY id DESC LIMIT 600",
                                      ('%"property": ' + str(pid) + "%",)))
     finally:
@@ -1368,6 +1401,7 @@ def property_detail(pid):
     return jsonify(property=p, docs=docs, invoices=inv, checklist=cl, summary=summary, tasks=tasks, notes=notes, people=people,
                    totals=[{"kind": k[0], "currency": k[1], "sum": round(v, 2)} for k, v in sorted(totals.items())],
                    folder=core.property_folder(s, p), history=mine[:60], waiting=waiting, expenses=expenses, contracts=contracts.register(pid),
+                   listings=listings, media=media,
                    ia_inbox=core.ia_inbox(s))
 
 
@@ -1432,7 +1466,8 @@ def template_preview(tid):
     t = contracts.get_template(tid)
     if not t:
         return err("err_not_found", 404)
-    vals = contracts.values_for(b.get("property_id")) if b.get("property_id") else {}
+    vals = contracts.values_for(b.get("property_id"), fields=t.get("fields"), picked=(b.get("values") or {}).get("_picked")) \
+        if b.get("property_id") else {}
     if t.get("numbered") and b.get("property_id"):
         con = core.db()
         try:
@@ -1440,7 +1475,7 @@ def template_preview(tid):
         finally:
             con.close()
         vals["contract.number"] = f"{n:03d}/{y}"
-    vals.update(b.get("values") or {})
+    vals.update({k: v for k, v in (b.get("values") or {}).items() if k != "_picked"})
     return jsonify(html=contracts.preview_html(contracts.template_path(t), t["fields"], vals, highlight=b.get("highlight", True)), known=vals)
 
 
@@ -1480,6 +1515,20 @@ def doc_html(doc_id):
     if not p or not p.lower().endswith(".docx") or not os.path.exists(p):
         return err("err_file_missing", 404)
     return jsonify(html=contracts.preview_html(p, [], {}, highlight=False))
+
+
+@app.route("/api/listings", methods=["POST"])
+def listing_save():
+    try:
+        return jsonify(core.save_listing(request.get_json() or {}))
+    except ValueError as e:
+        return err(str(e))
+
+
+@app.route("/api/listings/<int:lid>", methods=["DELETE"])
+def listing_delete(lid):
+    core.delete_listing(lid)
+    return jsonify(ok=True)
 
 
 @app.route("/api/expenses", methods=["POST"])
@@ -1524,6 +1573,14 @@ def expense_with_file():
         if os.path.exists(tmp):
             os.remove(tmp)
     return jsonify(r)
+
+
+@app.route("/api/docs/send-ia", methods=["POST"])
+def docs_send_ia():
+    try:
+        return jsonify(core.send_docs_to_ia((request.get_json() or {}).get("ids") or []))
+    except ValueError as e:
+        return err(str(e))
 
 
 @app.route("/api/expenses/send-ia", methods=["POST"])
@@ -1874,7 +1931,21 @@ def doc_file(doc_id):
     p = core.doc_abs(core.get_settings(), d)
     if not os.path.exists(p):
         return "", 404
-    return send_file(p, mimetype=mimetypes.guess_type(p)[0] or "application/pdf", conditional=True)
+    ext = os.path.splitext(p)[1].lower()
+    if ext in (".heic", ".heif", ".tif", ".tiff") + core.RAW_EXT:       # a picture the screen cannot show: as JPEG
+        try:
+            from PIL import Image, ImageOps
+            with Image.open(p) as im:
+                im = ImageOps.exif_transpose(im).convert("RGB")
+                bio = io.BytesIO()
+                im.save(bio, "JPEG", quality=90)
+            return Response(bio.getvalue(), mimetype="image/jpeg")
+        except Exception as e:
+            print("picture:", os.path.basename(p), repr(e), flush=True)
+            return "", 404
+    mt = {".mov": "video/quicktime", ".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mkv": "video/x-matroska",
+          ".heic": "image/heic"}.get(ext)
+    return send_file(p, mimetype=mt or mimetypes.guess_type(p)[0] or "application/pdf", conditional=True)
 
 
 @app.route("/api/docs/<int:doc_id>", methods=["POST"])
@@ -1958,6 +2029,96 @@ def pick_dialog(kind, filename="", start=""):
     if not r:
         return None, "cancelled"
     return (r[0] if isinstance(r, (list, tuple)) else r), None
+
+
+def pick_media_files():
+    """The system's own file window, several files at once: photos and videos are copied straight from where they are."""
+    w = WINDOW["w"]
+    if not w:
+        return None, "no_window"
+    import webview
+    exts = ";".join("*" + e for e in core.IMAGE_EXT + core.VIDEO_EXT + core.RAW_EXT)
+    try:
+        r = w.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=True, file_types=(f"Fotos e vídeos ({exts})", "*.*"))
+    except Exception:
+        try:
+            r = w.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=True)
+        except Exception as e:
+            return None, repr(e)
+    if not r:
+        return None, "cancelled"
+    return list(r) if isinstance(r, (list, tuple)) else [r], None
+
+
+@app.route("/api/properties/<int:pid>/media/pick", methods=["POST"])
+def media_pick(pid):
+    paths, e = pick_media_files()
+    if not paths:
+        return jsonify(cancelled=True, reason=e)
+    out = []
+    for x in paths:
+        k = core.media_kind(x)
+        try:
+            size = os.path.getsize(x)
+        except OSError:
+            size = 0
+        out.append({"path": x, "name": os.path.basename(x), "size": size, "kind": k})
+    return jsonify(files=out)
+
+
+@app.route("/api/properties/<int:pid>/media/import", methods=["POST"])
+def media_import(pid):
+    b = request.get_json() or {}
+    if core.MEDIA_JOB.get("running"):
+        return err("err_media_busy")
+    paths = [x for x in (b.get("paths") or []) if os.path.isfile(x) and core.media_kind(x)]
+    if not paths:
+        return err("err_media_type")
+    bid = core.new_media_batch(pid, b.get("author"), b.get("hired"), b.get("note"))
+    return jsonify(core.run_media_job(pid, paths, bid))
+
+
+@app.route("/api/properties/<int:pid>/media/upload", methods=["POST"])
+def media_upload(pid):
+    """Photos and videos dropped on a process: kept for a moment, then copied in like the ones picked from a folder."""
+    if core.MEDIA_JOB.get("running"):
+        return err("err_media_busy")
+    tmpd = os.path.join(core.APP_DIR, "data", "tmp", "media")
+    os.makedirs(tmpd, exist_ok=True)
+    paths = []
+    for f in request.files.getlist("files"):
+        name = os.path.basename(f.filename or "")
+        if not core.media_kind(name):
+            continue
+        base, ext = os.path.splitext(core.clean_part(name, " ") or "video.mp4")
+        dest = core.unique_path(tmpd, base, ext.lower())
+        f.save(dest)
+        paths.append(dest)
+    if not paths:
+        return err("err_media_type")
+    fields = json.loads(request.form.get("fields") or "{}")
+    bid = core.new_media_batch(pid, fields.get("author"), fields.get("hired"), fields.get("note"))
+    return jsonify(core.run_media_job(pid, paths, bid, keep_source=False))
+
+
+@app.route("/api/media/job")
+def media_job():
+    return jsonify(core.MEDIA_JOB)
+
+
+@app.route("/api/media/<int:bid>", methods=["POST"])
+def media_batch_save(bid):
+    b = request.get_json() or {}
+    with core.lock:
+        con = core.db()
+        try:
+            con.execute("UPDATE media_batches SET author=?, hired=?, note=?, expense_id=? WHERE id=?",
+                        (str(b.get("author") or "")[:80], 1 if b.get("hired") else 0, str(b.get("note") or "")[:300],
+                         int(b["expense_id"]) if b.get("expense_id") else None, bid))
+            con.commit()
+        finally:
+            con.close()
+    return jsonify(ok=True)
 
 
 @app.route("/api/pick-folder", methods=["POST"])
@@ -2046,6 +2207,15 @@ def mail_api():
     b = request.get_json() or {}
     url = "mailto:" + urllib.parse.quote(b.get("to", "")) + "?" + urllib.parse.urlencode(
         {"subject": b.get("subject", ""), "body": b.get("body", "")}, quote_via=urllib.parse.quote)
+    webbrowser.open(url)
+    return jsonify(ok=True)
+
+
+@app.route("/api/open-url", methods=["POST"])
+def open_url_api():
+    url = str((request.get_json() or {}).get("url") or "")
+    if not re.match(r"https?://", url, re.I):
+        return err("err_url")
     webbrowser.open(url)
     return jsonify(ok=True)
 

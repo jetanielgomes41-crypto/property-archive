@@ -219,7 +219,12 @@ def guess_check(label):
 
 
 # ---------------------------------------------------------------- the data of a process
-def values_for(pid, extra=None):
+def one_party(fields):
+    """A contract with only one client (a mediation contract): its person blanks read as the owner's, whoever the client is."""
+    return not any(str(f.get("source") or "").startswith("buyer.") for f in (fields or []))
+
+
+def values_for(pid, extra=None, fields=None, picked=None):
     """Every known value for the blanks: the agency (Settings), the process, its owner and its buyer or tenant."""
     s = core.get_settings()
     comp = dict(s.get("company") or {})
@@ -234,8 +239,15 @@ def values_for(pid, extra=None):
         comp.setdefault("name", first[0] or "")
         comp.setdefault("nipc", first[2] or "")
     v = {"company." + k: str(val or "") for k, val in comp.items()}
+    base = core.base_business((p or {}).get("business"), s)
     for role_key, roles in (("owner", ("owner",)), ("buyer", ("buyer", "tenant"))):
         who = next((x for x in ppl if x.get("role") in roles), None)
+        if role_key == "owner" and base == "buy" and one_party(fields):
+            # a purchase: the agency's client is the buyer; a one-client contract (mediation) asks for the client where it says owner
+            who = next((x for x in ppl if x.get("role") == "buyer"), None)
+        pick = (picked or {}).get(role_key)                 # the person chosen in the form, when the process has several
+        if pick:
+            who = next((x for x in ppl if str(x.get("id")) == str(pick)), who)
         if who:
             for k in ("name", "tax", "address", "phone", "email") + tuple(core.PERSON_EXTRA):
                 v[f"{role_key}.{k}"] = str(who.get(k) or "")
@@ -252,8 +264,9 @@ def values_for(pid, extra=None):
         c = str(p.get("commission") or "").strip()
         if c:
             v["deal.commission"] = c
-        v["check.sale"] = p.get("business") != "rent"
-        v["check.rent"] = p.get("business") == "rent"
+        v["check.sale"] = base in ("sale", "buy")
+        v["check.rent"] = base == "rent"
+        v["check.trespasse"] = base == "transfer"
     v["contract.date"] = fmt_date(date.today().isoformat(), long=True)
     v["contract.place"] = comp.get("city") or ""
     v.update(extra or {})
@@ -570,10 +583,10 @@ def generate(tid, pid, values):
         num, year = next_number(con, tid) if t.get("numbered") else (None, date.today().year)
     finally:
         con.close()
-    vals = values_for(pid)
+    vals = values_for(pid, fields=t.get("fields"), picked=(values or {}).get("_picked"))
     if num:
         vals["contract.number"] = f"{num:03d}/{year}"
-    vals.update({k: v for k, v in (values or {}).items()})
+    vals.update({k: v for k, v in (values or {}).items() if k != "_picked"})
     tmpd = os.path.join(core.APP_DIR, "data", "tmp")
     os.makedirs(tmpd, exist_ok=True)
     out = core.unique_path(tmpd, core.clean_part(f"{t['name']}_{p['ref']}", "_"), ".docx")
