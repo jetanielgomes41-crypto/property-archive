@@ -78,7 +78,8 @@ textarea{resize:vertical;min-height:54px}
 .rowswrap input.in,.rowswrap select.in{padding:6px 8px;font-size:14px}
 .rowswrap input.in.warn{border-color:#c00000}
 tr.ir td{cursor:pointer}
-tr.ir.on td{background:#170000}
+tr.ir.on td{background:#1c0000}
+tr.ir.on td:first-child{box-shadow:inset 3px 0 0 var(--red)}
 tr.ir.done td{opacity:.45}
 .nm{font-size:13px;word-break:break-all;color:var(--glacier)}
 .newname{font-size:13px;overflow-wrap:anywhere;min-width:140px}
@@ -269,7 +270,14 @@ tr.ir .dupline{color:#FF4040}
 /* V2.1 review screen */
 #v-sort{flex-direction:column}
 .sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,46%);gap:16px;align-items:start}
-.sleft{position:sticky;top:0;max-height:calc(100vh - 190px);overflow:auto}
+.sleft{position:sticky;top:0;height:calc(100vh - 190px);display:flex;flex-direction:column;overflow:hidden}
+.sleft .sthumbs{flex:none;max-height:50%;overflow:auto;padding:2px;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.spv{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.spv .spvh{display:flex;gap:10px;align-items:baseline;font-size:13px;margin-bottom:6px}
+.spv .spvh b{font-family:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spv .spvbox{flex:1;min-height:0;background:#050505;border-radius:4px;cursor:zoom-in}
+.spv .spvbox .pages{padding:10px}
+.spv .spvnone{margin:auto;text-align:center}
 .sthumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
 .sthumb{border:2px solid var(--shadow);border-radius:6px;padding:6px;cursor:pointer;background:#0a0a0a;user-select:none}
 .sthumb img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;background:#fff;border-radius:3px;pointer-events:none}
@@ -484,7 +492,7 @@ function modal(html) { $("modalBox").innerHTML = html; $("modal").style.display 
 function closeModal() { $("modal").style.display = "none"; }
 function confirmBox(text, okLabel) {
   return new Promise(res => {
-    modal(`<p>${esc(text)}</p><div class="actions"><button class="btn" id="mOk">${esc(okLabel || "OK")}</button><button class="btn ghost" id="mNo">${t("cancel")}</button></div>`);
+    modal(`<p style="white-space:pre-line">${esc(text)}</p><div class="actions"><button class="btn" id="mOk">${esc(okLabel || "OK")}</button><button class="btn ghost" id="mNo">${t("cancel")}</button></div>`);
     $("mOk").onclick = () => { closeModal(); res(true); };
     $("mNo").onclick = () => { closeModal(); res(false); };
   });
@@ -504,7 +512,9 @@ function applyT() {
 
 /* ---------------------------------------------------------------- navigation */
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
+let curView = "inbox";
 function show(v) {
+  curView = v;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   if (v === "archive") { fillFilters(); loadDocs(); }
@@ -517,7 +527,7 @@ function show(v) {
   if (v === "settings") renderSettings();
 }
 $("lang").onchange = async () => {
-  L = $("lang").value; S = await api("/api/settings", {ui_lang: L}); applyT(); refreshAll();
+  L = $("lang").value; S = await api("/api/settings", {ui_lang: L}); await loadState(); applyT(); refreshAll();
 };
 
 let unifyChecked = false;
@@ -562,8 +572,7 @@ async function hideBackupWarn() {
 }
 function refreshAll() {
   renderInbox();
-  const v = document.querySelector("nav button.on").dataset.v;
-  if (v !== "inbox") show(v);
+  if (curView !== "inbox") show(curView);         // also the process page and the review screen, which have no tab
 }
 
 /* ---------------------------------------------------------------- dates in the chosen format */
@@ -930,7 +939,7 @@ function rowHtml(fn, i) {
   return `<tr class="ir ${fn === selFile ? "on" : ""}" data-i="${i}">
     <td style="width:30px"><input type="checkbox" class="ck" ${r.checked ? "checked" : ""} ${r.item.reading ? "disabled" : ""}></td>
     <td style="width:170px;min-width:140px"><div class="nm">${esc(fn)}</div>${srcTag(f.source)}</td>
-    <td style="width:128px;min-width:122px"><select class="in kind">${famOptions(f)}</select></td>
+    <td style="width:146px;min-width:140px"><select class="in kind">${famOptions(f)}</select></td>
     ${f.family === "property" ? `<td><select class="in prop${warn("property")}">${propOptions(f.property_id, true)}</select></td>
     <td style="width:180px"><select class="in dtype${warn("doc_type")}">${propTypeOptions(f.doc_type, true)}</select></td>` :
     `<td><input type="text" class="in party${warn("party")}${warn("guessed")}" list="partyNames" value="${esc(f.party_short)}"></td>
@@ -938,6 +947,54 @@ function rowHtml(fn, i) {
     <td style="width:122px;min-width:116px"><input type="text" class="in date${warn("date")}" placeholder="${datePh()}" value="${esc(fmtD(f.doc_date))}"></td>
     <td><div class="newname">${r.item.reading ? "" : esc(buildName(f))}</div><div class="needs">${esc(needText(r))}</div>${extra}</td>
   </tr>`;
+}
+/* One click on a line: that file in the panel on the right (the list stays as it is). */
+function selectRow(fn) {
+  if (!rows[fn]) return;
+  selFile = fn;
+  $("rowsWrap").querySelectorAll("tr.ir").forEach(x => x.classList.toggle("on", order[+x.dataset.i] === fn));
+  renderSide();
+}
+/* Ctrl click ticks or unticks one line, Shift click ticks every line from the last one ticked. */
+let lastTick = null;
+function tickClick(fn, range, on) {
+  let list = [fn];
+  if (range && lastTick && order.includes(lastTick)) {
+    const a = order.indexOf(lastTick), b = order.indexOf(fn);
+    list = order.slice(Math.min(a, b), Math.max(a, b) + 1);
+  }
+  undoRows(t("undo_ticks"), list);
+  list.forEach(x => { if (!rows[x].item.reading) rows[x].checked = rows[x].picked = on; });
+  lastTick = fn; renderInbox();
+}
+/* Changing the process, the kind or the document on a ticked line while other lines are ticked by hand:
+   ask once whether it is for that file only or for all the ticked ones. */
+function scopeFor(fn) {
+  const r = rows[fn];
+  if (!r || !r.picked || !r.checked || fullView) return Promise.resolve([fn]);
+  const others = order.filter(x => x !== fn && rows[x].checked && rows[x].picked && !rows[x].item.reading);
+  if (!others.length) return Promise.resolve([fn]);
+  undoRows(t("scope_undo"), [fn, ...others]);
+  return new Promise(res => {
+    modal(`<p>${esc(t("scope_q").replace("{n}", others.length + 1))}</p><div class="actions">
+      <button class="btn" id="mAll">${esc(t("scope_all").replace("{n}", others.length + 1))}</button>
+      <button class="btn ghost" id="mOne">${esc(t("scope_one"))}</button></div>`);
+    $("mAll").onclick = () => { closeModal(); res([fn, ...others]); };
+    $("mOne").onclick = () => { closeModal(); res([fn]); };
+  });
+}
+function readyTick(r) { recheck(r); if (!r.need.length && !r.status && !r.item.reading) r.checked = true; }
+function setProp(fn, pid) {
+  const r = rows[fn]; if (!r) return;
+  r.f.property_id = pid; r.f.property_how = "chosen"; readyTick(r);
+}
+function setDocType(fn, k) {
+  const r = rows[fn]; if (!r || r.item.reading) return;
+  const f = r.f;
+  if (k && f.family !== "property") setFamily(f, "property");
+  f.doc_type = k;
+  if (k === "photos" && !f.doc_date) f.doc_date = new Date().toISOString().slice(0, 10);
+  autoExpiry(f); readyTick(r);
 }
 function renderInbox() {
   if (S.library_error) { renderLibError(); return; }
@@ -952,16 +1009,24 @@ function renderInbox() {
     <tbody>${order.map((fn, i) => rowHtml(fn, i)).join("")}</tbody></table>
     <p class="muted small" style="padding:4px 12px">${t("inbox_hint")}</p>${partyLists()}`;
   $("ckAll").checked = order.every(fn => rows[fn].checked);
-  $("ckAll").onchange = () => { undoRows(t("undo_ticks")); order.forEach(fn => rows[fn].checked = !rows[fn].item.reading && $("ckAll").checked); renderInbox(); };
+  $("ckAll").onchange = () => { undoRows(t("undo_ticks")); order.forEach(fn => rows[fn].checked = rows[fn].picked = !rows[fn].item.reading && $("ckAll").checked); renderInbox(); };
   wrap.querySelectorAll("tr.ir").forEach(tr => {
     const fn = order[+tr.dataset.i], r = rows[fn];
-    tr.addEventListener("click", ev => { if (ev.target.closest("input,select,button")) return; selFile = fn; openFull(); });
-    tr.querySelector(".ck").onchange = e => { const sn = snapRows([fn]); sn[fn].checked = !e.target.checked; pushUndo(t("undo_ticks"), async () => restoreRows(sn)); r.checked = e.target.checked; renderFileBar(); };
+    // One click shows the file on the right; a double click opens it large. Ctrl or Shift click ticks, like in Windows.
+    tr.addEventListener("click", ev => {
+      if (ev.target.closest("input,select,button")) return;
+      if (ev.shiftKey || ev.ctrlKey || ev.metaKey) { tickClick(fn, ev.shiftKey, ev.shiftKey ? true : !r.checked); return; }
+      selectRow(fn);
+    });
+    tr.addEventListener("dblclick", ev => { if (ev.target.closest("input,select,button")) return; selFile = fn; openFull(); });
+    tr.querySelector(".ck").addEventListener("click", ev => { if (ev.shiftKey) { ev.preventDefault(); tickClick(fn, true, true); } });
+    tr.querySelector(".ck").onchange = e => { const sn = snapRows([fn]); sn[fn].checked = !e.target.checked; pushUndo(t("undo_ticks"), async () => restoreRows(sn)); r.checked = r.picked = e.target.checked; lastTick = fn; renderFileBar(); };
     const upd = () => { recheck(r); if (!r.need.length && !r.status && !r.item.reading && !r.checked) { r.checked = true; tr.querySelector(".ck").checked = true; }
       tr.querySelector(".newname").textContent = buildName(r.f); tr.querySelector(".needs").textContent = needText(r);
       [["party", "party"], ["number", "number"], ["date", "date"], ["prop", "property"], ["dtype", "doc_type"]].forEach(([c, k]) => { const el = tr.querySelector("." + c); if (el) el.classList.toggle("warn", r.need.includes(k) || (k === "party" && r.need.includes("guessed"))); });
       if (selFile === fn) renderSide(); renderFileBar(); };
-    tr.querySelector(".kind").onchange = e => { setFamily(r.f, e.target.value); recheck(r); renderInbox(); };
+    tr.querySelector(".kind").onchange = async e => { const v = e.target.value, list = await scopeFor(fn);
+      list.forEach(x => { setFamily(rows[x].f, v); recheck(rows[x]); }); renderInbox(); };
     const q = c => tr.querySelector("." + c);
     if (q("party")) {
       q("party").oninput = e => { r.f.party_short = r.f.party_name = e.target.value; r.f.guessed = false; upd(); };
@@ -969,8 +1034,11 @@ function renderInbox() {
       q("number").oninput = e => { r.f.number = e.target.value; upd(); };
     }
     if (q("prop")) {
-      q("prop").onchange = e => { if (e.target.value === "new") { newPropFor(fn); return; } r.f.property_id = +e.target.value || null; r.f.property_how = "chosen"; lastProp = r.f.property_id; upd(); };
-      q("dtype").onchange = e => { r.f.doc_type = e.target.value; autoExpiry(r.f); upd(); };
+      q("prop").onchange = async e => { const v = e.target.value, list = await scopeFor(fn);
+        if (v === "new") { newPropFor(fn, list); return; }
+        list.forEach(x => setProp(x, +v || null)); lastProp = +v || null; list.length > 1 ? renderInbox() : upd(); };
+      q("dtype").onchange = async e => { const v = e.target.value, list = await scopeFor(fn);
+        list.forEach(x => setDocType(x, v)); list.length > 1 ? renderInbox() : upd(); };
     }
     tr.querySelector(".date").oninput = e => { r.f.doc_date = parseD(e.target.value); autoExpiry(r.f); upd(); };
     [".party", ".number", ".date", ".kind", ".prop", ".dtype"].forEach(sel => tr.querySelector(sel) && tr.querySelector(sel).addEventListener("focus", () => { if (selFile !== fn) { selFile = fn; wrap.querySelectorAll("tr.ir").forEach(x => x.classList.toggle("on", x === tr)); renderSide(); } }));
@@ -1078,7 +1146,8 @@ function renderSide() {
     const hit = [...catCache, ...(S.categories || []), ...(Array.isArray(t("cat_presets")) ? t("cat_presets") : [])].find(c => plainTxt(c) === k);
     if (hit && hit !== v) { e.target.value = hit; f.category = hit; }
   };
-  $("d_prop").onchange = e => { f.property_id = +e.target.value || null; };
+  $("d_prop").onchange = async e => { const v = +e.target.value || null, list = await scopeFor(selFile);
+    list.forEach(x => { rows[x].f.property_id = v; recheck(rows[x]); }); if (list.length > 1) renderInbox(); };
   bind("d_total", "total"); bind("d_cur", "currency"); bind("d_vat", "vat"); bind("d_cat", "category"); bind("d_paid", "paid", "change"); bind("d_note", "note");
   if ($("d_company")) $("d_company").onchange = () => { f.company_id = $("d_company").value; renderInbox(); };
   $("d_tax").onchange = () => {
@@ -1475,7 +1544,7 @@ function autoExpiry(f) {
 }
 function buildPropName(f) {
   const p = propById(f.property_id), rep = S.settings.replace_char, pattern = S.settings.prop_name_pattern || "{type}_{ref}_{date}";
-  if (f.doc_type === "photos") return cleanPart(p ? p.ref : "", rep) + "_###." + ((f.ext || "jpg").replace("jpeg", "jpg"));
+  if (f.doc_type === "photos") return !p ? "" : cleanPart(p.ref, rep) + "_###." + ((f.ext || "jpg").replace("jpeg", "jpg"));
   const vals = {type: f.doc_type ? propTypeName(f.doc_type, folderLang()) : "", ref: p ? p.ref : "", date: fmtD(f.doc_date || "", "-"),
                 number: f.number || "", address: p ? p.address || "" : "", issuer: f.party_short || ""};
   let name = pattern.split(/(\{[a-z]+\})/).map(x => { const m = x.match(/^\{([a-z]+)\}$/); return m ? cleanPart(vals[m[1]] || "", rep) : (/^[ _\-.]*$/.test(x) ? x : cleanPart(x, rep)); }).join("");
@@ -1552,9 +1621,15 @@ function renderPropSide(r, idx) {
     if (fullView) { renderSide(); renderFileBar(); }
     else { const a = document.activeElement && document.activeElement.id; renderInbox(); if (a && $(a)) $(a).focus(); }
   };
-  $("p_fam").onchange = e => { setFamily(f, e.target.value); recheck(r); renderInbox(); };
-  $("p_prop").onchange = e => { if (e.target.value === "new") { newPropFor(selFile); return; } f.property_id = +e.target.value || null; f.property_how = "chosen"; lastProp = f.property_id; refresh(); };
-  $("p_type").onchange = e => { setPType(r, e.target.value, false); };
+  const me = selFile;
+  $("p_fam").onchange = async e => { const v = e.target.value, list = await scopeFor(me);
+    list.forEach(x => { setFamily(rows[x].f, v); recheck(rows[x]); }); renderInbox(); };
+  $("p_prop").onchange = async e => { const v = e.target.value, list = await scopeFor(me);
+    if (v === "new") { newPropFor(me, list); return; }
+    list.forEach(x => setProp(x, +v || null)); lastProp = +v || null; refresh(); };
+  $("p_type").onchange = async e => { const v = e.target.value, list = await scopeFor(me);
+    if (list.length > 1) { list.forEach(x => setDocType(x, v)); renderInbox(); return; }
+    setPType(r, v, false); };
   $("p_date").oninput = e => { f.doc_date = parseD(e.target.value); autoExpiry(f); $("p_exp").value = fmtD(f.expires || ""); renderPropHelp(f); };
   $("p_date").onchange = refresh;
   $("p_exp").oninput = e => { const v = e.target.value.trim(); f.expires = v ? parseD(v) : ""; f.expires_auto = false; renderPropHelp(f); };
@@ -1603,12 +1678,12 @@ document.addEventListener("keydown", e => {
 });
 /* A new process from the inbox: what the reader found (article, registry number) is filled in, and every other
    document in the inbox with the same article or registry number gets the new process too. */
-async function newPropFor(fn) {
+async function newPropFor(fn, also) {
   const r = rows[fn], f = r ? r.f : {};
   const pid = await propForm({artigo: f.artigo || "", descricao: f.descricao || ""}, true);
   if (!pid) { renderInbox(); return; }
   const same = x => x && ((f.artigo && x.artigo === f.artigo) || (f.descricao && x.descricao === f.descricao));
-  order.forEach(k => { const o = rows[k] && rows[k].f; if (o && (k === fn || (o.family === "property" && !o.property_id && same(o)))) { o.property_id = pid; o.property_how = "chosen"; recheck(rows[k]); } });
+  order.forEach(k => { const o = rows[k] && rows[k].f; if (o && (k === fn || (also || []).includes(k) || (o.family === "property" && !o.property_id && same(o)))) setProp(k, pid); });
   lastProp = pid; renderInbox(); if (fullView) renderSide();
 }
 /* Inbox filter by process (the process screen opens the inbox on its own files). */
@@ -1718,7 +1793,7 @@ function renderProc() {
     const tOpen = tasks.filter(x => x.stage === s && !x.done_at).length;
     return `<button class="step ${i < cur ? "past" : ""} ${i === cur ? "now" : ""} ${s === procTab ? "sel" : ""}" onclick="procTab='${s}';renderProc()">
       <span class="sn">${i + 1}</span><span class="sl">${esc(stageName(s))}</span>
-      <span class="sm">${c.length ? done + "/" + c.length : ""}${tOpen && i <= cur ? ` &middot; ${tOpen} ${t("tasks_short")}` : ""}</span></button>`;
+      <span class="sm">${[c.length ? done + "/" + c.length : "", tOpen && i <= cur ? `${tOpen} ${t("tasks_short")}` : ""].filter(Boolean).join(" &middot; ")}</span></button>`;
   }).join("");
   const docRow = d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(propTypeName(d.doc_type))}</td><td class="muted small">${esc(fmtD(d.doc_date))}${d.expires ? " &rarr; " + esc(fmtD(d.expires)) : ""}</td>
       <td class="muted small wrap">${esc(d.note || d.number || "")}</td></tr>`;
@@ -1785,8 +1860,8 @@ function renderProc() {
         <div class="card"><h2>${t("people")}</h2>
           ${people.map(x => `<div class="person"><div><span class="chip">${t("role_" + x.role)}</span> <b>${esc(x.name)}</b>
             <div class="muted small">${[x.tax, x.phone, x.email].filter(Boolean).map(esc).join(" | ")}</div></div>
-            <button class="btn link" onclick="unlinkPerson(${p.id}, ${x.id}, '${x.role}')">&times;</button></div>`).join("") || `<p class="muted small">${t("no_people")}</p>`}
-          <button class="btn ghost small" onclick="addPersonTo(${p.id})">+ ${t("person_add")}</button></div>
+            ${open ? `<button class="btn link" onclick="unlinkPerson(${p.id}, ${x.id}, '${x.role}')">&times;</button>` : ""}</div>`).join("") || `<p class="muted small">${t("no_people")}</p>`}
+          ${open ? `<button class="btn ghost small" onclick="addPersonTo(${p.id})">+ ${t("person_add")}</button>` : ""}</div>
         <div class="card"><h2>${t("key_dates")}</h2>
           <div class="grid2">
             <div><label>${t("cpcv_date")}</label><input type="text" id="kd_cpcv" placeholder="${datePh()}" value="${esc(fmtD(p.cpcv_date || ""))}"></div>
@@ -1821,8 +1896,10 @@ async function moveStage(pid, stage) {
 }
 async function closeProc(pid, state) {
   const p = propData.property;
-  const miss = propData.checklist.filter(c => c.state === "missing").length, tOpen = propData.tasks.filter(x => !x.done_at).length;
-  const q = t(state === "withdrawn" ? "proc_withdraw_q" : "proc_close_q") + ((miss || tOpen) && state === "done" ? "\n\n" + t("proc_close_open").replace("{d}", miss).replace("{t}", tOpen) : "");
+  const miss = propData.checklist.filter(c => c.state === "missing").length, tOpen = propData.tasks.filter(x => !x.done_at && x.doc_type !== "__archive").length;
+  const wait = waitingCount(pid);
+  const q = t(state === "withdrawn" ? "proc_withdraw_q" : "proc_close_q") + ((miss || tOpen) && state === "done" ? "\n\n" + t("proc_close_open").replace("{d}", miss).replace("{t}", tOpen) : "")
+    + (wait ? "\n\n" + t("arch_waiting").replace("{n}", wait) : "");
   if (!await confirmBox(q, t(state === "withdrawn" ? "proc_withdraw" : "proc_close"))) return;
   try { const j = await api("/api/properties/" + pid + "/archive", {state, lang: L}); S = j; toast(t("proc_archived")); await loadState(); await loadProc(); } catch (e) { fail(e); }
 }
@@ -2087,6 +2164,8 @@ function renderSort() {
         <div class="chead"><h2>${t("sort_unknown_h")} <span class="muted">${unknown.length}</span></h2>
           ${unknown.length ? `<button class="btn link" id="sortAll">${t("select_all")}</button>` : ""}</div>
         <div class="sthumbs" id="sortUnknown">${unknown.map(fn => thumbHtml(fn, false)).join("") || `<p class="muted small">${t("sort_none_unknown")}</p>`}</div>
+        <div class="spv">${sortShown(files) ? `<div class="spvh"><b>${esc(sortShown(files))}</b><span class="grow"></span><span class="muted small">${t("sort_pv_hint")}</span></div>
+          <div class="spvbox" id="sortPv"></div>` : `<div class="spvnone muted small">${t("sort_pv_none")}</div>`}</div>
         ${sortSel.size ? `<div class="selbar">${t("sort_selected").replace("{n}", sortSel.size)} <button class="btn link" id="sortClear">${t("sort_clear")}</button>
           <button class="btn link" id="sortDiscard">${t("discard")}</button></div>` : ""}
       </div>
@@ -2132,7 +2211,19 @@ function renderSort() {
   if ($("sortClear")) $("sortClear").onclick = () => { sortSel = new Set(); renderSort(); };
   if ($("sortDiscard")) $("sortDiscard").onclick = async () => { const l = [...sortSel]; sortSel = new Set(); await discardRows(l); renderSort(); };
   if ($("sortFile")) $("sortFile").onclick = () => fileSorted(ready);
+  const pvf = sortShown(files);
+  if (pvf && $("sortPv")) {
+    showPages($("sortPv"), "file=" + encodeURIComponent(pvf), "/preview/inbox/" + encodeURIComponent(pvf) + "?m=" + encodeURIComponent(rows[pvf].item.modified));
+    $("sortPv").ondblclick = () => openRowView(pvf);
+  }
 }
+/* The file shown large on the left: the last one clicked, while it is still waiting here. */
+function sortShown(files) { return sortLast && files.includes(sortLast) && rows[sortLast] ? sortLast : ""; }
+/* Esc clears the selection on the review screen. */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || curView !== "sort" || $("modal").style.display === "flex" || !sortSel.size) return;
+  sortSel = new Set(); renderSort();
+});
 /* Puts files on a line: a kind of process document, the invoices, or back to "not identified" (k = ""). */
 function assignRows(list, k) {
   undoRows(t("sort_undo"), list);

@@ -254,6 +254,12 @@ def db(s=None):
             k = task_doc(t["stage"], t["title"])
             if k:
                 con.execute("UPDATE tasks SET doc_type=? WHERE id=?", (k, t["id"]))
+    if con.execute("PRAGMA user_version").fetchone()[0] < 2:      # V2.1.1: the "close and archive" task ticks itself
+        for t in rows(con.execute("SELECT id, stage, title FROM tasks WHERE doc_type IS NULL OR doc_type=''")):
+            k = task_doc(t["stage"], t["title"])
+            if k:
+                con.execute("UPDATE tasks SET doc_type=? WHERE id=?", (k, t["id"]))
+        con.execute("PRAGMA user_version=2")
     con.commit()
     return con
 
@@ -1346,7 +1352,7 @@ def stage_docs(s, stage):
 TASK_DOCS = {
     "angariacao": {2: "id_owner", 3: "caderneta"}, "mediacao": {1: "contrato_mediacao"},
     "preparacao": {0: "certidao_permanente", 1: "certificado_energetico", 2: "photos"},
-    "reserva": {0: "cpcv", 1: "sinal"}, "arrendamento": {0: "contrato_arrendamento"}, "fecho": {0: "fatura_comissao"},
+    "reserva": {0: "cpcv", 1: "sinal"}, "arrendamento": {0: "contrato_arrendamento"}, "fecho": {0: "fatura_comissao", 2: "__archive"},
 }
 
 
@@ -1741,6 +1747,7 @@ def archive_process(pid, state="done", lang="pt"):
             new_p = dict(p, archived_year=year)
             _move_process_folder(s, con, p, new_p)
             con.execute("UPDATE properties SET state=?, archived_year=?, closed_at=?, updated=? WHERE id=?", (state, year, now(), now(), pid))
+            tick_tasks(con, pid, "__archive")
             plog(con, pid, "archived", {"state": state, "year": year})
             con.commit()
         finally:
@@ -1763,6 +1770,7 @@ def reopen_process(pid):
             new_p = dict(p, archived_year="")
             _move_process_folder(s, con, p, new_p)
             con.execute("UPDATE properties SET state='open', archived_year='', closed_at='', updated=? WHERE id=?", (now(), pid))
+            con.execute("UPDATE tasks SET done_at='', done_by='' WHERE property_id=? AND doc_type='__archive' AND done_by='auto'", (pid,))
             plog(con, pid, "reopened", {})
             con.commit()
         finally:

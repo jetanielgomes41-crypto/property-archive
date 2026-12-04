@@ -72,9 +72,15 @@ deed), notes, history. "Next" moves the process to the following stage.
 
 FILING DOCUMENTS
 - Inside a process: drop files on its drop zone or click Add documents. They
-  belong to that process at once. The large view opens with one button per
-  kind of document of the current stage: keys 1 to 9 choose, Enter files and
-  opens the next one.
+  belong to that process at once and the "Por arquivar" screen opens: what the
+  program recognised is already on its line, the rest waits on the left.
+  One click shows a file large on the left, a double click opens it with
+  every field. Select one or several (Ctrl or Shift) and click the line where
+  they go, or drag them. "Arquivar tudo" files everything.
+- In the inbox: one click on a line shows the file on the right, a double
+  click opens it large. Ctrl click or Shift click ticks several lines. When
+  you change the process or the document on a ticked line while others are
+  ticked, the program asks: this file only, or all the ticked ones.
 - Anywhere else (window, inbox, scanner folder): the program recognises the
   process from the article, registry number, reference or address. When it
   cannot, it asks once for the whole batch: which process, a new one, or

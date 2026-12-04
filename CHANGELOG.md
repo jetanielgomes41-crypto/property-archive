@@ -4,6 +4,18 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V2.1.1
+Install: update file (drop it onto the window) or full download
+- Inbox: one click on a line shows the file on the right, a double click opens it large (one click used to open it large)
+- Inbox: Ctrl click ticks or unticks a line, Shift click ticks every line in between
+- Changing the process, the kind or the document on a ticked line while other lines are ticked asks: this file only, or all the ticked ones
+- Review screen: one click shows the file large on the left; a double click on it opens every field; Esc clears the selection
+- Fixed: changing the language on a process page or the review screen stopped half way (part of the screen stayed in the old language)
+- Closing a process ticks the task "Fechar e arquivar o processo"; reopening it unticks it again
+- The close question also says when files are still waiting to be filed in that process
+- A closed process no longer offers to link or remove people
+- Small fixes: the "Documento" column was cut off, the selected line is easier to see, photo names no longer show "_###" before a process is chosen, the stage counters no longer start with a stray dot
+
 ## V2.1.0
 Install: update file (drop it onto the window) or full download
 - Every process has its own inbox: files dropped into a process wait there, and the board card and the process screen show how many

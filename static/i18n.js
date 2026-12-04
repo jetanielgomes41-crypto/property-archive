@@ -783,3 +783,32 @@ Object.assign(T.es, {
   stage_done: "{s}: todos los documentos y tareas están hechos.", proc_waiting: "{n} archivo(s) esperando ser archivados en este proceso.", proc_sort_open: "Ordenar ahora",
   bulk_type: "Documento para los marcados", bulk_type_done: "{n} archivo(s): {t}"
 });
+/* V2.1.1 */
+Object.assign(T.pt, {
+  sort_help: "O programa leu cada ficheiro e pôs no sítio o que reconheceu. Um clique mostra o ficheiro à esquerda, duplo clique abre-o em grande com todos os campos. Selecione os que faltam (Ctrl ou Shift para vários) e clique na linha certa, ou arraste.",
+  sort_pv_hint: "Duplo clique para abrir em grande", sort_pv_none: "Clique num ficheiro para o ver aqui.",
+  inbox_hint: "Um clique numa linha mostra o ficheiro à direita, duplo clique abre-o em grande. Ctrl ou Shift com clique marca várias linhas. Corrija o que estiver a vermelho e arquive tudo de uma vez.",
+  scope_q: "Há {n} ficheiros marcados. Aplicar esta escolha só a este ficheiro ou a todos os marcados?", scope_all: "Todos os marcados ({n})", scope_one: "Só este ficheiro", scope_undo: "Escolha nos marcados",
+  arch_waiting: "Ainda há {n} ficheiro(s) à espera de ser arquivados neste processo. Arquive-os antes ou depois de fechar."
+});
+Object.assign(T.en, {
+  sort_help: "The program read every file and placed what it recognised. One click shows the file on the left, a double click opens it large with every field. Select the rest (Ctrl or Shift for several) and click the right line, or drag.",
+  sort_pv_hint: "Double click to open it large", sort_pv_none: "Click a file to see it here.",
+  inbox_hint: "One click on a line shows the file on the right, a double click opens it large. Ctrl or Shift click ticks several lines. Fix what is marked in red, then file them all at once.",
+  scope_q: "{n} files are ticked. Apply this choice to this file only, or to all the ticked files?", scope_all: "All ticked files ({n})", scope_one: "This file only", scope_undo: "Choice on the ticked files",
+  arch_waiting: "{n} file(s) are still waiting to be filed in this process. File them before or after closing."
+});
+Object.assign(T.fr, {
+  sort_help: "Le programme a lu chaque fichier et placé ce qu'il a reconnu. Un clic montre le fichier à gauche, un double clic l'ouvre en grand avec tous les champs. Sélectionnez le reste (Ctrl ou Maj pour plusieurs) et cliquez sur la bonne ligne, ou glissez.",
+  sort_pv_hint: "Double clic pour l'ouvrir en grand", sort_pv_none: "Cliquez sur un fichier pour le voir ici.",
+  inbox_hint: "Un clic sur une ligne montre le fichier à droite, un double clic l'ouvre en grand. Ctrl ou Maj avec un clic coche plusieurs lignes. Corrigez ce qui est en rouge, puis classez tout d'un coup.",
+  scope_q: "{n} fichiers sont cochés. Appliquer ce choix à ce fichier seulement ou à tous les fichiers cochés ?", scope_all: "Tous les cochés ({n})", scope_one: "Ce fichier seulement", scope_undo: "Choix sur les cochés",
+  arch_waiting: "{n} fichier(s) attendent encore d'être classés dans ce dossier. Classez-les avant ou après la clôture."
+});
+Object.assign(T.es, {
+  sort_help: "El programa leyó cada archivo y colocó lo que reconoció. Un clic muestra el archivo a la izquierda, doble clic lo abre en grande con todos los campos. Seleccione el resto (Ctrl o Mayús para varios) y pulse la línea correcta, o arrastre.",
+  sort_pv_hint: "Doble clic para abrirlo en grande", sort_pv_none: "Pulse un archivo para verlo aquí.",
+  inbox_hint: "Un clic en una línea muestra el archivo a la derecha, doble clic lo abre en grande. Ctrl o Mayús con clic marca varias líneas. Corrija lo que esté en rojo y archívelo todo de una vez.",
+  scope_q: "Hay {n} archivos marcados. ¿Aplicar esta elección solo a este archivo o a todos los marcados?", scope_all: "Todos los marcados ({n})", scope_one: "Solo este archivo", scope_undo: "Elección en los marcados",
+  arch_waiting: "Aún hay {n} archivo(s) esperando ser archivados en este proceso. Archívelos antes o después de cerrar."
+});
