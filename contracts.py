@@ -495,9 +495,23 @@ def text_lines(path, limit=80):
 
 
 # ---------------------------------------------------------------- the list of templates (in Settings)
+BIZ_OF_TYPE = {"contrato_arrendamento": ["rent"], "caucao": ["rent"], "cpcv": ["sale", "buy"], "sinal": ["sale", "buy", "transfer"],
+               "escritura": ["sale", "buy"], "contrato_trespasse": ["transfer"], "promessa_trespasse": ["transfer"],
+               "comunicacao_senhorio": ["transfer"], "ficha_angariacao": ["sale", "rent", "transfer"]}
+
+
+def default_biz(doc_type):
+    """The kinds of process a template is for, from what it is: a lease only in rentals. Empty: every kind."""
+    return list(BIZ_OF_TYPE.get(doc_type, []))
+
+
 def list_templates(s=None):
     s = s or core.get_settings()
-    return s.get("templates") or []
+    out = s.get("templates") or []
+    for t in out:                              # V3.2 templates: the kinds come from what they are
+        if not isinstance(t.get("biz"), list):
+            t["biz"] = default_biz(t.get("doc_type"))
+    return out
 
 
 def get_template(tid, s=None):
@@ -520,7 +534,7 @@ def add_template(src_path, name, doc_type="prop_other", numbered=False):
     fields = analyse(dest)
     t = {"id": tid, "name": name.strip()[:80] or tid, "file": tid + ".docx", "doc_type": doc_type if doc_type in core.PROP_TYPE_KEYS else "prop_other",
          "numbered": bool(numbered or any(f["source"] == "contract.number" for f in fields)), "fields": fields,
-         "added": date.today().isoformat(), "checked": False}
+         "added": date.today().isoformat(), "checked": False, "biz": default_biz(doc_type)}
     s["templates"] = list_templates(s) + [t]
     core.save_settings(s)
     return t
@@ -543,6 +557,8 @@ def save_template(t_new):
             if t_new.get("doc_type") in core.PROP_TYPE_KEYS:
                 t["doc_type"] = t_new["doc_type"]
             t["numbered"] = bool(t_new.get("numbered", t.get("numbered")))
+            if isinstance(t_new.get("biz"), list):
+                t["biz"] = [b for b in core.BUSINESSES if b in t_new["biz"]]
             t["checked"] = True
         out.append(t)
     s["templates"] = out

@@ -1238,3 +1238,12 @@ Object.assign(T.pt, {promise_date: "Data do contrato-promessa", transfer_date: "
 Object.assign(T.en, {promise_date: "Promissory contract date", transfer_date: "Transfer date", reserve_date: "Reservation date", lease_date: "Lease date"});
 Object.assign(T.fr, {promise_date: "Date de la promesse", transfer_date: "Date de la cession", reserve_date: "Date de réservation", lease_date: "Date du bail"});
 Object.assign(T.es, {promise_date: "Fecha de la promesa", transfer_date: "Fecha del traspaso", reserve_date: "Fecha de reserva", lease_date: "Fecha del contrato"});
+/* V3.3: templates by kind of process */
+Object.assign(T.pt, {tp_biz: "Usado nos processos de", tp_biz_help: "O separador Contratos de um processo só mostra os modelos do seu tipo. Todos marcados: aparece em todos.", tp_biz_all: "todos os tipos",
+  ct_hidden: "{n} modelo(s) de outros tipos não aparecem num processo de {b}."});
+Object.assign(T.en, {tp_biz: "Used in processes of", tp_biz_help: "A process's Contracts tab only shows the templates of its kind. All ticked: shown everywhere.", tp_biz_all: "every kind",
+  ct_hidden: "{n} template(s) for other kinds are not shown in a {b} process."});
+Object.assign(T.fr, {tp_biz: "Utilisé dans les dossiers de", tp_biz_help: "L'onglet Contrats d'un dossier ne montre que les modèles de son type. Tout coché : partout.", tp_biz_all: "tous les types",
+  ct_hidden: "{n} modèle(s) d'autres types ne sont pas montrés dans un dossier {b}."});
+Object.assign(T.es, {tp_biz: "Se usa en procesos de", tp_biz_help: "La pestaña Contratos de un proceso solo muestra las plantillas de su tipo. Todos marcados: aparece en todos.", tp_biz_all: "todos los tipos",
+  ct_hidden: "{n} plantilla(s) de otros tipos no aparecen en un proceso de {b}."});

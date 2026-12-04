@@ -2109,13 +2109,14 @@ function renderProc() {
         : `<p class="muted small">${t("no_media")}</p>`}
       <p class="muted small" style="margin-top:10px">${t("media_help")}</p></div>`;
   } else if (procTab === "contracts") {
-    const T = S.settings.templates || [], made = propData.contracts || [];
+    const Tall = S.settings.templates || [], T = Tall.filter(x => tmplFits(x, p)), hidden = Tall.length - T.length, made = propData.contracts || [];
     main = `<div class="card"><div class="chead"><h2>${t("tab_contracts")}</h2></div>
       <h3>${t("ct_new")}</h3>
       ${T.length ? T.map(x => `<div class="tmpl"><div style="flex:1"><b>${esc(x.name)}</b> <span class="muted small">${esc(propTypeName(x.doc_type))}</span>
           ${x.checked ? "" : ` <span class="state soon">${t("tp_to_check")}</span>`}</div>
         ${open ? `<button class="btn small" onclick="openContract(${p.id}, '${x.id}')">${t("ct_fill")}</button>` : ""}</div>`).join("")
         : `<p class="muted small">${t("ct_no_templates")}</p>`}
+      ${hidden ? `<p class="muted small">${t("ct_hidden").replace("{n}", hidden).replace("{b}", esc(bizName(p.business)))}</p>` : ""}
       <h3>${t("ct_made")}</h3>
       ${made.length ? `<table><tbody>${made.map(c => `<tr class="r" onclick="previewDoc(${c.doc_id})"><td>${c.number ? `<b>${String(c.number).padStart(3, "0")}/${c.year}</b>` : ""}</td>
           <td>${esc(c.template_name)}</td><td class="muted small">${esc(c.parties || "")}</td><td class="muted small">${esc(fmtD((c.created || "").slice(0, 10)))}</td></tr>`).join("")}</tbody></table>`
@@ -3666,11 +3667,14 @@ function srcName(k) {
   const N = t("src_names") || {};
   return N[k] || (k.startsWith("check.") ? (N["check.manual"] || k) : k);
 }
+/* Which processes a template is for: none ticked or all ticked means every kind; a kind added in Settings follows its base. */
+function tmplFits(tp, p) { return !(tp.biz || []).length || !p || tp.biz.includes(bizBase(p.business)); }
+function tmplBizText(tp) { return (tp.biz || []).length ? tp.biz.map(b => t("biz_" + b)).join(", ") : t("tp_biz_all"); }
 function templatesCard(s) {
   const T = S.settings.templates || [];
   return `<div class="card"><h2>${t("tp_title")}</h2>
     <p class="muted small">${t("tp_help")}</p>
-    ${T.map(x => `<div class="tmpl"><div style="flex:1"><b>${esc(x.name)}</b> <span class="muted small">${x.fields.length} ${t("tp_fields")} | ${esc(propTypeName(x.doc_type))}${x.numbered ? " | " + t("tp_numbered") : ""}</span>
+    ${T.map(x => `<div class="tmpl"><div style="flex:1"><b>${esc(x.name)}</b> <span class="muted small">${x.fields.length} ${t("tp_fields")} | ${esc(propTypeName(x.doc_type))}${x.numbered ? " | " + t("tp_numbered") : ""} | ${esc(tmplBizText(x))}</span>
         ${x.checked ? "" : ` <span class="state soon">${t("tp_to_check")}</span>`}</div>
       <button class="btn ghost small" onclick="openTmpl('${x.id}')">${t("tp_check")}</button></div>`).join("") || `<p class="muted small">${t("tp_none")}</p>`}
     <div class="actions"><button class="btn" onclick="uploadTemplate()">+ ${t("tp_upload")}</button>
@@ -3723,6 +3727,9 @@ async function renderTmpl() {
     <div class="grid3" style="margin-bottom:10px"><div><label>${t("tp_name")}</label><input type="text" id="tpN" value="${esc(tmplEdit.name)}"></div>
       <div><label>${t("tp_filed_as")}</label><select id="tpT">${propTypeOptions(tmplEdit.doc_type, false)}</select></div>
       <div><label class="check" style="margin-top:22px"><input type="checkbox" id="tpNum" ${tmplEdit.numbered ? "checked" : ""}> ${t("tp_numbered_long")}</label></div></div>
+    <div style="margin-bottom:10px"><label>${t("tp_biz")}</label>
+      ${["sale", "buy", "rent", "transfer"].map(b => `<label class="check" style="display:inline-flex;margin-right:16px"><input type="checkbox" class="tpBiz" value="${b}" ${!(tmplEdit.biz || []).length || tmplEdit.biz.includes(b) ? "checked" : ""}> ${esc(t("biz_" + b))}</label>`).join("")}
+      <div class="muted small">${t("tp_biz_help")}</div></div>
     <div class="muted small" style="margin-bottom:8px">${t("tp_check_help")}</div>
     <div class="cgrid">
       <div class="cform">${secs.map(sec => `<div class="sec">${esc(sec || t("tp_start"))}</div>` + tmplEdit.fields.filter(f => f.section === sec).map(f => `
@@ -3741,6 +3748,9 @@ async function renderTmpl() {
   $("tpN").oninput = e => tmplEdit.name = e.target.value;
   $("tpT").onchange = e => tmplEdit.doc_type = e.target.value;
   $("tpNum").onchange = e => tmplEdit.numbered = e.target.checked;
+  $("tmplPage").querySelectorAll(".tpBiz").forEach(el => el.onchange = () => {
+    const on = [...$("tmplPage").querySelectorAll(".tpBiz")].filter(x => x.checked).map(x => x.value);
+    tmplEdit.biz = on.length === 4 ? [] : on; });
   $("tpSave").onclick = async () => { try { const r = await api("/api/templates/" + tp.id, tmplEdit); S = r.state; toast(t("saved")); tmplEdit = null; show("settings"); } catch (e) { fail(e); } };
   $("tpDel").onclick = async () => { if (!await confirmBox(t("tp_del_q"), t("remove"))) return; S = await api("/api/templates/" + tp.id, undefined, "DELETE"); show("settings"); };
 }
@@ -3818,12 +3828,12 @@ function makeDocPick() {
     <label>${t("md_process")}</label><input type="text" id="md_q" placeholder="${esc(t("board_search2"))}">
     <div class="pick" id="md_list"></div>
     <div class="actions"><button class="btn ghost" onclick="closeModal()">${t("cancel")}</button></div>`);
-  const draw = () => { const q = plainTxt($("md_q").value);
-    $("md_list").innerHTML = P.filter(p => !q || plainTxt([p.ref, p.address, p.place, (p.summary.owners || []).join(" "), (p.listing_codes || []).join(" ")].join(" ")).includes(q)).slice(0, 30)
+  const draw = () => { const q = plainTxt($("md_q").value), tp = tps.find(x => x.id === $("md_t").value);
+    $("md_list").innerHTML = P.filter(p => tmplFits(tp, p)).filter(p => !q || plainTxt([p.ref, p.address, p.place, (p.summary.owners || []).join(" "), (p.listing_codes || []).join(" ")].join(" ")).includes(q)).slice(0, 30)
       .map(p => `<button class="btn ghost pickrow" data-id="${p.id}"><b>${esc(p.ref)}</b> <span class="muted small">${esc([p.address, bizName(p.business), (p.summary.owners || []).join(", ")].filter(Boolean).join(" | "))}</span></button>`).join("")
       || `<p class="muted small">${t("board_none")}</p>`;
     $("md_list").querySelectorAll(".pickrow").forEach(b => b.onclick = () => { const tid = $("md_t").value; closeModal(); openContract(+b.dataset.id, tid); }); };
-  $("md_q").oninput = draw; draw(); $("md_q").focus();
+  $("md_q").oninput = draw; $("md_t").onchange = draw; draw(); $("md_q").focus();
 }
 /* Pick the person of a contract from People (or a new one): linked to the process, and the form takes their data. */
 function ctrPick(role, k) {
