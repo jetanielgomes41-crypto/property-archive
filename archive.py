@@ -62,7 +62,7 @@ app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "3.0.0"
+APP_VERSION = "3.0.1"
 read_cache = {}
 uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
@@ -151,7 +151,7 @@ def state():
     base = {"settings": s, "library": core.library(s), "inbox": core.inbox_dir(s), "export_dir": core.export_dir(s),
             "data_dir": core.APP_DIR, "fonts_dir": core.USER_FONTS, "program": STATUS, "update_dir": os.path.join(core.APP_DIR, "update"),
             "can_install": can_install(), "installed": is_installed(), "install_target": install_target() if can_install() else "",
-            "folder_words": core.folder_words(s), "ia_inbox": core.ia_inbox(s), "exp_cats": core.EXP_CATS, "exp_cat_names": core.EXP_CAT_NAMES,
+            "folder_words": core.folder_words(s), "ia_inbox": core.ia_inbox(s), "ocr": readers.ocr_status(), "exp_cats": core.EXP_CATS, "exp_cat_names": core.EXP_CAT_NAMES,
             "build_label": build_label(current_build(), s.get("date_format", "DMY")), "version": version_label()}
     problem = core.library_problem(s)
     if problem:                                   # the screen asks for another folder instead of failing silently

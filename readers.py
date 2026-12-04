@@ -596,8 +596,7 @@ def ocr_text(images):
                 k = 1800 / max(im.size)
                 if k < 1:
                     im = im.resize((int(im.size[0] * k), int(im.size[1] * k)))
-                res, _ = _OCR["engine"](np.array(im))
-                out.append("\n".join(r[1] for r in (res or [])))
+                out.append("\n".join(_ocr_lines(_OCR["engine"](np.array(im)))))
             return "\n".join(out)
     except Exception as e:
         print("OCR not available:", repr(e), flush=True)
@@ -658,3 +657,30 @@ def split_groups(page_types):
         else:
             groups[-1].append(i)
     return groups if len([g for g in groups]) > 1 and len({k for k in page_types if k}) > 1 else []
+
+
+
+def _ocr_lines(res):
+    """The recognised lines, whatever shape the engine version returns: (boxes, time) or an object with txts."""
+    if isinstance(res, tuple):
+        res = res[0]
+    if hasattr(res, "txts"):
+        return [str(x) for x in (res.txts or [])]
+    out = []
+    for r in res or []:
+        if isinstance(r, (list, tuple)) and len(r) > 1:
+            out.append(str(r[1][0] if isinstance(r[1], (list, tuple)) else r[1]))
+    return out
+
+
+def ocr_status():
+    """'ok' when scans can be read on this computer, otherwise the reason."""
+    if _OCR["engine"] is not None:
+        return "ok"
+    if _OCR["failed"]:
+        return "failed"
+    try:
+        import rapidocr_onnxruntime  # noqa: F401
+        return "ok"
+    except Exception as e:
+        return "missing: " + type(e).__name__

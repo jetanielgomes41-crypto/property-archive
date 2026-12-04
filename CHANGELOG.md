@@ -4,6 +4,11 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V3.0.1
+Install: update file (drop it onto the window) or full download. Coming from V2: full download
+- Settings > Filing shows whether reading scans works on this computer
+- Scan reading copes with every version of the text recognition engine
+
 ## V3.0.0
 Install: full download (new: reading scanned documents). The update file works too, but without reading scans
 - Reads scanned documents (PDF scans and photos of pages): the words on the page are recognised, so a scanned caderneta, certidao or CPCV is identified like a text PDF

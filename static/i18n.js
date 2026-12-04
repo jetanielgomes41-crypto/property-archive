@@ -1013,3 +1013,7 @@ Object.assign(T.fr, {found_by_sibling: "Venu dans le même scan qu'un autre docu
 Object.assign(T.es, {found_by_sibling: "Vino en el mismo escaneo que otro documento de este proceso", h_learned: "Número aprendido de un documento", h_inbox_split: "Escaneo separado"});
 Object.assign(T.pt, {stage_missing_docs: "Etapa passada com documentos em falta"}); Object.assign(T.en, {stage_missing_docs: "Stage passed with documents missing"});
 Object.assign(T.fr, {stage_missing_docs: "Étape passée avec des documents manquants"}); Object.assign(T.es, {stage_missing_docs: "Etapa pasada con documentos que faltan"});
+Object.assign(T.pt, {set_ocr: "Leitura de digitalizações", set_ocr_ok: "ativa", set_ocr_no: "indisponível neste computador"});
+Object.assign(T.en, {set_ocr: "Reading scans", set_ocr_ok: "on", set_ocr_no: "not available on this computer"});
+Object.assign(T.fr, {set_ocr: "Lecture des scans", set_ocr_ok: "active", set_ocr_no: "indisponible sur cet ordinateur"});
+Object.assign(T.es, {set_ocr: "Lectura de escaneos", set_ocr_ok: "activa", set_ocr_no: "no disponible en este ordenador"});

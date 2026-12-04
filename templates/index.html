@@ -3204,6 +3204,7 @@ function renderSettings() {
     <div class="card"><h2>${t("set_filing")}</h2>
       <label class="check"><input type="checkbox" id="s_auto" ${s.auto_file !== false ? "checked" : ""}> ${t("set_auto_file")}</label>
       <div class="muted small">${t("set_auto_file_help")}</div>
+      <div class="small" style="margin-top:8px">${t("set_ocr")}: <b style="color:${S.ocr === "ok" ? "#00B050" : "#FF4040"}">${S.ocr === "ok" ? t("set_ocr_ok") : t("set_ocr_no") + " (" + esc(S.ocr || "") + ")"}</b></div>
       <h3 style="margin-top:16px">Invoice Archive</h3>
       <label>${t("set_ia_inbox")}</label><div class="pathrow"><input type="text" id="s_ia_inbox" value="${esc(s.ia_inbox || "")}" placeholder="${esc(S.ia_inbox || t("set_ia_none"))}">
         <button class="btn ghost small" onclick="chooseFolder('ia_inbox')">${t("choose")}</button></div>
