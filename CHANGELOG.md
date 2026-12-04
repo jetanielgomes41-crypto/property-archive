@@ -4,6 +4,10 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V1.0.1
+Install: full download (V1.0.0 does not open on Windows, so its update cannot be dropped onto the window)
+- Fixed: the program did not open on Windows ("No package metadata was found for werkzeug"). A new version of the web component, released after V1.0.0 was tested, needs its package information inside the program; the build now includes it, and the program works without it too
+
 ## V1.0.0
 Install: full download (first version)
 - Built on the Invoice Archive V2.9.1 engine: inbox, reading, filing, locking, history, backup, updates, Windows install

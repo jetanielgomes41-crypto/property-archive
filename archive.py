@@ -60,7 +60,7 @@ app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 read_cache = {}
 
 
@@ -1428,6 +1428,12 @@ def free_port():
 
 def serve(port):
     import logging
+    import importlib.metadata as md
+    try:                                   # Werkzeug 3.1.9 asks for its own version at start; a build without the
+        md.version("werkzeug")             # package metadata would stop there and the window never opens
+    except md.PackageNotFoundError:
+        real = md.version
+        md.version = lambda name: "3" if name.lower() == "werkzeug" else real(name)
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
     app.run(host="127.0.0.1", port=port, debug=False, use_reloader=False, threaded=True)
 
