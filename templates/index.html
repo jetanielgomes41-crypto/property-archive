@@ -158,7 +158,25 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--white);color:var(--black);padding:11px 20px;border-radius:5px;font-size:14.5px;display:none;z-index:20;max-width:70%;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .toast.bad{background:var(--red);color:var(--white)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:60}
-.modal .box{background:var(--panel);border:1px solid var(--shadow);border-top:3px solid var(--red);border-radius:6px;padding:22px 24px;max-width:560px;width:90%}
+.modal .box{background:var(--panel);border:1px solid var(--shadow);border-top:3px solid var(--red);border-radius:6px;padding:22px 24px;max-width:560px;width:90%;max-height:92vh;overflow:auto}
+/* contracts: the document as it will read, and the form next to it */
+.docpv{background:#fff;color:#111;font-family:Calibri,Carlito,Arial,sans-serif;font-size:14px;line-height:1.45;padding:40px 48px;border-radius:3px;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+.docpv p{margin:0 0 8px}
+.docpv p.h{font-weight:700;margin-top:14px}
+.docpv mark{background:#d9f7df;color:#000;padding:0 2px;border-radius:2px}
+.docpv .blank{background:#ffe0e0;color:#900;border-radius:2px;cursor:pointer}
+.docpv .cbx{cursor:pointer;font-size:16px}
+.docpv .cbx.on{color:#c00}
+.docpv .focus{outline:3px solid #FF0000;outline-offset:1px}
+.cgrid{display:grid;grid-template-columns:minmax(320px,440px) minmax(0,1fr);gap:16px;flex:1;min-height:0}
+.cform{overflow:auto;padding-right:6px}
+.cform .sec{font-family:var(--sub);font-weight:700;font-size:12px;text-transform:uppercase;color:var(--glacier);margin:14px 0 4px;letter-spacing:.5px}
+.cform .fld{margin-bottom:6px}
+.cform .fld label{font-size:11.5px}
+.cform .fld .src{font-size:11px;color:var(--shadow)}
+.cform .chk{display:flex;gap:8px;align-items:center;font-size:13.5px;margin:4px 0}
+.cprev{overflow:auto;background:#2a2a2a;border-radius:6px;padding:20px}
+.tmpl{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .modal ul{padding-left:18px;color:var(--glacier);font-size:13.5px;word-break:break-all}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#262626;border-radius:5px}::-webkit-scrollbar-track{background:transparent}
 .ver{color:#FF0000;font-family:'Catamaran',sans-serif;font-weight:700;font-size:.55em;letter-spacing:.06em;vertical-align:middle;margin-left:6px}
@@ -254,6 +272,7 @@ tr.ir .dupline{color:#FF4040}
 .qpv .pages img,.spvbox .pages img,.side .pv .pages img,.side2 .pv .pages img{max-height:100%;width:auto;max-width:100%;flex:none;object-fit:contain}
 .qpv .pages,.spvbox .pages,.side .pv .pages,.side2 .pv .pages{padding:10px}
 .inboxmain.focus .side2 .pv.fitpage .pages img{width:auto!important;max-width:100%!important;max-height:100%}
+#modalBox.wide{max-width:980px;width:94vw}
 .tsearch{position:relative}
 .tsearch input{font-size:15px;padding:10px 12px}
 .tsug{position:absolute;left:0;right:0;top:100%;z-index:5;background:#111;border:1px solid var(--shadow);border-radius:0 0 6px 6px;max-height:300px;overflow:auto}
@@ -434,6 +453,12 @@ tr.ir .dupline{color:#FF4040}
 
   <!-- TO IDENTIFY: every file the program could not file by itself -->
   <section class="view" id="v-queue"><div class="qpage" id="queuePage"></div></section>
+
+  <!-- A CONTRACT TEMPLATE: what each blank is -->
+  <section class="view" id="v-tmpl"><div class="qpage" id="tmplPage"></div></section>
+
+  <!-- A CONTRACT OF A PROCESS: the form and the live preview -->
+  <section class="view" id="v-contract"><div class="qpage" id="contractPage"></div></section>
 
   <!-- FILES WITHOUT A PROCESS -->
   <section class="view" id="v-orph"><div class="ppage" id="orphPage"></div></section>
@@ -641,7 +666,7 @@ let curView = "board";
 function show(v) {
   curView = v;
   if (v === "sort" || v === "orph") { openQueue(v === "sort" ? sortPid : "none"); return; }
-  const tab = {proc: "board", closed: "board", personpage: "people", inbox: "queue"}[v] || v;
+  const tab = {proc: "board", closed: "board", personpage: "people", inbox: "queue", tmpl: "settings", contract: "board"}[v] || v;
   if (v === "closed" || v === "export") { if (v === "closed") boardClosed = true; v = "board"; }
   curView = v;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === tab));
@@ -652,6 +677,8 @@ function show(v) {
   if (v === "sort") loadSort();
   if (v === "orph") renderOrph();
   if (v === "queue") renderQueue();
+  if (v === "tmpl") renderTmpl();
+  if (v === "contract") renderContract();
   if (v === "personpage") renderPersonPage();
   if (v === "people") renderPeople();
   if (v === "closed") renderClosed();
@@ -682,6 +709,7 @@ async function loadState() {
   }
   L = S.settings.ui_lang || "en"; $("lang").value = L;
   applyScale();
+  if (S.settings.setup_done && !S.settings.company_done && !window._coAsked) { window._coAsked = true; setTimeout(() => companyForm(true), 800); }
   $("verLbl").textContent = S.version || "";
   $("buildLbl").textContent = S.build_label ? "  |  " + S.build_label : "";
   document.title = "Property Archive " + (S.version || "") + (S.build_label ? "  |  " + S.build_label : "");
@@ -820,6 +848,7 @@ function renderSetup() {
                 tax_id: SU.tax.trim(), country: SU.country, currency: co && co.count ? co.currency : cur}));
       await loadState();
       ov.remove(); SU = null; lockNav(false); applyT(); rows = {}; order = []; await loadInbox(); renderInbox(); show("board");
+      companyForm(true);
       if (S.library_error) renderLibError();
     } catch (e) { $("su_err").textContent = t(e.message); }
   };
@@ -1968,7 +1997,7 @@ async function openProc(id, tab) {
 async function loadProc() {
   if (!curProp) { show("board"); return; }
   try { propData = await api("/api/properties/" + curProp); } catch (e) { fail(e); show("board"); return; }
-  if (!procTab || !(stagesOf(propData.property).includes(procTab) || ["photos", "ids", "expenses"].includes(procTab))) procTab = propData.property.stage;
+  if (!procTab || !(stagesOf(propData.property).includes(procTab) || ["photos", "ids", "expenses", "contracts"].includes(procTab))) procTab = propData.property.stage;
   renderProc();
 }
 function pickProp(id) { openProc(id); }
@@ -1999,7 +2028,8 @@ function renderProc() {
       <span class="sn ${i < cur && done < c.length ? "warn" : ""}" title="${i < cur && done < c.length ? esc(t("stage_missing_docs")) : ""}">${i < cur && done >= c.length ? "&#10003;" : i + 1}</span><span class="sl">${esc(stageName(s))}</span>
       <span class="sm">${[c.length ? done + "/" + c.length : "", tOpen && i <= cur ? `${tOpen} ${t("tasks_short")}` : ""].filter(Boolean).join(" &middot; ")}</span></button>`;
   }).join("") + `<span class="stepgap"></span>` +
-    [["photos", t("photos"), photos.length], ["ids", t("tab_ids"), ids.length], ["expenses", t("tab_expenses"), expenses.length ? fmtMoney(expTotal) + " €" : ""]].map(([k, l, n]) =>
+    [["photos", t("photos"), photos.length], ["ids", t("tab_ids"), ids.length], ["expenses", t("tab_expenses"), expenses.length ? fmtMoney(expTotal) + " €" : ""],
+     ["contracts", t("tab_contracts"), (propData.contracts || []).length || ""]].map(([k, l, n]) =>
       `<button class="step extra ${procTab === k ? "sel" : ""}" onclick="procTab='${k}';renderProc()"><span class="sl">${esc(l)}</span><span class="sm">${n || ""}</span></button>`).join("");
   const docRow = d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(propTypeName(d.doc_type))}</td><td class="muted small">${esc(fmtD(d.doc_date))}${d.expires ? " &rarr; " + esc(fmtD(d.expires)) : ""}</td>
       <td class="muted small wrap">${esc(d.note || d.number || d.party_name || "")}</td></tr>`;
@@ -2032,6 +2062,19 @@ function renderProc() {
     main = `<div class="card"><div class="chead"><h2>${t("photos")} <span class="muted">${photos.length}</span></h2>${addBtn("photos", t("add_photos"))}</div>
       ${photos.length ? `<div class="thumbs big">${photos.map(d => `<img loading="lazy" src="/preview/doc/${d.id}?w=320" onclick="previewDoc(${d.id}, procPhotos())">`).join("")}</div>`
         : `<p class="muted small">${t("no_photos")}</p>`}</div>`;
+  } else if (procTab === "contracts") {
+    const T = S.settings.templates || [], made = propData.contracts || [];
+    main = `<div class="card"><div class="chead"><h2>${t("tab_contracts")}</h2></div>
+      <h3>${t("ct_new")}</h3>
+      ${T.length ? T.map(x => `<div class="tmpl"><div style="flex:1"><b>${esc(x.name)}</b> <span class="muted small">${esc(propTypeName(x.doc_type))}</span>
+          ${x.checked ? "" : ` <span class="state soon">${t("tp_to_check")}</span>`}</div>
+        ${open ? `<button class="btn small" onclick="openContract(${p.id}, '${x.id}')">${t("ct_fill")}</button>` : ""}</div>`).join("")
+        : `<p class="muted small">${t("ct_no_templates")}</p>`}
+      <h3>${t("ct_made")}</h3>
+      ${made.length ? `<table><tbody>${made.map(c => `<tr class="r" onclick="previewDoc(${c.doc_id})"><td>${c.number ? `<b>${String(c.number).padStart(3, "0")}/${c.year}</b>` : ""}</td>
+          <td>${esc(c.template_name)}</td><td class="muted small">${esc(c.parties || "")}</td><td class="muted small">${esc(fmtD((c.created || "").slice(0, 10)))}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="muted small">${t("ct_none_made")}</p>`}
+      <p class="muted small" style="margin-top:10px">${t("ct_tab_help")}</p></div>`;
   } else if (procTab === "ids") {
     main = `<div class="card"><div class="chead"><h2>${t("tab_ids")}</h2><span>${addBtn("id_owner", propTypeName("id_owner"))} ${addBtn("id_client", propTypeName("id_client"))}</span></div>
       ${ids.length ? `<table><tbody>${ids.map(docRow).join("")}</tbody></table>` : `<p class="muted small">${t("no_ids")}</p>`}</div>`;
@@ -2231,7 +2274,7 @@ function propForm(p, fromInbox, old) {
     modal(`<div class="propform"><h2>${isNew ? (old ? t("proc_old") : t("proc_new")) : t("proc_edit")}</h2>
       ${old ? `<p class="muted small">${t("proc_old_help")}</p>` : ""}
       <div class="grid3">
-        <div><label>${t("prop_ref")} *</label><input type="text" id="pf_ref" value="${esc(p.ref || "")}" placeholder="${esc(t("prop_ref_ph"))}"></div>
+        <div><label>${t("prop_ref")} *</label><input type="text" id="pf_ref" value="${esc(p.ref || (isNew ? S.next_ref || "" : ""))}" placeholder="${esc(t("prop_ref_ph"))}"></div>
         <div><label>${t("prop_business")}</label>${sel("pf_biz", [["sale", t("biz_sale")], ["rent", t("biz_rent")]], p.business)}</div>
         ${isNew ? `<div><label>${t(old ? "stage_reached" : "stage_start")}</label><span id="pf_stw">${sel("pf_stage", stageOpts(p.business), old ? "fecho" : "angariacao")}</span></div>` :
                   `<div><label>${t("prop_typology")}</label><input type="text" id="pf_typ" value="${esc(p.typology || "")}" placeholder="${esc(t("prop_typology_ph"))}"></div>`}
@@ -2341,6 +2384,18 @@ function personForm(id, link) {
         <div><label>${t("person_phone")}</label><input type="text" id="pe_phone" value="${esc(x.phone || "")}"></div>
         <div><label>${t("person_email")}</label><input type="text" id="pe_email" value="${esc(x.email || "")}"></div></div>
       <label>${t("prop_address")}</label><input type="text" id="pe_addr" value="${esc(x.address || "")}">
+      <div class="grid3">
+        <div><label>${t("pe_marital")}</label><input type="text" id="pe_marital" list="maritalList" value="${esc(x.marital || "")}"></div>
+        <div><label>${t("pe_regime")}</label><input type="text" id="pe_regime" list="regimeList" value="${esc(x.regime || "")}"></div>
+        <div><label>${t("pe_spouse")}</label><input type="text" id="pe_spouse" value="${esc(x.spouse || "")}"></div>
+        <div><label>${t("pe_id_number")}</label><input type="text" id="pe_id_number" value="${esc(x.id_number || "")}"></div>
+        <div><label>${t("pe_id_valid")}</label><input type="text" id="pe_id_valid" placeholder="${datePh()}" value="${esc(fmtD(x.id_valid || ""))}"></div>
+        <div><label>${t("pe_nationality")}</label><input type="text" id="pe_nationality" value="${esc(x.nationality || "")}"></div>
+        <div><label>${t("pe_profession")}</label><input type="text" id="pe_profession" value="${esc(x.profession || "")}"></div>
+        <div><label>${t("pe_birth")}</label><input type="text" id="pe_birth" placeholder="${datePh()}" value="${esc(fmtD(x.birth || ""))}"></div>
+      </div>
+      <datalist id="maritalList">${(t("marital_opts") || []).map(v => `<option value="${esc(v)}">`).join("")}</datalist>
+      <datalist id="regimeList">${(t("regime_opts") || []).map(v => `<option value="${esc(v)}">`).join("")}</datalist>
       <label>${t("note")}</label><textarea id="pe_note">${esc(x.note || "")}</textarea>
       <div class="actions"><button class="btn" id="pe_save">${t("save")}</button><button class="btn ghost" id="pe_no">${t("cancel")}</button>
         ${id && !(x.processes || []).length ? `<button class="btn link" id="pe_del">${t("remove")}</button>` : ""}<span class="status bad" id="pe_err"></span></div>`);
@@ -2349,7 +2404,10 @@ function personForm(id, link) {
     $("pe_name").focus();
     $("pe_save").onclick = async () => {
       const body = {id: id || null, name: $("pe_name").value, tax: $("pe_tax").value, phone: $("pe_phone").value, email: $("pe_email").value,
-                    address: $("pe_addr").value, note: $("pe_note").value};
+                    address: $("pe_addr").value, note: $("pe_note").value,
+                    marital: $("pe_marital").value, regime: $("pe_regime").value, spouse: $("pe_spouse").value, id_number: $("pe_id_number").value,
+                    id_valid: parseD($("pe_id_valid").value) || $("pe_id_valid").value, nationality: $("pe_nationality").value,
+                    profession: $("pe_profession").value, birth: parseD($("pe_birth").value) || $("pe_birth").value};
       if (link) { body.link_property = link.pid; body.role = link.role; }
       try { const j = await api("/api/people", body); closeModal(); toast(t("saved")); if ($("v-people").classList.contains("on")) renderPeople(); res(j.id); }
       catch (e) { $("pe_err").textContent = t(e.message); }
@@ -2423,6 +2481,11 @@ function pvShow() {
   $("pvBody").innerHTML = `<div class="pvstage ${photo ? "photo" : ""}" id="pvStage"><div class="pvin" id="pvIn"></div></div>`;
   const u = encodeURIComponent(d.updated_at || d.filed_at || "");
   if (photo) $("pvIn").innerHTML = `<img src="/doc-file/${d.id}?u=${u}" alt="">`;
+  else if (/\.docx$/i.test(d.rel_path || "")) {
+    $("pvIn").innerHTML = `<div class="docpv" style="width:100%">…</div>`;
+    api("/api/docs/" + d.id + "/html").then(r => { const b = $("pvIn") && $("pvIn").querySelector(".docpv"); if (b) b.innerHTML = r.html; }).catch(() => {});
+    pvZoom(1, true); pvBind(); return;
+  }
   else { showPages($("pvIn"), "doc=" + d.id, "/preview/doc/" + d.id + "?u=" + u).then(() => {
     const im = $("pvIn") && $("pvIn").querySelector("img");
     if (im) im.addEventListener("load", () => pvZoom(PV.zoom, true), {once: true}); }); }
@@ -2437,7 +2500,7 @@ function pvZoom(z, reset, cx, cy) {
   PV.zoom = Math.min(6, Math.max(1, z));
   const fit = Math.min(st.clientWidth, pvIsImage(PV.list[PV.i]) ? st.clientWidth : 1000);
   // fit: a page fills the height (photo) or a comfortable reading width (document); zoom multiplies it
-  const base = Math.min(st.clientWidth - 140, (st.clientHeight - 36) * pvRatio());
+  const base = /\.docx$/i.test(PV.list[PV.i].rel_path || "") ? Math.min(st.clientWidth - 140, 860) : Math.min(st.clientWidth - 140, (st.clientHeight - 36) * pvRatio());
   inn.style.width = Math.round(base * PV.zoom + 140) + "px";
   st.classList.toggle("zoomed", PV.zoom > 1);
   $("pvZl").textContent = Math.round(PV.zoom * 100) + "%";
@@ -3311,6 +3374,14 @@ function renderSettings() {
       <label class="check" style="margin-top:8px"><input type="checkbox" id="s_ia_auto" ${s.ia_auto ? "checked" : ""}> ${t("set_ia_auto")}</label>
       <div class="actions"><button class="btn" onclick="saveFiling()">${t("save")}</button></div>
     </div>
+    <div class="card"><h2>${t("co_title")}</h2>
+      ${(() => { const c = s.company || {}; const miss = ["name", "nipc", "ami", "hq", "insurer", "policy", "insured_amount"].filter(k => !c[k]);
+        return `<div class="small"><b>${esc(c.name || "")}</b> ${c.ami ? "| AMI " + esc(c.ami) : ""} ${c.nipc ? "| NIPC " + esc(c.nipc) : ""}</div>
+        <div class="muted small">${esc([c.address, c.phone, c.email].filter(Boolean).join(" | "))}</div>
+        <div class="small" style="margin-top:6px">${t("co_ref_now")}: <b>${esc(S.next_ref || "")}</b></div>
+        ${miss.length ? `<div class="notice" style="margin-top:8px">${t("co_missing")}: ${miss.map(k => t((CO_FIELDS.find(x => x[0] === k) || [, k])[1])).join(", ")}</div>` : ""}`; })()}
+      <div class="actions"><button class="btn" onclick="companyForm(false)">${t("edit")}</button></div></div>
+    ${templatesCard(s)}
     <div class="card"><h2>${t("set_custom_types")}</h2>
       ${(s.custom_types || []).length ? (s.custom_types || []).map(c => `<div class="person"><div><b>${esc(c.name)}</b> <span class="muted small">${esc(c.stage ? stageName(c.stage) : t("type_any_stage"))}</span></div>
         <button class="btn link" onclick="removeType('${c.key}')">&times;</button></div>`).join("") : `<p class="muted small">${t("set_custom_none")}</p>`}
@@ -3421,6 +3492,172 @@ async function saveNames() {
 async function resetStages() {
   if (!await confirmBox(t("set_stages_default_q"), t("set_stages_default"))) return;
   try { await api("/api/settings", {stage_docs: null, stage_tasks: null}); toast(t("saved")); await loadState(); renderSettings(); } catch (e) { fail(e); }
+}
+/* ---------------------------------------------------------------- contracts and forms from the user's Word templates */
+function srcName(k) {
+  const N = t("src_names") || {};
+  return N[k] || (k.startsWith("check.") ? (N["check.manual"] || k) : k);
+}
+function templatesCard(s) {
+  const T = S.settings.templates || [];
+  return `<div class="card"><h2>${t("tp_title")}</h2>
+    <p class="muted small">${t("tp_help")}</p>
+    ${T.map(x => `<div class="tmpl"><div style="flex:1"><b>${esc(x.name)}</b> <span class="muted small">${x.fields.length} ${t("tp_fields")} | ${esc(propTypeName(x.doc_type))}${x.numbered ? " | " + t("tp_numbered") : ""}</span>
+        ${x.checked ? "" : ` <span class="state soon">${t("tp_to_check")}</span>`}</div>
+      <button class="btn ghost small" onclick="openTmpl('${x.id}')">${t("tp_check")}</button></div>`).join("") || `<p class="muted small">${t("tp_none")}</p>`}
+    <div class="actions"><button class="btn" onclick="uploadTemplate()">+ ${t("tp_upload")}</button>
+      <button class="btn ghost" onclick="registerXlsx()">${t("tp_register")}</button></div>
+    <p class="muted small">${t("tp_cmi_help")}</p></div>`;
+}
+function uploadTemplate() {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = ".docx";
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    const name = await new Promise(res => {
+      modal(`<h2>${t("tp_upload")}</h2><label>${t("tp_name")}</label><input type="text" id="tpName" value="${esc(f.name.replace(/\.docx$/i, ""))}">
+        <label>${t("tp_filed_as")}</label><select id="tpType">${propTypeOptions("prop_other", false)}</select>
+        <div class="actions"><button class="btn" id="tpGo">${t("tp_read")}</button><button class="btn ghost" id="tpNo">${t("cancel")}</button></div>`);
+      const g = plainTxt(f.name);
+      if (/mediac|cmi/.test(g)) $("tpType").value = "contrato_mediacao";
+      else if (/cpcv|promessa/.test(g)) $("tpType").value = "cpcv";
+      else if (/arrend/.test(g)) $("tpType").value = "contrato_arrendamento";
+      else if (/visita/.test(g)) $("tpType").value = "ficha_visita";
+      else if (/proposta/.test(g)) $("tpType").value = "proposta";
+      $("tpGo").onclick = () => { const v = {name: $("tpName").value, type: $("tpType").value}; closeModal(); res(v); };
+      $("tpNo").onclick = () => { closeModal(); res(null); };
+    });
+    if (!name) return;
+    const fd = new FormData(); fd.append("file", f); fd.append("name", name.name); fd.append("doc_type", name.type);
+    try {
+      const r = await fetch("/api/templates", {method: "POST", body: fd}); const j = await r.json();
+      if (!r.ok) throw Object.assign(new Error(j.error || "err_template_read"), {data: j});
+      S = j.state; toast(t("tp_read_n").replace("{n}", j.template.fields.length)); openTmpl(j.template.id);
+    } catch (e) { fail(e); }
+  };
+  inp.click();
+}
+async function registerXlsx() { try { const r = await api("/api/contracts.xlsx", {}); if (r.path) toast(t("saved_to").replace("{p}", r.path)); } catch (e) { fail(e); } }
+let curTmpl = null, tmplEdit = null;
+function openTmpl(id) { curTmpl = id; tmplEdit = null; show("tmpl"); }
+async function renderTmpl() {
+  const tp = (S.settings.templates || []).find(x => x.id === curTmpl);
+  if (!tp) { show("settings"); return; }
+  if (!tmplEdit) tmplEdit = JSON.parse(JSON.stringify(tp));
+  const secs = [];
+  tmplEdit.fields.forEach(f => { if (!secs.includes(f.section)) secs.push(f.section); });
+  const opts = (f) => (f.kind === "check" ? ["check.sale", "check.rent", "check.trespasse", "check.exclusive", "check.nonexclusive", "check.free", "check.consent_yes", "check.consent_no", "check.manual"]
+    : (S.sources || [])).map(k => `<option value="${k}" ${f.source === k ? "selected" : ""}>${esc(srcName(k))}</option>`).join("");
+  $("tmplPage").innerHTML = `
+    <div class="qhead"><button class="btn ghost small" onclick="show('settings')">&larr; ${t("tab_settings")}</button>
+      <h1 class="ptitle" style="margin:0">${t("tp_check_h")}</h1><span style="flex:1"></span>
+      <button class="btn link" id="tpDel">${t("remove")}</button><button class="btn" id="tpSave">${t("save")}</button></div>
+    <div class="grid3" style="margin-bottom:10px"><div><label>${t("tp_name")}</label><input type="text" id="tpN" value="${esc(tmplEdit.name)}"></div>
+      <div><label>${t("tp_filed_as")}</label><select id="tpT">${propTypeOptions(tmplEdit.doc_type, false)}</select></div>
+      <div><label class="check" style="margin-top:22px"><input type="checkbox" id="tpNum" ${tmplEdit.numbered ? "checked" : ""}> ${t("tp_numbered_long")}</label></div></div>
+    <div class="muted small" style="margin-bottom:8px">${t("tp_check_help")}</div>
+    <div class="cgrid">
+      <div class="cform">${secs.map(sec => `<div class="sec">${esc(sec || t("tp_start"))}</div>` + tmplEdit.fields.filter(f => f.section === sec).map(f => `
+        <div class="fld" data-f="${f.id}"><label title="${esc(f.context)}">${esc(f.kind === "check" ? "☐ " + f.label : f.label)}</label>
+          <select data-f="${f.id}" class="tpSrc ${f.source === "manual" || f.source === "check.manual" ? "warn" : ""}">${opts(f)}</select>
+          ${f.source === "manual" ? `<input type="text" class="tpLbl" data-f="${f.id}" placeholder="${esc(t("tp_what"))}" value="${esc(/___/.test(f.label) ? "" : f.label)}" style="margin-top:3px">` : ""}</div>`).join("")).join("")}</div>
+      <div class="cprev"><div class="docpv" id="tpPv">…</div></div>
+    </div>`;
+  try { const r = await api("/api/templates/" + tp.id + "/preview", {values: {}}); $("tpPv").innerHTML = r.html; } catch (e) {}
+  const focusF = id => { const el = $("tmplPage").querySelector(`.fld[data-f="${id}"]`); if (el) { el.scrollIntoView({block: "center"}); el.querySelector("select").focus(); }
+    $("tpPv").querySelectorAll(".focus").forEach(x => x.classList.remove("focus")); const b = $("tpPv").querySelector(`[data-f="${id}"]`); if (b) { b.classList.add("focus"); b.scrollIntoView({block: "center"}); } };
+  $("tpPv").onclick = e => { const b = e.target.closest("[data-f]"); if (b) focusF(b.dataset.f); };
+  $("tmplPage").querySelectorAll(".tpSrc").forEach(el => { el.onchange = () => { tmplEdit.fields.find(f => f.id === el.dataset.f).source = el.value; renderTmplKeep(); };
+    el.onfocus = () => { $("tpPv").querySelectorAll(".focus").forEach(x => x.classList.remove("focus")); const b = $("tpPv").querySelector(`[data-f="${el.dataset.f}"]`); if (b) { b.classList.add("focus"); b.scrollIntoView({block: "center", behavior: "smooth"}); } }; });
+  $("tmplPage").querySelectorAll(".tpLbl").forEach(el => el.oninput = () => { tmplEdit.fields.find(f => f.id === el.dataset.f).label = el.value; });
+  $("tpN").oninput = e => tmplEdit.name = e.target.value;
+  $("tpT").onchange = e => tmplEdit.doc_type = e.target.value;
+  $("tpNum").onchange = e => tmplEdit.numbered = e.target.checked;
+  $("tpSave").onclick = async () => { try { const r = await api("/api/templates/" + tp.id, tmplEdit); S = r.state; toast(t("saved")); tmplEdit = null; show("settings"); } catch (e) { fail(e); } };
+  $("tpDel").onclick = async () => { if (!await confirmBox(t("tp_del_q"), t("remove"))) return; S = await api("/api/templates/" + tp.id, undefined, "DELETE"); show("settings"); };
+}
+function renderTmplKeep() { const y = $("tmplPage").querySelector(".cform").scrollTop; renderTmpl().then(() => { const c = $("tmplPage").querySelector(".cform"); if (c) c.scrollTop = y; }); }
+
+/* A contract of a process: the template's blanks as a form, filled with what the program knows, and the document as it
+   will read next to it, updated while typing. "Gerar" writes the Word file into the process. */
+let ctr = {tid: null, pid: null, values: {}, known: {}};
+function openContract(pid, tid) { ctr = {tid, pid, values: {}, known: {}}; show("contract"); }
+function ctrKey(f) { return f.source === "manual" || f.source === "check.manual" ? f.id : f.source; }
+async function renderContract() {
+  const tp = (S.settings.templates || []).find(x => x.id === ctr.tid), p = propById(ctr.pid);
+  if (!tp || !p) { show("board"); return; }
+  const r0 = await api("/api/templates/" + tp.id + "/preview", {property_id: ctr.pid, values: ctr.values});
+  ctr.known = r0.known || {};
+  const seen = new Set(), secs = [];
+  tp.fields.forEach(f => { if (!secs.includes(f.section)) secs.push(f.section); });
+  const val = f => { const k = ctrKey(f); return k in ctr.values ? ctr.values[k] : (ctr.known[k] !== undefined ? ctr.known[k] : ""); };
+  const fieldHtml = f => {
+    const k = ctrKey(f);
+    if (seen.has(k)) return "";
+    seen.add(k);
+    if (f.kind === "check") { const on = val(f) === true || val(f) === "true";
+      return `<label class="chk"><input type="checkbox" data-k="${k}" ${on ? "checked" : ""}> ${esc(f.label)}</label>`; }
+    const label = f.source === "manual" ? f.label : srcName(f.source);
+    const v = val(f);
+    return `<div class="fld"><label title="${esc(f.context)}">${esc(label)}</label><input type="text" data-k="${k}" class="${v ? "" : "warn"}" value="${esc(v)}"></div>`;
+  };
+  const missing = tp.fields.filter(f => f.kind === "text" && !/assinatura/i.test(f.label) && !val(f)).length;
+  $("contractPage").innerHTML = `
+    <div class="qhead"><button class="btn ghost small" onclick="openProc(${p.id})">&larr; ${esc(p.ref)}</button>
+      <h1 class="ptitle" style="margin:0">${esc(tp.name)}</h1><span class="muted">${esc(p.address || "")}</span><span style="flex:1"></span>
+      <span class="muted small" id="ctrMiss">${missing ? t("ct_missing").replace("{n}", missing) : t("ct_complete")}</span>
+      <button class="btn" id="ctrGo">${t("ct_generate")}</button></div>
+    <div class="cgrid">
+      <div class="cform">${secs.map(sec => { const h = tp.fields.filter(f => f.section === sec).map(fieldHtml).join(""); return h ? `<div class="sec">${esc(sec || t("tp_start"))}</div>${h}` : ""; }).join("")}
+        <p class="muted small" style="margin-top:12px">${t("ct_help")}</p></div>
+      <div class="cprev"><div class="docpv" id="ctrPv">${r0.html}</div></div>
+    </div>`;
+  let tm = null;
+  const refresh = () => { clearTimeout(tm); tm = setTimeout(async () => {
+    try { const r = await api("/api/templates/" + tp.id + "/preview", {property_id: ctr.pid, values: ctr.values});
+      const box = $("ctrPv"), y = box.parentElement.scrollTop; box.innerHTML = r.html; box.parentElement.scrollTop = y; } catch (e) {} }, 250); };
+  $("contractPage").querySelectorAll("input[data-k]").forEach(el => {
+    el.addEventListener(el.type === "checkbox" ? "change" : "input", () => { ctr.values[el.dataset.k] = el.type === "checkbox" ? el.checked : el.value; el.classList.toggle("warn", el.type !== "checkbox" && !el.value); refresh(); });
+    el.addEventListener("focus", () => { const fids = tp.fields.filter(f => ctrKey(f) === el.dataset.k).map(f => f.id);
+      $("ctrPv").querySelectorAll(".focus").forEach(x => x.classList.remove("focus"));
+      fids.forEach((id, i) => { const b = $("ctrPv").querySelector(`[data-f="${id}"]`); if (b) { b.classList.add("focus"); if (!i) b.scrollIntoView({block: "center", behavior: "smooth"}); } }); });
+  });
+  $("ctrPv").onclick = e => { const b = e.target.closest("[data-f]"); if (!b) return; const f = tp.fields.find(x => x.id === b.dataset.f); if (!f) return;
+    const el = $("contractPage").querySelector(`input[data-k="${ctrKey(f)}"]`); if (el) { el.scrollIntoView({block: "center"}); if (el.type === "checkbox") { el.click(); } else el.focus(); } };
+  $("ctrGo").onclick = async () => {
+    try { const r = await api("/api/templates/" + tp.id + "/generate", {property_id: ctr.pid, values: ctr.values});
+      toast(t("ct_done") + (r.number ? " n.º " + r.number : "")); await loadState(); procTab = "contracts"; openProc(ctr.pid);
+      setTimeout(() => previewDoc(r.id), 900); } catch (e) { fail(e); }
+  };
+}
+
+/* The agency's own data: entered once, used by every contract and form, the references and the register. */
+const CO_FIELDS = [["name", "co_name"], ["nipc", "co_nipc"], ["hq", "co_hq"], ["address", "co_address"], ["city", "co_city"], ["capital", "co_capital"],
+  ["registry", "co_registry"], ["ami", "co_ami"], ["phone", "co_phone"], ["email", "co_email"], ["manager", "co_manager"], ["manager_id", "co_manager_id"],
+  ["manager_nif", "co_manager_nif"], ["agent", "co_agent"], ["insurer", "co_insurer"], ["policy", "co_policy"], ["insured_amount", "co_insured"],
+  ["ral", "co_ral"], ["ral_site", "co_ral_site"]];
+function companyForm(first) {
+  const c = Object.assign({}, S.settings.company || {});
+  if (!c.name && S.companies && S.companies[0]) { c.name = S.companies[0].name; c.nipc = c.nipc || S.companies[0].tax_id || ""; }
+  const inp = (k, l) => `<div><label>${t(l)}</label><input type="text" data-k="${k}" value="${esc(c[k] || "")}"></div>`;
+  const grp = (h, ks) => `<h3>${t(h)}</h3><div class="grid3">${CO_FIELDS.filter(x => ks.includes(x[0])).map(x => inp(...x)).join("")}</div>`;
+  modal(`<h2>${t("co_title")}</h2><p class="muted small">${t(first ? "co_first_help" : "co_help")}</p>
+    ${grp("co_h_id", ["name", "nipc", "ami", "hq", "address", "city", "capital", "registry", "phone", "email"])}
+    ${grp("co_h_people", ["manager", "manager_id", "manager_nif", "agent"])}
+    ${grp("co_h_ins", ["insurer", "policy", "insured_amount", "ral", "ral_site"])}
+    <h3>${t("co_h_ref")}</h3><div class="grid3"><div><label>${t("co_ref_prefix")}</label><input type="text" id="co_pref" maxlength="6" value="${esc(S.settings.ref_prefix || S.ref_prefix_used || "")}"></div>
+      <div class="muted small" style="grid-column:span 2;align-self:end">${t("co_ref_help").replace("{x}", esc((S.settings.ref_prefix || S.ref_prefix_used || "REF").toUpperCase() + "-" + new Date().getFullYear() + "-001"))}</div></div>
+    <div class="actions"><button class="btn" id="coSave">${t("save")}</button><button class="btn ghost" id="coLater">${t(first ? "co_later" : "cancel")}</button></div>`);
+  $("modalBox").classList.add("wide");
+  const done = async (save) => {
+    const body = {company_done: true};
+    if (save) { const co = {}; $("modalBox").querySelectorAll("input[data-k]").forEach(i => co[i.dataset.k] = i.value.trim()); body.company = co; body.ref_prefix = $("co_pref").value.trim().toUpperCase(); }
+    try { S = await api("/api/settings", body); } catch (e) { fail(e); return; }
+    $("modalBox").classList.remove("wide"); closeModal(); if (save) toast(t("saved"));
+    if (curView === "settings") renderSettings();
+  };
+  $("coSave").onclick = () => done(true);
+  $("coLater").onclick = () => done(false);
 }
 async function removeType(key) {
   try { S = await api("/api/types/" + key, undefined, "DELETE"); toast(t("saved")); renderSettings(); } catch (e) { fail(e); }

@@ -19,7 +19,7 @@ if getattr(sys, "frozen", False):
 else:
     APP_DIR = os.path.dirname(os.path.abspath(__file__))
 UPDATE_DIR = os.path.join(APP_DIR, "update")
-MODULES = ("core", "lookup", "readers", "archive")       # load order: each one may import the ones before
+MODULES = ("core", "lookup", "readers", "contracts", "archive")       # load order: each one may import the ones before
 
 try:
     from build_info import BUILD

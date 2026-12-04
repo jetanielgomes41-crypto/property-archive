@@ -15,6 +15,7 @@ from datetime import date
 from flask import Flask, Response, jsonify, render_template, request, send_file
 
 import core
+import contracts
 import lookup as lk
 import readers
 
@@ -62,7 +63,7 @@ app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "3.0.2"
+APP_VERSION = "3.1.0"
 read_cache = {}
 uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
@@ -146,12 +147,20 @@ def user_font(name):
 
 # ---------------------------------------------------------------- state and settings
 
+def safe(fn, *a):
+    try:
+        return fn(*a)
+    except Exception:
+        return ""
+
+
 def state():
     s = core.get_settings()
     base = {"settings": s, "library": core.library(s), "inbox": core.inbox_dir(s), "export_dir": core.export_dir(s),
             "data_dir": core.APP_DIR, "fonts_dir": core.USER_FONTS, "program": STATUS, "update_dir": os.path.join(core.APP_DIR, "update"),
             "can_install": can_install(), "installed": is_installed(), "install_target": install_target() if can_install() else "",
-            "folder_words": core.folder_words(s), "ia_inbox": core.ia_inbox(s), "ocr": readers.ocr_status(), "exp_cats": core.EXP_CATS, "exp_cat_names": core.EXP_CAT_NAMES,
+            "folder_words": core.folder_words(s), "ia_inbox": core.ia_inbox(s), "ocr": readers.ocr_status(), "next_ref": safe(core.next_ref, s),
+            "ref_prefix_used": safe(core.ref_prefix, s), "sources": contracts.SOURCES, "person_extra": core.PERSON_EXTRA, "exp_cats": core.EXP_CATS, "exp_cat_names": core.EXP_CAT_NAMES,
             "build_label": build_label(current_build(), s.get("date_format", "DMY")), "version": version_label()}
     problem = core.library_problem(s)
     if problem:                                   # the screen asks for another folder instead of failing silently
@@ -251,7 +260,15 @@ def settings_api():
         if "{" not in (s["name_pattern"] or ""):
             s["name_pattern"] = core.DEFAULT_SETTINGS["name_pattern"]
         s["library"] = s["library"].strip() or core.DEFAULT_LIBRARY
+        if not isinstance(s.get("company"), dict):
+            s["company"] = {}
+        s["company"] = {str(k)[:40]: str(v or "").strip()[:300] for k, v in s["company"].items()}
         core.save_settings(s)
+        if s.get("setup_done") and not s.get("starter_done") and not core.library_problem(s):
+            try:
+                contracts.make_starter()
+            except Exception as e:
+                print("starter template:", repr(e), flush=True)
         if core.library_problem(s):
             return jsonify(dict(state(), warn="err_folder"))
     if (s.get("library"), s.get("inbox")) != before:     # only a new folder means the inbox must be read again
@@ -790,7 +807,7 @@ def inbox_api():
 
 # ---------------------------------------------------------------- installing an update file from inside the program
 
-UPDATE_FILES = ("core.py", "lookup.py", "readers.py", "archive.py", "BUILD.txt")
+UPDATE_FILES = ("core.py", "lookup.py", "readers.py", "contracts.py", "archive.py", "BUILD.txt")
 
 
 def _update_members(files):
@@ -1037,8 +1054,46 @@ def page_count(path):
         return 1
 
 
+def docx_picture(path, w=0):
+    """A picture of the first page of a Word file (its text on a white page), for lists and side panels."""
+    from PIL import Image, ImageDraw, ImageFont
+    W, H = 1240, 1754
+    im = Image.new("RGB", (W, H), (255, 255, 255))
+    d = ImageDraw.Draw(im)
+    font = None
+    for f in ("Carlito-Regular.ttf", "DejaVuSans.ttf", "arial.ttf"):
+        for base in (os.path.join(core.RES_DIR, "static", "fonts"), ""):
+            try:
+                font = ImageFont.truetype(os.path.join(base, f) if base else f, 26)
+                break
+            except OSError:
+                continue
+        if font:
+            break
+    font = font or ImageFont.load_default()
+    y = 110
+    import textwrap
+    for line in contracts.text_lines(path, 120):
+        for part in (textwrap.wrap(line, 78) or [""]):
+            d.text((110, y), part, fill=(20, 20, 20), font=font)
+            y += 36
+            if y > H - 110:
+                break
+        if y > H - 110:
+            break
+    if w:
+        im.thumbnail((w * 2, w * 3))
+    bio = io.BytesIO()
+    im.save(bio, "PNG")
+    return bio.getvalue()
+
+
 def _preview_response(path):
     page = int(request.args.get("page", 0))
+    if path.lower().endswith(".docx"):
+        r = Response(docx_picture(path, int(request.args.get("w", 0) or 0)), mimetype="image/png")
+        r.headers["Cache-Control"] = "no-store"
+        return r
     last = None
     for i in range(3):                              # a page that failed once usually works a moment later
         try:
@@ -1312,7 +1367,7 @@ def property_detail(pid):
                and uploads_for.get(k[0]) == pid]
     return jsonify(property=p, docs=docs, invoices=inv, checklist=cl, summary=summary, tasks=tasks, notes=notes, people=people,
                    totals=[{"kind": k[0], "currency": k[1], "sum": round(v, 2)} for k, v in sorted(totals.items())],
-                   folder=core.property_folder(s, p), history=mine[:60], waiting=waiting, expenses=expenses,
+                   folder=core.property_folder(s, p), history=mine[:60], waiting=waiting, expenses=expenses, contracts=contracts.register(pid),
                    ia_inbox=core.ia_inbox(s))
 
 
@@ -1334,6 +1389,97 @@ def types_remove(key):
     except ValueError as e:
         return err(str(e))
     return jsonify(state())
+
+
+# ---------------------------------------------------------------- contract templates
+@app.route("/api/templates", methods=["POST"])
+def template_add():
+    f = request.files.get("file")
+    if not f or not f.filename.lower().endswith(".docx"):
+        return err("err_template_docx")
+    tmpd = os.path.join(core.APP_DIR, "data", "tmp")
+    os.makedirs(tmpd, exist_ok=True)
+    tmp = os.path.join(tmpd, "upload_template.docx")
+    f.save(tmp)
+    try:
+        t = contracts.add_template(tmp, request.form.get("name") or os.path.splitext(f.filename)[0], request.form.get("doc_type") or "prop_other")
+    except Exception as e:
+        print("template read failed:", repr(e), flush=True)
+        return err("err_template_read", detail=str(e))
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    return jsonify(template=t, state=state())
+
+
+@app.route("/api/templates/<tid>", methods=["POST"])
+def template_save(tid):
+    b = request.get_json() or {}
+    b["id"] = tid
+    return jsonify(template=contracts.save_template(b), state=state())
+
+
+@app.route("/api/templates/<tid>", methods=["DELETE"])
+def template_remove(tid):
+    contracts.remove_template(tid)
+    return jsonify(state())
+
+
+@app.route("/api/templates/<tid>/preview", methods=["POST"])
+def template_preview(tid):
+    """The document with the values typed so far, as HTML, for the live preview."""
+    b = request.get_json() or {}
+    t = contracts.get_template(tid)
+    if not t:
+        return err("err_not_found", 404)
+    vals = contracts.values_for(b.get("property_id")) if b.get("property_id") else {}
+    if t.get("numbered") and b.get("property_id"):
+        con = core.db()
+        try:
+            n, y = contracts.next_number(con, tid)
+        finally:
+            con.close()
+        vals["contract.number"] = f"{n:03d}/{y}"
+    vals.update(b.get("values") or {})
+    return jsonify(html=contracts.preview_html(contracts.template_path(t), t["fields"], vals, highlight=b.get("highlight", True)), known=vals)
+
+
+@app.route("/api/templates/<tid>/generate", methods=["POST"])
+def template_generate(tid):
+    b = request.get_json() or {}
+    try:
+        return jsonify(contracts.generate(tid, int(b.get("property_id") or 0), b.get("values") or {}))
+    except ValueError as e:
+        return err(str(e))
+
+
+@app.route("/api/contracts")
+def contracts_list():
+    return jsonify(contracts.register(int(request.args["property"]) if request.args.get("property") else None))
+
+
+@app.route("/api/contracts.xlsx", methods=["POST"])
+def contracts_xlsx():
+    name = "Registo_de_contratos_" + date.today().isoformat() + ".xlsx"
+    dest, e = pick_dialog("save", filename=name, start=downloads_dir())
+    if e == "cancelled":
+        return jsonify(cancelled=True)
+    if not dest:
+        base, ext = os.path.splitext(name)
+        dest = core.unique_path(downloads_dir(), base, ext)
+    with open(dest, "wb") as fh:
+        fh.write(contracts.register_xlsx())
+    return jsonify(path=dest)
+
+
+@app.route("/api/docs/<int:doc_id>/html")
+def doc_html(doc_id):
+    """A filed Word file shown in the viewer."""
+    d = get_doc(doc_id)
+    p = core.doc_abs(core.get_settings(), d) if d else ""
+    if not p or not p.lower().endswith(".docx") or not os.path.exists(p):
+        return err("err_file_missing", 404)
+    return jsonify(html=contracts.preview_html(p, [], {}, highlight=False))
 
 
 @app.route("/api/expenses", methods=["POST"])
@@ -1949,6 +2095,11 @@ def serve(port):
         core.register_custom_types()
     except Exception as e:
         print("custom types:", repr(e), flush=True)
+    try:
+        if core.library(core.get_settings()) and core.get_settings().get("setup_done"):
+            contracts.make_starter()
+    except Exception as e:
+        print("starter template:", repr(e), flush=True)
     import logging
     import importlib.metadata as md
     try:                                   # Werkzeug 3.1.9 asks for its own version at start; a build without the

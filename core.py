@@ -105,7 +105,12 @@ DEFAULT_SETTINGS = {
     "month_folders_v": 2,            # Property Archive starts with numbered month folders, nothing to move
     "prop_name_pattern": "{type}_{ref}_{date}",
     "auto_file": True,               # V3: a document the program is sure about is filed at once
-    "custom_types": [],              # kinds of document added by the user: [{"key": "c_...", "name": "...", "stage": ""}]
+    "custom_types": [],
+    "company": {},                   # V3.1: the agency's own data, entered once, used by every contract and form
+    "ref_prefix": "",                # letters of the process reference (SAL-2026-001); empty: from the company name
+    "templates": [],                 # contract and form templates uploaded in Settings (see contracts.py)
+    "starter_done": False,
+    "company_done": False,           # the company step was shown once              # kinds of document added by the user: [{"key": "c_...", "name": "...", "stage": ""}]
     "ui_scale": "auto",              # size of the screen: "auto" or a number (0.8 .. 1.4)
     "ia_inbox": "",                  # Invoice Archive's inbox (empty: found by itself)
     "ia_auto": False,                # copy every expense receipt to Invoice Archive when it is filed
@@ -216,6 +221,8 @@ CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY, property_id INTEGER, st
 CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, property_id INTEGER, ts TEXT, user TEXT, text TEXT);
 CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY, name TEXT, tax TEXT, phone TEXT, email TEXT, address TEXT, note TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS process_people(property_id INTEGER, person_id INTEGER, role TEXT);
+CREATE TABLE IF NOT EXISTS contracts(id INTEGER PRIMARY KEY, template_id TEXT, template_name TEXT, number INTEGER, year INTEGER,
+  property_id INTEGER, doc_id INTEGER, parties TEXT, created TEXT, user TEXT);
 CREATE TABLE IF NOT EXISTS expenses(id INTEGER PRIMARY KEY, property_id INTEGER, exp_date TEXT, category TEXT, supplier TEXT,
   supplier_tax TEXT, amount TEXT, note TEXT, doc_id INTEGER, sent_ia TEXT DEFAULT '', created TEXT, user TEXT, removed INTEGER DEFAULT 0);
 """
@@ -262,6 +269,10 @@ def db(s=None):
             k = task_doc(t["stage"], t["title"])
             if k:
                 con.execute("UPDATE tasks SET doc_type=? WHERE id=?", (k, t["id"]))
+    pecols = [r[1] for r in con.execute("PRAGMA table_info(people)")]
+    for c in PERSON_EXTRA:                            # V3.1: what a contract asks about a person
+        if c not in pecols:
+            con.execute(f"ALTER TABLE people ADD COLUMN {c} TEXT DEFAULT ''")
     dcols = [r[1] for r in con.execute("PRAGMA table_info(documents)")]
     if "body" not in dcols:                           # V2.2: the words of the document, for searching
         con.execute("ALTER TABLE documents ADD COLUMN body TEXT DEFAULT NULL")
@@ -1921,6 +1932,9 @@ def list_people(con, q=""):
     return out
 
 
+PERSON_EXTRA = ["marital", "regime", "spouse", "id_number", "id_valid", "nationality", "profession", "birth"]
+
+
 def save_person(c):
     name = str(c.get("name") or "").strip()
     if not name:
@@ -1941,6 +1955,9 @@ def save_person(c):
                 pid = int(c["id"])
             else:
                 pid = con.execute("INSERT INTO people(name, tax, phone, email, address, note, created) VALUES(?,?,?,?,?,?,?)", vals + (now(),)).lastrowid
+            for k in PERSON_EXTRA:
+                if k in c:
+                    con.execute(f"UPDATE people SET {k}=? WHERE id=?", (str(c.get(k) or "").strip()[:200], pid))
             con.commit()
             return pid
         finally:
@@ -2074,7 +2091,7 @@ def file_property_doc(src_path, f, force=False):
         try:
             p = validate_prop_fields(con, f)
             ext = os.path.splitext(src_path)[1].lower()
-            keep_image = f["doc_type"] == "photos" and ext in IMAGE_EXT
+            keep_image = (f["doc_type"] == "photos" and ext in IMAGE_EXT) or ext == ".docx"     # contracts stay Word files
             if ext != ".pdf" and not keep_image:
                 tmp_pdf = src_path + ".converting.pdf"
                 image_to_pdf(src_path, tmp_pdf)
@@ -3147,3 +3164,39 @@ def remove_custom_type(key):
     s["custom_types"] = [c for c in s.get("custom_types") or [] if c.get("key") != key]
     save_settings(s)
     register_custom_types(s)
+
+
+
+# ---------------------------------------------------------------- process references made by the program
+def ref_prefix(s=None):
+    s = s or get_settings()
+    p = re.sub(r"[^A-Za-z0-9]", "", str(s.get("ref_prefix") or "")).upper()[:6]
+    if p:
+        return p
+    name = plain((s.get("company") or {}).get("name") or "")
+    con = db(s)
+    try:
+        if not name:
+            r = con.execute("SELECT short, name FROM companies ORDER BY id LIMIT 1").fetchone()
+            name = plain((r[0] or r[1]) if r else "")
+    finally:
+        con.close()
+    words = [w for w in re.split(r"[^a-z0-9]+", name) if w and w not in ("lda", "unipessoal", "sa", "mediacao", "imobiliaria", "de", "da", "do")]
+    return (words[0][:3].upper() if words else "REF")
+
+
+def next_ref(s=None):
+    """The next process reference: SAL-2026-001, SAL-2026-002... the number starts again every year."""
+    s = s or get_settings()
+    pre, year = ref_prefix(s), date.today().year
+    con = db(s)
+    try:
+        refs = [r[0] for r in con.execute("SELECT ref FROM properties")]
+    finally:
+        con.close()
+    n = 0
+    for r in refs:
+        m = re.fullmatch(re.escape(pre) + r"-" + str(year) + r"-(\d+)", str(r or "").strip(), re.I)
+        if m:
+            n = max(n, int(m.group(1)))
+    return f"{pre}-{year}-{n + 1:03d}"

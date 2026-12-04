@@ -40,6 +40,9 @@ update falls back to the built-in files.
 FIRST START
 A setup page opens first: language, business name and tax number, date format,
 folder name language and archive folder (Documents/Property Archive). Settings > Setup opens it again.
+Then "Your company": legal name, NIPC, AMI licence, head office, capital, registry,
+insurance, dispute resolution entity, manager, and the prefix of the process
+references (SAL gives SAL-2026-001). Written once, used by every contract.
 
 
 PROCESSES (V2)
@@ -56,7 +59,7 @@ tasks, a deed in the next 7 days, files waiting to be identified. Those come
 first. Active / Closed switches to the closed processes. The search finds a
 reference, address, owner, article or year.
 
-+ New process: reference (your own), address, article and registry number
++ New process: reference (the next one is proposed, SAL-2026-001...; it can be changed), address, article and registry number
 (with those the program recognises the property's documents by itself),
 price, commission, owner. All folders of the process are created at once:
   Processos / REF-0123 - Rua da Liberdade 23 / 01 Angariação ... 07 Fecho
@@ -68,7 +71,7 @@ close it.
 
 THE PROCESS SCREEN
 Tabs along the top: one per stage (what it asks for, what is OK or missing,
-its tasks), then Photos, Identification and Expenses. A missing document has
+its tasks), then Photos, Identification, Expenses and Contracts. A missing document has
 "+ Add" next to it: the file chosen is that document, filed at once.
 The stage moves by itself: when a document of a later stage is filed (a
 CPCV: Reserva e CPCV) or when everything the current stage asks for is done.
@@ -189,3 +192,22 @@ whole archive can be moved or restored by copying that one folder.
 Fonts: Prosto One and Catamaran (SIL Open Font License) are built in.
 Calibri is not free to redistribute, so Carlito (same measurements) is
 used. To use your own Calibri, put its .ttf files in the fonts folder.
+
+
+CONTRACTS (V3.1)
+Settings > Contract models > Upload a Word model. The program reads the
+document and finds every blank (_____, ....., [ ], {{ }}) and every box (☐).
+On the check screen it shows the document on the right and, on the left, what
+it thinks goes in each blank (company name, owner NIF, article, price, price in
+words...). Correct what is wrong once and save; what is left as "write by hand"
+is asked in the form every time.
+Process > Contracts: Fill in next to a model. The form comes filled from the
+process, the company and the people linked to it (owner, buyer); the page on
+the right changes as you type. Generate Word writes the contract in the
+process's folder with its number (001/2026...), and opens it. The register
+(Contracts in the process, and Settings > Contract models > Register) lists
+every contract made, with export to Excel.
+The format of the model (fonts, bold, tables, logo) is kept: only the blanks
+change. The official mediation contract model (Portaria 228/2018) comes from
+IMPIC; download it there and upload it like any other model.
+A first model, Ficha de visita, is included and can be changed in Word.

@@ -4,6 +4,16 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V3.1.0
+Install: full download (new: Word contracts). The update file alone does not work coming from V3.0.x
+- Company data entered once (first start, or Settings > Your company): name, NIPC, AMI licence, head office, capital, registry, insurance, dispute resolution entity, manager. Every contract and form takes it from there
+- Process references made by the program: SAL-2026-001, SAL-2026-002... (prefix in Settings); the reference can still be written by hand
+- People: marital status, property regime, spouse, ID card number and validity, nationality, profession, date of birth
+- Contracts: upload your own Word models in Settings > Contract models. The program finds every blank (_____, ...., [ ], {{ }}) and every box (☐), says what it thinks goes in each one, and you confirm once
+- Process > Contracts tab: pick a model, the form is already filled from the process, the company and the people, the page updates as you type, "Generate Word" files the contract in the process with its number (001/2026...) and opens it
+- Register of contracts made, per process and for the whole office, with export to Excel
+- A first model is included: Ficha de visita (visit form). The official mediation contract (CMI, Portaria 228/2018) is not included: download it from IMPIC and upload it as a model
+
 ## V3.0.2
 Install: update file (drop it onto the window) or full download. Coming from V2: full download
 - To identify: type the kind of document and pick it from the suggestions (arrows and Enter); one or several selected files at once
