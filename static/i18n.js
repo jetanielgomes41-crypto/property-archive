@@ -1326,3 +1326,7 @@ Object.assign(T.es, {contracts: "Contratos", ct_no_process: "Sin proceso", ct_no
   tp_cmi_help: "El contrato de mediación oficial (Portaria 228/2018) ya está incluido. Antes del primer uso, la agencia envía una copia rellenada al IMPIC (cmi@impic.pt), al menos 5 días hábiles antes.",
   err_contract_linked: "Este contrato ya pertenece a un proceso.", err_logo: "No se pudo leer esa imagen.", err_file_missing: "No se encontró el archivo."});
 Object.assign(T.pt, {view: "Ver"}); Object.assign(T.en, {view: "View"}); Object.assign(T.fr, {view: "Voir"}); Object.assign(T.es, {view: "Ver"});
+Object.assign(T.pt, {tp_keep: "Manter as cláusulas inteiras (não cortar no fim da página)"});
+Object.assign(T.en, {tp_keep: "Keep clauses whole (no cut at the end of a page)"});
+Object.assign(T.fr, {tp_keep: "Garder les clauses entières (pas de coupure en bas de page)"});
+Object.assign(T.es, {tp_keep: "Mantener las cláusulas enteras (sin cortes al final de la página)"});

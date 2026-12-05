@@ -560,7 +560,42 @@ def apply_header(doc):
         sec.header_distance = Cm(1.0)
 
 
-def fill(path, fields, values, out_path, bold=False, header=False):
+KEEP_WHOLE_CHARS = 1800      # about half a page: a clause up to this moves whole to the next page rather than split
+
+
+def keep_clauses(doc):
+    """Word's own rules, written into the file, so a clause is never cut in a bad place whatever is typed in it:
+    its heading always goes with its text; a short or medium clause stays whole on one page; a long one may break only
+    between its paragraphs, and never leaves one or two lines alone. Word applies them each time it lays out the pages."""
+    groups, cur = [], None
+    for p in doc.paragraphs:
+        if _is_heading(p):
+            if cur is None or cur["body"]:
+                cur = {"head": [], "body": []}
+                groups.append(cur)
+            cur["head"].append(p)
+        elif cur is not None and p.text.strip():
+            cur["body"].append(p)
+    for g in groups:
+        if not g["body"]:
+            continue
+        for h in g["head"]:
+            h.paragraph_format.keep_with_next = True
+            h.paragraph_format.keep_together = True
+        size = sum(len(p.text) for p in g["body"])
+        whole = size <= KEEP_WHOLE_CHARS
+        for i, p in enumerate(g["body"]):
+            pf = p.paragraph_format
+            pf.widow_control = True
+            if len(p.text) < 700:
+                pf.keep_together = True
+            last = i == len(g["body"]) - 1
+            short_link = len(p.text.strip()) < 12          # "OU", "e": always with what follows
+            if not last and (whole or short_link or i == 0 and len(p.text) < 250):
+                pf.keep_with_next = True
+
+
+def fill(path, fields, values, out_path, bold=False, header=False, keep=True):
     """Writes a copy of the template with every known value in its blank. Unknown blanks stay as they were."""
     import docx
     doc = docx.Document(path)
@@ -589,6 +624,8 @@ def fill(path, fields, values, out_path, bold=False, header=False):
                 _replace_span(p, a, b, new, bold=bold)
     if header:
         apply_header(doc)
+    if keep:
+        keep_clauses(doc)
     doc.save(out_path)
     return out_path
 
@@ -746,7 +783,7 @@ def save_template(t_new):
             if t_new.get("doc_type") in core.PROP_TYPE_KEYS:
                 t["doc_type"] = t_new["doc_type"]
             t["numbered"] = bool(t_new.get("numbered", t.get("numbered")))
-            for k in ("bold", "header"):
+            for k in ("bold", "header", "keep"):
                 if k in t_new:
                     t[k] = bool(t_new[k])
             if isinstance(t_new.get("biz"), list):
@@ -810,7 +847,7 @@ def generate(tid, pid, values):
     tmpd = os.path.join(core.APP_DIR, "data", "tmp")
     os.makedirs(tmpd, exist_ok=True)
     out = core.unique_path(tmpd, core.clean_part(f"{t['name']}_{p['ref']}", "_"), ".docx")
-    fill(template_path(t, s), t["fields"], vals, out, bold=t.get("bold", True), header=t.get("header", False))
+    fill(template_path(t, s), t["fields"], vals, out, bold=t.get("bold", True), header=t.get("header", False), keep=t.get("keep", True))
     owner = vals.get("owner.name") or ""
     f = {"property_id": pid, "doc_type": t.get("doc_type") or "prop_other", "doc_date": date.today().isoformat(), "expires": "",
          "number": vals.get("contract.number") or "", "party_name": owner, "party_short": owner,
@@ -842,7 +879,7 @@ def generate_free(t, num, year, values, s):
     who = vals.get("owner.name") or vals.get("buyer.name") or ""
     base = core.clean_part(" ".join(x for x in (t["name"][:60], vals.get("contract.number", "").replace("/", "-"), who[:40]) if x), s["replace_char"])
     out = core.unique_path(folder, base, ".docx")
-    fill(template_path(t, s), t["fields"], vals, out, bold=t.get("bold", True), header=t.get("header", False))
+    fill(template_path(t, s), t["fields"], vals, out, bold=t.get("bold", True), header=t.get("header", False), keep=t.get("keep", True))
     core.make_readonly(out)
     rel = os.path.relpath(out, core.library(s)).replace("\\", "/")
     con = core.db(s)

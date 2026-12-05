@@ -4,6 +4,11 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V3.4.1
+Install: update file. Includes everything in V3.4.0, so it can be installed straight over V3.2 or V3.3
+- Clauses are no longer cut badly at the end of a page: a heading always stays with its text, a short or medium clause moves whole to the next page, a long one breaks only between its paragraphs and never leaves one or two lines alone. These are Word's own rules written into the file, so they hold whatever is typed and after editing in Word
+- On by default for every template; "Keep clauses whole" can be turned off per template
+
 ## V3.4.0
 Install: update file (drop it onto the window, or unzip it into the "update" folder next to the program, then restart). Coming from V3.1 or older: full download
 - Contracts has its own tab: every contract and form made, searchable, filtered by template or "no process", with the Excel register

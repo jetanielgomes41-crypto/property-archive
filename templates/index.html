@@ -3755,7 +3755,8 @@ async function renderTmpl() {
       ${["sale", "buy", "rent", "transfer"].map(b => `<label class="check" style="display:inline-flex;margin-right:16px"><input type="checkbox" class="tpBiz" value="${b}" ${!(tmplEdit.biz || []).length || tmplEdit.biz.includes(b) ? "checked" : ""}> ${esc(t("biz_" + b))}</label>`).join("")}
       <div class="muted small">${t("tp_biz_help")}</div></div>
     <div style="margin-bottom:10px"><label class="check" style="display:inline-flex;margin-right:16px"><input type="checkbox" id="tpBold" ${tmplEdit.bold !== false ? "checked" : ""}> ${t("tp_bold")}</label>
-      <label class="check" style="display:inline-flex"><input type="checkbox" id="tpHead" ${tmplEdit.header ? "checked" : ""}> ${t("tp_header")}</label>
+      <label class="check" style="display:inline-flex;margin-right:16px"><input type="checkbox" id="tpHead" ${tmplEdit.header ? "checked" : ""}> ${t("tp_header")}</label>
+      <label class="check" style="display:inline-flex"><input type="checkbox" id="tpKeep" ${tmplEdit.keep !== false ? "checked" : ""}> ${t("tp_keep")}</label>
       <div class="muted small">${t(S.has_logo ? "tp_header_help" : "tp_header_nologo")}</div></div>
     <div class="muted small" style="margin-bottom:8px">${t("tp_check_help")}</div>
     <div class="cgrid">
@@ -3777,6 +3778,7 @@ async function renderTmpl() {
   $("tpNum").onchange = e => tmplEdit.numbered = e.target.checked;
   $("tpBold").onchange = e => tmplEdit.bold = e.target.checked;
   $("tpHead").onchange = e => tmplEdit.header = e.target.checked;
+  $("tpKeep").onchange = e => tmplEdit.keep = e.target.checked;
   $("tmplPage").querySelectorAll(".tpBiz").forEach(el => el.onchange = () => {
     const on = [...$("tmplPage").querySelectorAll(".tpBiz")].filter(x => x.checked).map(x => x.value);
     tmplEdit.biz = on.length === 4 ? [] : on; });
