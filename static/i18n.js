@@ -1330,3 +1330,7 @@ Object.assign(T.pt, {tp_keep: "Manter as cláusulas inteiras (não cortar no fim
 Object.assign(T.en, {tp_keep: "Keep clauses whole (no cut at the end of a page)"});
 Object.assign(T.fr, {tp_keep: "Garder les clauses entières (pas de coupure en bas de page)"});
 Object.assign(T.es, {tp_keep: "Mantener las cláusulas enteras (sin cortes al final de la página)"});
+Object.assign(T.pt, {upd_pick_help: "Escolha o ficheiro UPDATE (zip) e clique em Abrir, sem o descompactar. Também pode arrastar o zip para qualquer sítio da janela."});
+Object.assign(T.en, {upd_pick_help: "Choose the UPDATE file (zip) and press Open, without unzipping it. You can also drag the zip anywhere onto the window."});
+Object.assign(T.fr, {upd_pick_help: "Choisissez le fichier UPDATE (zip) et cliquez sur Ouvrir, sans le décompresser. Vous pouvez aussi glisser le zip n'importe où sur la fenêtre."});
+Object.assign(T.es, {upd_pick_help: "Elija el archivo UPDATE (zip) y pulse Abrir, sin descomprimirlo. También puede arrastrar el zip a cualquier parte de la ventana."});

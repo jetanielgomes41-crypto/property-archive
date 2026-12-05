@@ -882,7 +882,7 @@ document.addEventListener("drop", async ev => {
   drop.classList.remove("over");
   // A dropped folder (an unzipped update) is read with its sub-folders.
   const entries = Array.from(ev.dataTransfer.items || []).map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
-  if (entries.some(e => e.isDirectory)) {
+  if (entries.some(e => e.isDirectory && !/\.zip$/i.test(e.name))) {
     const all = [];
     for (const e of entries) await walkEntry(e, all);
     if (all.some(f => /(^|\/)BUILD\.txt$/.test(f.path))) { installUpdate(all); return; }
@@ -891,7 +891,7 @@ document.addEventListener("drop", async ev => {
     return;
   }
   const files = Array.from(ev.dataTransfer.files || []);
-  const zips = files.filter(f => /\.zip$/i.test(f.name));
+  const zips = files.filter(f => /\.zip$/i.test(f.name) || /zip/.test(f.type || ""));
   if (zips.length) installUpdate(zips[0]);                 // an UPDATE zip dropped on the window installs itself
   const rest = files.filter(f => !/\.zip$/i.test(f.name));
   if (rest.length) upload(rest);
@@ -936,6 +936,8 @@ $("picker").onchange = () => { upload($("picker").files); $("picker").value = ""
 let uploadPreset = {};
 async function upload(files, pid, preset) {
   files = Array.from(files);
+  const zips = files.filter(f => /\.zip$/i.test(f.name));        // an update zip never goes to To identify
+  if (zips.length) { installUpdate(zips[0]); files = files.filter(f => !zips.includes(f)); if (!files.length) return; }
   // videos never go through To identify: they belong to a process, with who made them
   const vids = files.filter(f => VIDEO_RE.test(f.name));
   const toMedia = pid && curView === "proc" && procTab === "photos" ? files.filter(f => VIDEO_RE.test(f.name) || /\.(jpe?g|png|heic|heif|webp|tiff?)$/i.test(f.name)) : vids;
@@ -2225,7 +2227,11 @@ function renderProc() {
   if (!dz) return;
   ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); dz.classList.add("over"); }));
   ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("over"); }));
-  dz.addEventListener("drop", async e => { e.stopPropagation(); const f = await droppedFiles(e); if (f.length) upload(f, p.id); });
+  dz.addEventListener("drop", async e => {
+    e.stopPropagation(); e.preventDefault(); $("drop").classList.remove("over");
+    const zips = Array.from(e.dataTransfer.files || []).filter(f => /\.zip$/i.test(f.name));
+    if (zips.length) { installUpdate(zips[0]); return; }      // an UPDATE zip dropped here installs too
+    const f = await droppedFiles(e); if (f.length) upload(f, p.id); });
 }
 /* Listings: where the process is advertised. The portal's ad code is what a caller quotes; the search finds the process by it. */
 function lstForm(pid) {
@@ -2258,6 +2264,8 @@ async function droppedFiles(ev) {
   if (entries.some(x => x.isDirectory)) {
     const all = [];
     for (const x of entries) await walkEntry(x, all);
+    // an update (Windows can hand a dropped zip over as a folder): installed, never sent to To identify
+    if (all.some(f => /(^|\/)BUILD\.txt$/.test(f.path))) { installUpdate(all); return []; }
     return all.filter(f => /\.(pdf|jpe?g|png|tiff?|heic|heif|webp|mp4|mov|m4v|avi|mkv|mts|m2ts|wmv|webm|3gp)$/i.test(f.file.name)).map(f => { try { f.file._path = f.path; } catch (e) {} return f.file; });
   }
   return Array.from(ev.dataTransfer.files || []).filter(f => !/\.zip$/i.test(f.name));
@@ -2627,6 +2635,16 @@ function pvBind() {
   window.onmousemove = e => { if (!drag) return; st.scrollLeft = drag.l - (e.clientX - drag.x); st.scrollTop = drag.t - (e.clientY - drag.y); };
   window.onmouseup = () => { drag = null; st.classList.remove("grabbing"); };
 }
+/* A click on the dark area around the picture, video or page closes the viewer, as in a photo viewer or a website.
+   Clicks on the picture itself, the buttons and the arrows do not; nor does the end of a drag of a zoomed picture. */
+let pvDown = null;
+$("pvBody").addEventListener("mousedown", e => { pvDown = {x: e.clientX, y: e.clientY}; });
+$("pvBody").addEventListener("click", e => {
+  const moved = pvDown && Math.hypot(e.clientX - pvDown.x, e.clientY - pvDown.y) > 5; pvDown = null;
+  if (moved || e.button !== 0) return;
+  if (e.target.closest("img, video, canvas, .docpv, .pvpage, button, a, input, select, .pvvnote")) return;
+  closePv();
+});
 function pvStep(k) { const j = PV.i + k; if (j < 0 || j >= PV.list.length) return; PV.i = j; PV.zoom = 1; pvShow(); }
 $("pvPrev").onclick = () => pvStep(-1);
 $("pvNext").onclick = () => pvStep(1);
@@ -3601,11 +3619,9 @@ function renderSettings() {
       <p class="muted small">${t("prog_location")}: ${esc(S.data_dir)}</p>
       <div class="actions" style="flex-wrap:wrap">
         <button class="btn small" onclick="$('updPicker').click()">${t("upd_install_btn")}</button>
-        <button class="btn ghost small" onclick="$('updFolder').click()">${t("upd_folder_btn")}</button>
       </div>
       <p class="muted small">${t("upd_pick_help")}</p>
       <input type="file" id="updPicker" accept=".zip,application/zip,application/x-zip-compressed" style="display:none" onchange="if (this.files[0]) installUpdate(this.files[0]); this.value = ''">
-      <input type="file" id="updFolder" webkitdirectory directory multiple style="display:none" onchange="if (this.files.length) installUpdate(Array.from(this.files)); this.value = ''">
       ${S.can_install && !S.installed ? `<button class="btn small" onclick="installNow()">${t("install_btn")}</button><div class="muted small" style="margin-top:6px">${esc(S.install_target)}</div>` : ""}
     </div>
     <div class="card" style="display:none"><h2>${t("set_fonts")}</h2><p class="muted small">${t("set_fonts_help")}</p><button class="btn ghost small" onclick="openPlace('fonts')">${t("open_folder")}</button>

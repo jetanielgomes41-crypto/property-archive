@@ -4,13 +4,20 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V3.4.2
+Install: update file. Settings > Program > Install an update (zip), then Restart now
+- An UPDATE zip dragged onto the window installs the update, wherever it is dropped (also on a process page). It no longer ends up in To identify
+- The "unzipped update folder" button is gone: the zip itself is all that is needed
+- Windows full download: Extract All gives one folder named with the version, with PropertyArchive.exe straight inside (no folder in a folder)
+- Viewer: a click on the dark area around a photo, video or document closes it. Clicks on the picture, the arrows and the buttons do not, nor does dragging a zoomed photo
+
 ## V3.4.1
 Install: update file. Includes everything in V3.4.0, so it can be installed straight over V3.2 or V3.3
 - Clauses are no longer cut badly at the end of a page: a heading always stays with its text, a short or medium clause moves whole to the next page, a long one breaks only between its paragraphs and never leaves one or two lines alone. These are Word's own rules written into the file, so they hold whatever is typed and after editing in Word
 - On by default for every template; "Keep clauses whole" can be turned off per template
 
 ## V3.4.0
-Install: update file (drop it onto the window, or unzip it into the "update" folder next to the program, then restart). Coming from V3.1 or older: full download
+Install: update file (Settings > Program > Install an update, or from V3.4.2 on, drop the zip onto the window). Coming from V3.1 or older: full download
 - Contracts has its own tab: every contract and form made, searchable, filtered by template or "no process", with the Excel register
 - A contract can be made before the process exists: "Make a document", then "No process". People come from People (or a new person), the property is typed in. It is numbered and kept in Contratos/<year>; "Link to a process" moves it into the process later
 - Company logo (Settings > Your company): trimmed of empty margins and placed at the same height (1.6 cm, at most 5 cm wide) on the left of the header of every document, with name, address, phone, email, website and AMI on the right. Each template has "Use the company header", off by default when the template already has its own header

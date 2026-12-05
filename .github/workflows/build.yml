@@ -42,7 +42,7 @@ jobs:
         run: python -m PyInstaller --noconfirm --onedir --noconsole --add-data "vendor;vendor" --name PropertyArchive --icon icon.ico --add-data "templates;templates" --add-data "static;static" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all zxingcpp --collect-all certifi --collect-all openpyxl --collect-all webview --collect-all rapidocr_onnxruntime --collect-all onnxruntime --hidden-import cv2 --copy-metadata werkzeug --copy-metadata flask --hidden-import truststore --hidden-import archive --hidden-import contracts --collect-all docx --collect-all pillow_heif --hidden-import core --hidden-import readers --hidden-import lookup --hidden-import build_info --exclude-module pkg_resources app.py
       - name: Zip the program folder
         shell: pwsh
-        run: Compress-Archive -Path dist/PropertyArchive -DestinationPath PropertyArchive-Windows.zip
+        run: Compress-Archive -Path dist/PropertyArchive/* -DestinationPath PropertyArchive-Windows.zip
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -162,7 +162,7 @@ jobs:
             echo "**${INSTALL:-Install: see below}**"
             echo
             echo "### Downloads"
-            echo "- **${FULLW}**: the complete program for Windows. For a new computer or a reinstall. Unzip, open the folder, run PropertyArchive.exe."
+            echo "- **${FULLW}**: the complete program for Windows. For a new computer or a reinstall. Right-click > Extract All: you get one folder with the version in its name; run PropertyArchive.exe inside it."
             echo "- **${FULLM}**: the complete program for Mac (Apple chip). Unzip; first start: System Settings > Privacy & Security > Open Anyway."
             echo "- **${UPDW}** and **${UPDM}**: only the changed files, for a computer that already has the program (Windows or Mac). Drag the zip onto the program window, or Settings > Program > Install an update file, then Restart now."
             echo
