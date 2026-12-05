@@ -63,7 +63,7 @@ app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024 * 1024     # V3.2: videos dro
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "3.3.0"
+APP_VERSION = "3.4.0"
 read_cache = {}
 uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
@@ -156,10 +156,12 @@ def safe(fn, *a):
 
 def state():
     s = core.get_settings()
+    safe(contracts.list_templates, s)      # templates with their defaults (kinds, bold, header) for the screen
     base = {"settings": s, "library": core.library(s), "inbox": core.inbox_dir(s), "export_dir": core.export_dir(s),
             "data_dir": core.APP_DIR, "fonts_dir": core.USER_FONTS, "program": STATUS, "update_dir": os.path.join(core.APP_DIR, "update"),
             "can_install": can_install(), "installed": is_installed(), "install_target": install_target() if can_install() else "",
             "folder_words": core.folder_words(s), "ia_inbox": core.ia_inbox(s), "ocr": readers.ocr_status(), "heic": core.HEIC_OK,
+            "has_logo": bool(safe(lambda: os.path.exists(contracts.logo_path(s)))),
             "video_ext": core.VIDEO_EXT, "image_ext": core.IMAGE_EXT, "raw_ext": core.RAW_EXT, "next_ref": safe(core.next_ref, s), "next_refs": safe(core.next_refs, s) or {},
             "businesses": core.businesses(s),
             "ref_prefix_used": safe(core.ref_prefix, s), "sources": contracts.SOURCES, "person_extra": core.PERSON_EXTRA, "exp_cats": core.EXP_CATS, "exp_cat_names": core.EXP_CAT_NAMES,
@@ -1469,9 +1471,8 @@ def template_preview(tid):
     t = contracts.get_template(tid)
     if not t:
         return err("err_not_found", 404)
-    vals = contracts.values_for(b.get("property_id"), fields=t.get("fields"), picked=(b.get("values") or {}).get("_picked")) \
-        if b.get("property_id") else {}
-    if t.get("numbered") and b.get("property_id"):
+    vals = contracts.values_for(b.get("property_id") or None, fields=t.get("fields"), picked=(b.get("values") or {}).get("_picked"))
+    if t.get("numbered"):
         con = core.db()
         try:
             n, y = contracts.next_number(con, tid)
@@ -1480,6 +1481,7 @@ def template_preview(tid):
         vals["contract.number"] = f"{n:03d}/{y}"
         vals["contract.seq"], vals["contract.year"] = f"{n:03d}", str(y)
     vals.update({k: v for k, v in (b.get("values") or {}).items() if k != "_picked"})
+    contracts.derive(vals, b.get("values"))
     return jsonify(html=contracts.preview_html(contracts.template_path(t), t["fields"], vals, highlight=b.get("highlight", True)), known=vals)
 
 
@@ -1487,9 +1489,85 @@ def template_preview(tid):
 def template_generate(tid):
     b = request.get_json() or {}
     try:
-        return jsonify(contracts.generate(tid, int(b.get("property_id") or 0), b.get("values") or {}))
+        return jsonify(contracts.generate(tid, int(b.get("property_id") or 0) or None, b.get("values") or {}))
     except ValueError as e:
         return err(str(e))
+
+
+@app.route("/api/contracts/<int:cid>/html")
+def contract_html(cid):
+    p = contracts.contract_file(cid)
+    if not p or not os.path.exists(p):
+        return err("err_file_missing", 404)
+    return jsonify(html=contracts.preview_html(p, [], {}, highlight=False))
+
+
+@app.route("/api/contracts/<int:cid>/open", methods=["POST"])
+def contract_open(cid):
+    p = contracts.contract_file(cid)
+    if not p or not os.path.exists(p):
+        return err("err_file_missing", 404)
+    open_path(p, reveal=bool((request.get_json() or {}).get("reveal")))
+    return jsonify(ok=True)
+
+
+@app.route("/api/contracts/<int:cid>/save-copy", methods=["POST"])
+def contract_save_copy(cid):
+    p = contracts.contract_file(cid)
+    if not p or not os.path.exists(p):
+        return err("err_file_missing", 404)
+    name = os.path.basename(p)
+    dest, e = pick_dialog("save", filename=name, start=downloads_dir())
+    if e == "cancelled":
+        return jsonify(cancelled=True)
+    if not dest:
+        base, ext = os.path.splitext(name)
+        dest = core.unique_path(downloads_dir(), base, ext)
+    shutil.copyfile(p, dest)
+    core.make_writable(dest)
+    return jsonify(path=dest)
+
+
+@app.route("/api/contracts/<int:cid>/link", methods=["POST"])
+def contract_link(cid):
+    try:
+        return jsonify(contracts.link_contract(cid, int((request.get_json() or {}).get("property_id") or 0)))
+    except ValueError as e:
+        return err(str(e))
+
+
+@app.route("/api/templates/cmi-restore", methods=["POST"])
+def cmi_restore():
+    try:
+        t = contracts.make_cmi_again()
+        return jsonify(ok=True, id=t["id"])
+    except Exception as e:
+        print("CMI restore:", repr(e), flush=True)
+        return err(str(e) if isinstance(e, ValueError) else "err_cmi_detail", detail=repr(e))
+
+
+@app.route("/api/company/logo", methods=["GET", "POST", "DELETE"])
+def company_logo():
+    p = contracts.logo_path()
+    if request.method == "GET":
+        if not os.path.exists(p):
+            return "", 404
+        return send_file(p, mimetype="image/png", max_age=0)
+    if request.method == "DELETE":
+        if os.path.exists(p):
+            core.make_writable(p)
+            rem = core.removed_dir()
+            os.makedirs(rem, exist_ok=True)
+            shutil.move(p, core.unique_path(rem, "logo", ".png"))
+        return jsonify(ok=True)
+    f = request.files.get("file")
+    if not f:
+        return err("err_upload")
+    try:
+        return jsonify(contracts.save_logo(f.read()))
+    except Exception as e:
+        print("logo:", repr(e), flush=True)
+        return err("err_logo")
 
 
 @app.route("/api/contracts")

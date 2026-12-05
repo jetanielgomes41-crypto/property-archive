@@ -4,6 +4,15 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V3.4.0
+Install: update file (drop it onto the window, or unzip it into the "update" folder next to the program, then restart). Coming from V3.1 or older: full download
+- Contracts has its own tab: every contract and form made, searchable, filtered by template or "no process", with the Excel register
+- A contract can be made before the process exists: "Make a document", then "No process". People come from People (or a new person), the property is typed in. It is numbered and kept in Contratos/<year>; "Link to a process" moves it into the process later
+- Company logo (Settings > Your company): trimmed of empty margins and placed at the same height (1.6 cm, at most 5 cm wide) on the left of the header of every document, with name, address, phone, email, website and AMI on the right. Each template has "Use the company header", off by default when the template already has its own header
+- Filled data in bold, on by default, per template; the preview shows it the same way
+- The price in words follows the price typed in the form
+- Settings > Contracts: "Restore the official template (CMI)" when it is missing
+
 ## V3.3.0
 Install: update file (drop it onto the window) or full download. Coming from V3.1 or older: full download
 - The official mediation contract (CMI, annex of Portaria n.º 228/2018) is included, word for word from Diário da República. It is filled from the process, the company and the client: number, agency, client, capacity (Proprietário, Senhorio, Trespassante), property, business ticked, price and price in words, commission (percentage or fixed, with VAT), insurance, place and date. What only the people signing know stays to be written in the form or by hand

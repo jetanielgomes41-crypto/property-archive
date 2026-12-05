@@ -294,6 +294,10 @@ def db(s=None):
     dcols = [r[1] for r in con.execute("PRAGMA table_info(documents)")]
     if "body" not in dcols:                           # V2.2: the words of the document, for searching
         con.execute("ALTER TABLE documents ADD COLUMN body TEXT DEFAULT NULL")
+    ccols = [r[1] for r in con.execute("PRAGMA table_info(contracts)")]
+    if "rel_path" not in ccols:                       # V3.4: a contract made without a process lives in Contratos
+        con.execute("ALTER TABLE contracts ADD COLUMN rel_path TEXT DEFAULT ''")
+        con.execute("ALTER TABLE contracts ADD COLUMN title TEXT DEFAULT ''")
     if "sent_ia" not in dcols:                        # V3.2: a commission invoice copied to Invoice Archive; the batch of a photo or video
         con.execute("ALTER TABLE documents ADD COLUMN sent_ia TEXT DEFAULT ''")
         con.execute("ALTER TABLE documents ADD COLUMN media_id INTEGER")

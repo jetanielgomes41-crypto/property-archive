@@ -228,6 +228,28 @@ def one_party(fields):
     return not any(str(f.get("source") or "").startswith("buyer.") for f in (fields or []))
 
 
+def derive(vals, typed):
+    """Values that follow from what was typed in the form: the price in words from the price."""
+    typed = typed or {}
+    if "deal.price" in typed and "deal.price_words" not in typed:
+        amt = core.money_str(str(typed["deal.price"]).replace(".", "").replace(",", ".")) if re.search(r"\d", str(typed["deal.price"])) else ""
+        vals["deal.price_words"] = euros_words(float(amt)) if amt else ""
+    return vals
+
+
+def person_row(pid):
+    """A person of People, for a contract made without a process."""
+    try:
+        con = core.db()
+        try:
+            r = con.execute("SELECT * FROM people WHERE id=?", (int(pid),)).fetchone()
+            return dict(r) if r else None
+        finally:
+            con.close()
+    except (TypeError, ValueError):
+        return None
+
+
 def values_for(pid, extra=None, fields=None, picked=None):
     """Every known value for the blanks: the agency (Settings), the process, its owner and its buyer or tenant."""
     s = core.get_settings()
@@ -251,7 +273,7 @@ def values_for(pid, extra=None, fields=None, picked=None):
             who = next((x for x in ppl if x.get("role") == "buyer"), None)
         pick = (picked or {}).get(role_key)                 # the person chosen in the form, when the process has several
         if pick:
-            who = next((x for x in ppl if str(x.get("id")) == str(pick)), who)
+            who = next((x for x in ppl if str(x.get("id")) == str(pick)), None) or person_row(pick) or who
         if who:
             for k in ("name", "tax", "address", "phone", "email") + tuple(core.PERSON_EXTRA):
                 v[f"{role_key}.{k}"] = str(who.get(k) or "")
@@ -378,11 +400,13 @@ def euros_words(v):
 
 
 # ---------------------------------------------------------------- filling
-def _replace_span(p, start, end, new):
-    """Replaces characters start..end of the paragraph text, keeping the format of the run where the span starts."""
+def _replace_span(p, start, end, new, bold=False):
+    """Replaces characters start..end of the paragraph text, keeping the format of the run where the span starts.
+    bold: the new text in a run of its own, in bold, the rest of the run as it was."""
+    import copy
     pos = 0
     first = True
-    for r in p.runs:
+    for r in list(p.runs):
         t = r.text
         a, b = pos, pos + len(t)
         pos = b
@@ -390,8 +414,22 @@ def _replace_span(p, start, end, new):
             continue
         s0, e0 = max(start, a) - a, min(end, b) - a
         if first:
-            r.text = t[:s0] + new + t[e0:]
             first = False
+            if not bold:
+                r.text = t[:s0] + new + t[e0:]
+                continue
+            before, after = t[:s0], t[e0:]
+            mid = copy.deepcopy(r._r)
+            r._r.addnext(mid)
+            from docx.text.run import Run
+            rm = Run(mid, r._parent)
+            rm.text = new
+            rm.bold = True
+            if after:
+                tail = copy.deepcopy(r._r)
+                mid.addnext(tail)
+                Run(tail, r._parent).text = after
+            r.text = before
         else:
             r.text = t[:s0] + t[e0:]
 
@@ -407,7 +445,122 @@ def fit(val, after):
     return v
 
 
-def fill(path, fields, values, out_path):
+LOGO_H_CM, LOGO_MAX_W_CM = 1.6, 5.0
+
+
+def logo_path(s=None):
+    return os.path.join(core.library(s or core.get_settings()), "_archive", "logo.png")
+
+
+def save_logo(data):
+    """The agency's logo, ready for every document: empty margins (white or transparent) cut away, so the same height
+    on the page means the same visible size; stored as PNG."""
+    from PIL import Image
+    im = Image.open(io.BytesIO(data))
+    im.load()
+    im = im.convert("RGBA")
+    px = im.copy()
+    bg = Image.new("RGBA", im.size, (255, 255, 255, 0))
+    # what counts as content: not transparent and not (almost) white
+    mask = Image.eval(px.split()[3], lambda a: 255 if a > 12 else 0)
+    rgb = px.convert("RGB")
+    nonwhite = Image.eval(rgb.convert("L"), lambda v: 255 if v < 245 else 0)
+    from PIL import ImageChops
+    content = ImageChops.multiply(mask, nonwhite) if im.split()[3].getextrema()[0] < 255 else nonwhite
+    box = content.getbbox()
+    if box:
+        pad = max(2, int(min(im.size) * 0.01))
+        box = (max(0, box[0] - pad), max(0, box[1] - pad), min(im.width, box[2] + pad), min(im.height, box[3] + pad))
+        im = im.crop(box)
+    if im.height > 600:
+        im = im.resize((max(1, round(im.width * 600 / im.height)), 600), Image.LANCZOS)
+    dest = logo_path()
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    if os.path.exists(dest):
+        core.make_writable(dest)
+    im.save(dest, "PNG")
+    del bg
+    return {"width": im.width, "height": im.height}
+
+
+def logo_size_cm(path):
+    """Height 1.6 cm, width from the proportions; a very wide logo is held to 5 cm wide (and so is a little lower)."""
+    from PIL import Image
+    with Image.open(path) as im:
+        w, h = im.size
+    if not h:
+        return None, None
+    wcm = LOGO_H_CM * w / h
+    if wcm > LOGO_MAX_W_CM:
+        return LOGO_MAX_W_CM, LOGO_MAX_W_CM * h / w
+    return wcm, LOGO_H_CM
+
+
+def has_header(path):
+    """Whether a template already has its own header (text or a picture): then the program's is off by default."""
+    try:
+        import docx
+        d = docx.Document(path)
+        for sec in d.sections:
+            h = sec.header
+            if h.is_linked_to_previous and sec is not d.sections[0]:
+                continue
+            if any(p.text.strip() for p in h.paragraphs) or h._element.xpath(".//w:drawing") or \
+                    any(c.text.strip() for t in h.tables for r in t.rows for c in r.cells):
+                return True
+    except Exception:
+        return False
+    return False
+
+
+def apply_header(doc):
+    """The agency's header on every page: logo on the left, name, address and contacts on the right."""
+    from docx.shared import Pt, Cm, RGBColor
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.enum.table import WD_TABLE_ALIGNMENT
+    from docx.enum.text import WD_BREAK
+    s = core.get_settings()
+    c = s.get("company") or {}
+    logo = logo_path(s)
+    lines = [x for x in (c.get("hq") or c.get("address"),
+                         " | ".join(x for x in (("Tel. " + c["phone"]) if c.get("phone") else "", c.get("email") or "") if x),
+                         " | ".join(x for x in (c.get("website") or "", ("AMI " + c["ami"]) if c.get("ami") else "") if x)) if x]
+    for sec in doc.sections:
+        h = sec.header
+        h.is_linked_to_previous = False
+        for p in list(h.paragraphs):
+            p._element.getparent().remove(p._element)
+        for t in list(h.tables):
+            t._element.getparent().remove(t._element)
+        width = sec.page_width - sec.left_margin - sec.right_margin
+        tbl = h.add_table(rows=1, cols=2, width=width)
+        tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+        tbl.autofit = False
+        left, right = tbl.rows[0].cells
+        left.width, right.width = int(width * 0.45), int(width * 0.55)
+        if os.path.exists(logo):
+            wcm, hcm = logo_size_cm(logo)
+            if wcm:
+                left.paragraphs[0].add_run().add_picture(logo, width=Cm(wcm), height=Cm(hcm))
+        elif c.get("name"):
+            r = left.paragraphs[0].add_run(c["name"])
+            r.bold = True
+            r.font.size = Pt(12)
+        p = right.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        r = p.add_run(c.get("name") or "")
+        r.bold = True
+        r.font.size = Pt(9.5)
+        for ln in lines:
+            r.add_break(WD_BREAK.LINE)
+            r = p.add_run(ln)
+            r.font.size = Pt(8)
+            r.font.color.rgb = RGBColor(0x4D, 0x4D, 0x4D)
+        h.add_paragraph()        # a little room between the header and the text
+        sec.header_distance = Cm(1.0)
+
+
+def fill(path, fields, values, out_path, bold=False, header=False):
     """Writes a copy of the template with every known value in its blank. Unknown blanks stay as they were."""
     import docx
     doc = docx.Document(path)
@@ -433,7 +586,9 @@ def fill(path, fields, values, out_path):
         # before any change, since each replacement changes the length
         if reps and p.runs and sum(len(r.text) for r in p.runs) == len(t):
             for a, b, new in reversed(reps):
-                _replace_span(p, a, b, new)
+                _replace_span(p, a, b, new, bold=bold)
+    if header:
+        apply_header(doc)
     doc.save(out_path)
     return out_path
 
@@ -539,6 +694,12 @@ def list_templates(s=None):
     for t in out:                              # V3.2 templates: the kinds come from what they are
         if not isinstance(t.get("biz"), list):
             t["biz"] = default_biz(t.get("doc_type"))
+        t.setdefault("bold", True)             # V3.4: filled data in bold; the agency's header unless the model has its own
+        if "header" not in t:
+            try:
+                t["header"] = not has_header(template_path(t, s))
+            except Exception:
+                t["header"] = False
     return out
 
 
@@ -585,6 +746,9 @@ def save_template(t_new):
             if t_new.get("doc_type") in core.PROP_TYPE_KEYS:
                 t["doc_type"] = t_new["doc_type"]
             t["numbered"] = bool(t_new.get("numbered", t.get("numbered")))
+            for k in ("bold", "header"):
+                if k in t_new:
+                    t[k] = bool(t_new[k])
             if isinstance(t_new.get("biz"), list):
                 t["biz"] = [b for b in core.BUSINESSES if b in t_new["biz"]]
             t["checked"] = True
@@ -613,29 +777,40 @@ def next_number(con, tid):
     return (r[0] or 0) + 1, y
 
 
+def free_dir(s=None):
+    """Where contracts made without a process are kept: Contratos/<year> in the archive."""
+    s = s or core.get_settings()
+    word = {"pt": "Contratos", "es": "Contratos", "fr": "Contrats"}.get(s.get("folder_lang") or s.get("lang") or "pt", "Contracts")
+    return os.path.join(core.library(s), word, str(date.today().year))
+
+
 def generate(tid, pid, values):
-    """Makes the document for a process: fills the template, files the Word file in the process, records it."""
+    """Makes the document: fills the template; with a process it is filed in the process, without one it goes to
+    Contratos/<year>; either way it is numbered (when the template is) and recorded."""
     s = core.get_settings()
     t = get_template(tid, s)
     if not t:
         raise ValueError("err_not_found")
     con = core.db(s)
     try:
-        p = core.get_property(con, pid)
-        if not p:
+        p = core.get_property(con, pid) if pid else None
+        if pid and not p:
             raise ValueError("err_prop_missing")
         num, year = next_number(con, tid) if t.get("numbered") else (None, date.today().year)
     finally:
         con.close()
+    if not p:
+        return generate_free(t, num, year, values, s)
     vals = values_for(pid, fields=t.get("fields"), picked=(values or {}).get("_picked"))
     if num:
         vals["contract.number"] = f"{num:03d}/{year}"
         vals["contract.seq"], vals["contract.year"] = f"{num:03d}", str(year)
     vals.update({k: v for k, v in (values or {}).items() if k != "_picked"})
+    derive(vals, values)
     tmpd = os.path.join(core.APP_DIR, "data", "tmp")
     os.makedirs(tmpd, exist_ok=True)
     out = core.unique_path(tmpd, core.clean_part(f"{t['name']}_{p['ref']}", "_"), ".docx")
-    fill(template_path(t, s), t["fields"], vals, out)
+    fill(template_path(t, s), t["fields"], vals, out, bold=t.get("bold", True), header=t.get("header", False))
     owner = vals.get("owner.name") or ""
     f = {"property_id": pid, "doc_type": t.get("doc_type") or "prop_other", "doc_date": date.today().isoformat(), "expires": "",
          "number": vals.get("contract.number") or "", "party_name": owner, "party_short": owner,
@@ -655,10 +830,107 @@ def generate(tid, pid, values):
     return dict(r, number=vals.get("contract.number") or "")
 
 
+def generate_free(t, num, year, values, s):
+    vals = values_for(None, fields=t.get("fields"), picked=(values or {}).get("_picked"))
+    if num:
+        vals["contract.number"] = f"{num:03d}/{year}"
+        vals["contract.seq"], vals["contract.year"] = f"{num:03d}", str(year)
+    vals.update({k: v for k, v in (values or {}).items() if k != "_picked"})
+    derive(vals, values)
+    folder = free_dir(s)
+    os.makedirs(folder, exist_ok=True)
+    who = vals.get("owner.name") or vals.get("buyer.name") or ""
+    base = core.clean_part(" ".join(x for x in (t["name"][:60], vals.get("contract.number", "").replace("/", "-"), who[:40]) if x), s["replace_char"])
+    out = core.unique_path(folder, base, ".docx")
+    fill(template_path(t, s), t["fields"], vals, out, bold=t.get("bold", True), header=t.get("header", False))
+    core.make_readonly(out)
+    rel = os.path.relpath(out, core.library(s)).replace("\\", "/")
+    con = core.db(s)
+    try:
+        cid = con.execute("INSERT INTO contracts(template_id, template_name, number, year, property_id, doc_id, parties, created, user, rel_path, title) "
+                          "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                          (t["id"], t["name"], num, year, None, None, " / ".join(x for x in (vals.get("owner.name"), vals.get("buyer.name")) if x),
+                           core.now(), core.current_user(s), rel, str(vals.get("property.address") or "")[:200])).lastrowid
+        con.commit()
+    finally:
+        con.close()
+    return {"contract_id": cid, "number": vals.get("contract.number") or "", "file": rel}
+
+
+def contract_file(cid):
+    """The Word file of a contract: in its process, or in Contratos when it has none."""
+    s = core.get_settings()
+    con = core.db(s)
+    try:
+        c = con.execute("SELECT * FROM contracts WHERE id=?", (cid,)).fetchone()
+        if not c:
+            return None
+        if c["doc_id"]:
+            d = con.execute("SELECT * FROM documents WHERE id=?", (c["doc_id"],)).fetchone()
+            return core.doc_abs(s, dict(d)) if d else None
+    finally:
+        con.close()
+    return os.path.join(core.library(s), c["rel_path"]) if c["rel_path"] else None
+
+
+def link_contract(cid, pid):
+    """A contract made without a process, given to one: filed in the process like one made there. The loose copy goes to
+    _Removed (nothing is deleted); the record keeps its number."""
+    s = core.get_settings()
+    con = core.db(s)
+    try:
+        c = con.execute("SELECT * FROM contracts WHERE id=?", (cid,)).fetchone()
+        p = core.get_property(con, pid)
+    finally:
+        con.close()
+    if not c or not p:
+        raise ValueError("err_not_found")
+    if c["property_id"]:
+        raise ValueError("err_contract_linked")
+    src = os.path.join(core.library(s), c["rel_path"] or "")
+    if not os.path.exists(src):
+        raise ValueError("err_file_missing")
+    t = get_template(c["template_id"], s) or {}
+    tmpd = os.path.join(core.APP_DIR, "data", "tmp")
+    os.makedirs(tmpd, exist_ok=True)
+    tmp = core.unique_path(tmpd, os.path.splitext(os.path.basename(src))[0], ".docx")
+    shutil.copyfile(src, tmp)
+    core.make_writable(tmp)
+    num = f"{c['number']:03d}/{c['year']}" if c["number"] else ""
+    first = (c["parties"] or "").split(" / ")[0]
+    f = {"property_id": pid, "doc_type": t.get("doc_type") or "prop_other", "doc_date": (c["created"] or "")[:10] or date.today().isoformat(),
+         "expires": "", "number": num, "party_name": first, "party_short": first, "note": c["template_name"], "source": "template"}
+    r = core.file_property_doc(tmp, f, force=True)
+    rem = core.removed_dir(s)
+    os.makedirs(rem, exist_ok=True)
+    core.make_writable(src)
+    shutil.move(src, core.unique_path(rem, os.path.splitext(os.path.basename(src))[0], ".docx"))
+    con = core.db(s)
+    try:
+        con.execute("UPDATE contracts SET property_id=?, doc_id=?, rel_path='' WHERE id=?", (pid, r["id"], cid))
+        core.plog(con, pid, "contract", {"name": c["template_name"], "number": num})
+        con.commit()
+    finally:
+        con.close()
+    return {"id": r["id"]}
+
+
+def make_cmi_again():
+    """Settings > Restore the official model: made again, even if it was deleted."""
+    s = core.get_settings()
+    s["cmi_done"] = False
+    s["templates"] = [x for x in list_templates(s) if x.get("id") != CMI_ID]
+    core.save_settings(s)
+    t = make_cmi()
+    if not t:
+        raise ValueError("err_cmi")
+    return t
+
+
 def register(pid=None):
     con = core.db()
     try:
-        q = ("SELECT c.*, p.ref, p.address FROM contracts c LEFT JOIN properties p ON p.id=c.property_id"
+        q = ("SELECT c.*, p.ref, p.address, p.business FROM contracts c LEFT JOIN properties p ON p.id=c.property_id"
              + (" WHERE c.property_id=?" if pid else "") + " ORDER BY c.year DESC, c.id DESC")
         return core.rows(con.execute(q, (pid,) if pid else ()))
     finally:
@@ -912,7 +1184,7 @@ def make_cmi():
         if label:
             f["label"] = label
     t = {"id": CMI_ID, "name": CMI_NAME, "file": CMI_ID + ".docx", "doc_type": "contrato_mediacao", "numbered": True,
-         "fields": fields, "added": date.today().isoformat(), "checked": True, "biz": ["sale", "rent", "transfer"], "official": True}
+         "fields": fields, "added": date.today().isoformat(), "checked": True, "biz": ["sale", "rent", "transfer"], "official": True, "bold": True, "header": True}
     s = core.get_settings()
     s["templates"] = [t] + [x for x in list_templates(s) if x.get("id") != CMI_ID]
     s["cmi_done"] = True

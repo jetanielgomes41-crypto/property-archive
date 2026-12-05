@@ -1280,3 +1280,49 @@ Object.assign(T.es, {co_registry: "Registro mercantil (oficina)", co_registry_no
     es: {"deal.vat_pct": "IVA % (remuneración en porcentaje)", "deal.vat_fixed": "IVA % (remuneración fija)"}};
   for (const l of ["pt", "en", "fr", "es"]) T[l].src_names = Object.assign({}, T[l].src_names, X[l]);
 })();
+/* V3.4: contracts tab, contracts without a process, logo and header, bold data */
+Object.assign(T.pt, {contracts: "Contratos", ct_no_process: "Sem processo", ct_no_process_help: "fica em Contratos e pode ser ligado a um processo depois",
+  ct_link: "Ligar a um processo", ct_link_help: "O contrato passa para a pasta do processo e aparece no separador Contratos dele, com o mesmo número.", ct_linked: "Contrato ligado ao processo.",
+  cp_search: "Procurar n.º, modelo, pessoa, processo", cp_all: "Todos", cp_no: "N.º", cp_parties: "Pessoas", cp_none: "Ainda não há contratos. Use + Fazer documento.", cp_none_match: "Nenhum contrato encontrado.",
+  cp_help: "Um contrato feito sem processo fica em Contratos/ano, numerado. Pode ser ligado a um processo quando ele existir.",
+  logo_none: "Sem logótipo", logo_add: "Juntar logótipo", logo_change: "Mudar logótipo", logo_remove: "Retirar logótipo",
+  logo_help: "Aparece à esquerda no cabeçalho dos documentos, sempre com a mesma altura (1,6 cm); as margens vazias à volta são cortadas. Morada e contactos ficam à direita.",
+  co_website: "Site", tp_bold: "Dados preenchidos a negrito", tp_header: "Usar o cabeçalho da empresa (logótipo, morada, contactos)",
+  tp_header_help: "Desligue se o modelo já tem o seu próprio cabeçalho ou se imprime em papel timbrado.", tp_header_nologo: "Ainda não há logótipo: o cabeçalho leva o nome da empresa. Junte o logótipo em Definições > A sua empresa.",
+  cmi_restore: "Repor o modelo oficial (CMI)", cmi_restored: "Modelo oficial reposto.", cmi_failed: "Não foi possível criar o modelo oficial.",
+  tp_cmi_help: "O contrato de mediação oficial (Portaria 228/2018) já vem incluído. Antes do primeiro uso, a mediadora envia uma cópia preenchida com os seus dados ao IMPIC (cmi@impic.pt), pelo menos 5 dias úteis antes.",
+  err_contract_linked: "Este contrato já pertence a um processo.", err_logo: "Não foi possível ler essa imagem.", err_file_missing: "O ficheiro não foi encontrado."});
+Object.assign(T.en, {contracts: "Contracts", ct_no_process: "No process", ct_no_process_help: "kept in Contracts, can be linked to a process later",
+  ct_link: "Link to a process", ct_link_help: "The contract moves into the process folder and shows in its Contracts tab, with the same number.", ct_linked: "Contract linked to the process.",
+  cp_search: "Search no., template, person, process", cp_all: "All", cp_no: "No.", cp_parties: "People", cp_none: "No contracts yet. Use + Make a document.", cp_none_match: "No contract found.",
+  cp_help: "A contract made without a process is kept in Contracts/year, numbered. It can be linked to a process once there is one.",
+  logo_none: "No logo", logo_add: "Add logo", logo_change: "Change logo", logo_remove: "Remove logo",
+  logo_help: "Shown on the left of the document header, always the same height (1.6 cm); empty margins around it are cut. Address and contacts go on the right.",
+  co_website: "Website", tp_bold: "Filled data in bold", tp_header: "Use the company header (logo, address, contacts)",
+  tp_header_help: "Turn off if the template has its own header or you print on letterhead.", tp_header_nologo: "No logo yet: the header shows the company name. Add the logo in Settings > Your company.",
+  cmi_restore: "Restore the official template (CMI)", cmi_restored: "Official template restored.", cmi_failed: "Could not create the official template.",
+  tp_cmi_help: "The official mediation contract (Portaria 228/2018) is included. Before first use, the agency sends a copy filled with its data to IMPIC (cmi@impic.pt), at least 5 working days before.",
+  err_contract_linked: "This contract already belongs to a process.", err_logo: "Could not read that picture.", err_file_missing: "The file was not found."});
+Object.assign(T.fr, {contracts: "Contrats", ct_no_process: "Sans dossier", ct_no_process_help: "gardé dans Contrats, peut être lié à un dossier plus tard",
+  ct_link: "Lier à un dossier", ct_link_help: "Le contrat passe dans le dossier et apparaît dans son onglet Contrats, avec le même numéro.", ct_linked: "Contrat lié au dossier.",
+  cp_search: "Chercher n.º, modèle, personne, dossier", cp_all: "Tous", cp_no: "N.º", cp_parties: "Personnes", cp_none: "Pas encore de contrats. Utilisez + Créer un document.", cp_none_match: "Aucun contrat trouvé.",
+  cp_help: "Un contrat fait sans dossier est gardé dans Contrats/année, numéroté. Il peut être lié à un dossier quand il existe.",
+  logo_none: "Pas de logo", logo_add: "Ajouter le logo", logo_change: "Changer le logo", logo_remove: "Retirer le logo",
+  logo_help: "À gauche de l'en-tête des documents, toujours à la même hauteur (1,6 cm) ; les marges vides autour sont coupées. Adresse et contacts à droite.",
+  co_website: "Site", tp_bold: "Données remplies en gras", tp_header: "Utiliser l'en-tête de la société (logo, adresse, contacts)",
+  tp_header_help: "Désactivez si le modèle a son propre en-tête ou si vous imprimez sur papier à en-tête.", tp_header_nologo: "Pas encore de logo : l'en-tête montre le nom de la société. Ajoutez le logo dans Paramètres.",
+  cmi_restore: "Rétablir le modèle officiel (CMI)", cmi_restored: "Modèle officiel rétabli.", cmi_failed: "Impossible de créer le modèle officiel.",
+  tp_cmi_help: "Le contrat de médiation officiel (Portaria 228/2018) est inclus. Avant la première utilisation, l'agence envoie une copie remplie à l'IMPIC (cmi@impic.pt), au moins 5 jours ouvrables avant.",
+  err_contract_linked: "Ce contrat appartient déjà à un dossier.", err_logo: "Impossible de lire cette image.", err_file_missing: "Fichier introuvable."});
+Object.assign(T.es, {contracts: "Contratos", ct_no_process: "Sin proceso", ct_no_process_help: "queda en Contratos y puede vincularse a un proceso después",
+  ct_link: "Vincular a un proceso", ct_link_help: "El contrato pasa a la carpeta del proceso y aparece en su pestaña Contratos, con el mismo número.", ct_linked: "Contrato vinculado al proceso.",
+  cp_search: "Buscar n.º, plantilla, persona, proceso", cp_all: "Todos", cp_no: "N.º", cp_parties: "Personas", cp_none: "Aún no hay contratos. Use + Hacer documento.", cp_none_match: "Ningún contrato encontrado.",
+  cp_help: "Un contrato hecho sin proceso queda en Contratos/año, numerado. Puede vincularse a un proceso cuando exista.",
+  logo_none: "Sin logotipo", logo_add: "Añadir logotipo", logo_change: "Cambiar logotipo", logo_remove: "Quitar logotipo",
+  logo_help: "A la izquierda de la cabecera de los documentos, siempre con la misma altura (1,6 cm); los márgenes vacíos se recortan. Dirección y contactos a la derecha.",
+  co_website: "Web", tp_bold: "Datos rellenados en negrita", tp_header: "Usar la cabecera de la empresa (logotipo, dirección, contactos)",
+  tp_header_help: "Desactívelo si la plantilla ya tiene cabecera o si imprime en papel con membrete.", tp_header_nologo: "Aún no hay logotipo: la cabecera muestra el nombre de la empresa. Añádalo en Ajustes.",
+  cmi_restore: "Restablecer el modelo oficial (CMI)", cmi_restored: "Modelo oficial restablecido.", cmi_failed: "No se pudo crear el modelo oficial.",
+  tp_cmi_help: "El contrato de mediación oficial (Portaria 228/2018) ya está incluido. Antes del primer uso, la agencia envía una copia rellenada al IMPIC (cmi@impic.pt), al menos 5 días hábiles antes.",
+  err_contract_linked: "Este contrato ya pertenece a un proceso.", err_logo: "No se pudo leer esa imagen.", err_file_missing: "No se encontró el archivo."});
+Object.assign(T.pt, {view: "Ver"}); Object.assign(T.en, {view: "View"}); Object.assign(T.fr, {view: "Voir"}); Object.assign(T.es, {view: "Ver"});
