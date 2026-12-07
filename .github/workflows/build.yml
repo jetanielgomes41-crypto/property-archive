@@ -154,8 +154,10 @@ jobs:
           unzip -l "$FULLM" | grep -q "Property Archive.app/" || { echo "Mac zip has no app"; exit 1; }
           SECTION=$(awk -v v="## V${VER}" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md)
           INSTALL=$(printf '%s\n' "$SECTION" | grep -m1 '^Install:' || true)
+          MAIN=$(printf '%s\n' "$SECTION" | grep -m1 '^Main:' | sed 's/^Main: *//' || true)
+          TITLE="Property Archive V${VER}"; if [ -n "$MAIN" ]; then TITLE="$TITLE - $MAIN"; fi
           {
-            echo "## Property Archive V${VER}"
+            echo "## $TITLE"
             echo
             echo "Built $(date -u '+%Y-%m-%d %H:%M') UTC."
             echo
@@ -167,10 +169,10 @@ jobs:
             echo "- **${UPDW}** and **${UPDM}**: only the changed files, for a computer that already has the program (Windows or Mac). Drag the zip onto the program window, or Settings > Program > Install an update file, then Restart now."
             echo
             echo "### What changed"
-            printf '%s\n' "$SECTION" | grep -v '^Install:'
+            printf '%s\n' "$SECTION" | grep -v -e '^Install:' -e '^Main:'
           } > notes.md
           cat notes.md
           gh release delete latest --yes --cleanup-tag || true
           gh release delete "$TAG" --yes --cleanup-tag || true
           gh release create "$TAG" "$FULLW" "$FULLM" "$UPDW" "$UPDM" \
-            --title "Property Archive V${VER}" --target "${{ github.sha }}" --latest --notes-file notes.md
+            --title "$TITLE" --target "${{ github.sha }}" --latest --notes-file notes.md

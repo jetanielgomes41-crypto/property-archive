@@ -5,6 +5,7 @@ Each version says how to get it:
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
 ## V3.4.2
+Main: Update zip installs when dropped on the window
 Install: update file. Settings > Program > Install an update (zip), then Restart now
 - An UPDATE zip dragged onto the window installs the update, wherever it is dropped (also on a process page). It no longer ends up in To identify
 - The "unzipped update folder" button is gone: the zip itself is all that is needed
