@@ -12,8 +12,11 @@ expenses) are filed as in Invoice Archive and can be linked to a property.
 GETTING THE PROGRAM
 The programs are built on GitHub every time the files here change.
 Download them from this repository's Releases page, "Property Archive (latest)":
-  Windows: PropertyArchive-V...-FULL-Windows.zip (unzip it, keep the whole
-           folder, run PropertyArchive.exe inside it)
+  Windows, easiest: PropertyArchive-V...-Setup-Windows.exe. Double-click it:
+           it installs the program with its shortcuts, or updates the one
+           already installed (data stays). Uninstall in Settings > Apps.
+  Windows, as a folder: PropertyArchive-V...-FULL-Windows.zip (Extract All,
+           run PropertyArchive.exe inside it; it offers to install itself)
   Mac: PropertyArchive-V...-FULL-Mac.zip (unzip it)
 To build again by hand: Actions > Build Property Archive > Run workflow.
 

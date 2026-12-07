@@ -43,10 +43,22 @@ jobs:
       - name: Zip the program folder
         shell: pwsh
         run: Compress-Archive -Path dist/PropertyArchive/* -DestinationPath PropertyArchive-Windows.zip
+      - name: Make the Setup file (installs or updates with a double-click)
+        shell: pwsh
+        run: |
+          $ver = (Select-String -Path archive.py -Pattern '^APP_VERSION = "([^"]+)"').Matches[0].Groups[1].Value
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          if (-not (Test-Path $iscc)) { throw "Inno Setup was not found" }
+          & $iscc "/DAppVer=$ver" installer\setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "Setup build failed" }
+          Move-Item dist_setup\PropertyArchive-Setup.exe PropertyArchive-Setup.exe
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: PropertyArchive-Windows.zip
+          path: |
+            PropertyArchive-Windows.zip
+            PropertyArchive-Setup.exe
   mac:
     runs-on: macos-latest
     timeout-minutes: 40
@@ -139,15 +151,17 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           TAG="v${VER}"
+          SETUPW="PropertyArchive-V${VER}-Setup-Windows.exe"
           FULLW="PropertyArchive-V${VER}-FULL-Windows.zip"
           FULLM="PropertyArchive-V${VER}-FULL-Mac.zip"
           UPDW="PropertyArchive-V${VER}-UPDATE-Windows.zip"
           UPDM="PropertyArchive-V${VER}-UPDATE-Mac.zip"
           mv out/windows/PropertyArchive-Windows.zip "$FULLW"
+          mv out/windows/PropertyArchive-Setup.exe "$SETUPW"
           mv out/mac/PropertyArchive-Mac.zip "$FULLM"
           cp "$UPD" "$UPDW"
           mv "$UPD" "$UPDM"
-          for f in "$FULLW" "$FULLM" "$UPDW" "$UPDM"; do        # all four or nothing
+          for f in "$SETUPW" "$FULLW" "$FULLM" "$UPDW" "$UPDM"; do        # all of them or nothing
             if [ ! -s "$f" ]; then echo "Missing or empty: $f"; exit 1; fi
           done
           unzip -l "$FULLW" | grep -q "PropertyArchive.exe" || { echo "Windows zip has no PropertyArchive.exe"; exit 1; }
@@ -164,7 +178,8 @@ jobs:
             echo "**${INSTALL:-Install: see below}**"
             echo
             echo "### Downloads"
-            echo "- **${FULLW}**: the complete program for Windows. For a new computer or a reinstall. Right-click > Extract All: you get one folder with the version in its name; run PropertyArchive.exe inside it."
+            echo "- **${SETUPW}**: Windows, the easy way. Double-click: it installs the program with its shortcuts, or updates the one already installed (your data stays). No administrator rights needed. Listed in Windows Settings > Apps, where it can be uninstalled."
+            echo "- **${FULLW}**: the complete program for Windows as a folder, for a USB stick or a computer where you prefer not to run a Setup. Right-click > Extract All, run PropertyArchive.exe; it offers to install itself."
             echo "- **${FULLM}**: the complete program for Mac (Apple chip). Unzip; first start: System Settings > Privacy & Security > Open Anyway."
             echo "- **${UPDW}** and **${UPDM}**: only the changed files, for a computer that already has the program (Windows or Mac). Drag the zip onto the program window, or Settings > Program > Install an update file, then Restart now."
             echo
@@ -174,5 +189,5 @@ jobs:
           cat notes.md
           gh release delete latest --yes --cleanup-tag || true
           gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" "$FULLW" "$FULLM" "$UPDW" "$UPDM" \
+          gh release create "$TAG" "$SETUPW" "$FULLW" "$FULLM" "$UPDW" "$UPDM" \
             --title "$TITLE" --target "${{ github.sha }}" --latest --notes-file notes.md

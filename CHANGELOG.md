@@ -4,6 +4,12 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V3.4.3
+Main: Windows Setup file
+Install: Windows: double-click the Setup file (it updates the installed program, data stays). Or the update file as before. Mac: update file
+- New download for Windows: PropertyArchive-V...-Setup-Windows.exe. One file, double-click: installs the program in its usual place with the Desktop and Start menu shortcuts, or updates the one already installed. No administrator rights. The program appears in Windows Settings > Apps, where it can be uninstalled (the archive and the program's data stay)
+- The FULL zip and the UPDATE zip stay as they are: the update zip still installs from Settings > Program or by dropping it onto the window
+
 ## V3.4.2
 Main: Update zip installs when dropped on the window
 Install: update file. Settings > Program > Install an update (zip), then Restart now
