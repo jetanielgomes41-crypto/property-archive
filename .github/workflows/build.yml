@@ -12,7 +12,16 @@ concurrency:
   group: build
   cancel-in-progress: false      # a new push waits; it never cancels the version being built
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Temporary staging release that carries the build files between jobs (no artifact storage used)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "staging-run${{ github.run_id }}" --prerelease --title "staging (temporary, deleted after the build)" --notes "temporary build files" --target "${{ github.sha }}"
   windows:
+    needs: prepare
     runs-on: windows-latest
     defaults:
       run:
@@ -53,14 +62,13 @@ jobs:
           & $iscc "/DAppVer=$ver" installer\setup.iss
           if ($LASTEXITCODE -ne 0) { throw "Setup build failed" }
           Move-Item dist_setup\PropertyArchive-Setup.exe PropertyArchive-Setup.exe
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          path: |
-            PropertyArchive-Windows.zip
-            PropertyArchive-Setup.exe
-          retention-days: 1
+      - name: Hand the files to the publish job
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "staging-run${{ github.run_id }}" PropertyArchive-Windows.zip PropertyArchive-Setup.exe --clobber
   mac:
+    needs: prepare
     runs-on: macos-latest
     timeout-minutes: 40
     defaults:
@@ -87,15 +95,15 @@ jobs:
         run: python -m PyInstaller --noconfirm --onedir --windowed --name "Property Archive" --icon icon.png --osx-bundle-identifier com.eigervisuals.propertyarchive --add-data "templates:templates" --add-data "static:static" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all zxingcpp --collect-all certifi --collect-all openpyxl --collect-all webview --collect-all rapidocr_onnxruntime --collect-all onnxruntime --hidden-import cv2 --copy-metadata werkzeug --copy-metadata flask --hidden-import truststore --hidden-import archive --hidden-import contracts --collect-all docx --collect-all pillow_heif --hidden-import core --hidden-import readers --hidden-import lookup --hidden-import build_info --exclude-module pkg_resources app.py
       - name: Zip the app
         run: ditto -c -k --keepParent "dist/Property Archive.app" PropertyArchive-Mac.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mac
-          path: PropertyArchive-Mac.zip
-          retention-days: 1
+      - name: Hand the zip to the publish job
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "staging-run${{ github.run_id }}" PropertyArchive-Mac.zip --clobber
   mac_retry:
     # GitHub sometimes has no free Apple-chip Mac machine for a long time. Then this second try runs on an Intel Mac.
-    needs: [mac]
-    if: ${{ always() && needs.mac.result != 'success' }}
+    needs: [prepare, mac]
+    if: ${{ always() && needs.prepare.result == 'success' && needs.mac.result != 'success' }}
     runs-on: macos-15-intel        # Intel Mac: GitHub has more of them free; the app runs on Apple-chip Macs too (Rosetta)
     defaults:
       run:
@@ -121,13 +129,13 @@ jobs:
         run: python -m PyInstaller --noconfirm --onedir --windowed --name "Property Archive" --icon icon.png --osx-bundle-identifier com.eigervisuals.propertyarchive --add-data "templates:templates" --add-data "static:static" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all zxingcpp --collect-all certifi --collect-all openpyxl --collect-all webview --collect-all rapidocr_onnxruntime --collect-all onnxruntime --hidden-import cv2 --copy-metadata werkzeug --copy-metadata flask --hidden-import truststore --hidden-import archive --hidden-import contracts --collect-all docx --collect-all pillow_heif --hidden-import core --hidden-import readers --hidden-import lookup --hidden-import build_info --exclude-module pkg_resources app.py
       - name: Zip the app
         run: ditto -c -k --keepParent "dist/Property Archive.app" PropertyArchive-Mac.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mac
-          path: PropertyArchive-Mac.zip
-          retention-days: 1
+      - name: Hand the zip to the publish job
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "staging-run${{ github.run_id }}" PropertyArchive-Mac.zip --clobber
   publish:
-    needs: [windows, mac, mac_retry]
+    needs: [prepare, windows, mac, mac_retry]
     # Published only with a Windows AND a Mac program: from the first Mac try or from the second.
     if: ${{ always() && needs.windows.result == 'success' && (needs.mac.result == 'success' || needs.mac_retry.result == 'success') }}
     runs-on: ubuntu-latest
@@ -145,9 +153,11 @@ jobs:
           echo "VER=$VER" >> "$GITHUB_ENV"
           (cd pkg && zip -qr "../$UPD" .)
           echo "UPD=$UPD" >> "$GITHUB_ENV"
-      - uses: actions/download-artifact@v4
-        with:
-          path: out
+      - name: Collect the files from the staging release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release download "staging-run${{ github.run_id }}" --dir out
       - name: Publish on the Releases page
         env:
           GH_TOKEN: ${{ github.token }}
@@ -159,9 +169,9 @@ jobs:
           FULLM="PropertyArchive-V${VER}-FULL-Mac.zip"
           UPDW="PropertyArchive-V${VER}-UPDATE-Windows.zip"
           UPDM="PropertyArchive-V${VER}-UPDATE-Mac.zip"
-          mv out/windows/PropertyArchive-Windows.zip "$FULLW"
-          mv out/windows/PropertyArchive-Setup.exe "$SETUPW"
-          mv out/mac/PropertyArchive-Mac.zip "$FULLM"
+          mv out/PropertyArchive-Windows.zip "$FULLW"
+          mv out/PropertyArchive-Setup.exe "$SETUPW"
+          mv out/PropertyArchive-Mac.zip "$FULLM"
           cp "$UPD" "$UPDW"
           mv "$UPD" "$UPDM"
           for f in "$SETUPW" "$FULLW" "$FULLM" "$UPDW" "$UPDM"; do        # all of them or nothing
@@ -194,3 +204,13 @@ jobs:
           gh release delete "$TAG" --yes --cleanup-tag || true
           gh release create "$TAG" "$SETUPW" "$FULLW" "$FULLM" "$UPDW" "$UPDM" \
             --title "$TITLE" --target "${{ github.sha }}" --latest --notes-file notes.md
+  cleanup:
+    needs: [prepare, publish]
+    if: ${{ always() && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove the staging release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release delete "staging-run${{ github.run_id }}" --yes --cleanup-tag || true
