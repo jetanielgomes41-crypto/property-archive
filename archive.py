@@ -63,7 +63,7 @@ app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024 * 1024     # V3.2: videos dro
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "3.4.3"
+APP_VERSION = "4.0.0"
 read_cache = {}
 uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
@@ -586,6 +586,15 @@ def prop_suggestion(r, filename, sug, con):
                 sug["party_name"] = sug["party_short"] = first[:60] if not re.search(r"\d{4}", first) else ""
             if sug["doc_type"] == "despesa":
                 sug["exp_cat"] = core.guess_exp_cat(dict(sug, note=(r.get("text") or "")[:600]))
+            if sug["doc_type"] == "fatura_comissao" and not sug["party_short"] and sug.get("property_id"):
+                # the invoice the agency issued: its client is the process's client (the owner; the buyer in a purchase)
+                pp = core.process_people(con, sug["property_id"])
+                pr = core.get_property(con, sug["property_id"]) or {}
+                want = "buyer" if core.base_business(pr.get("business")) == "buy" else "owner"
+                who = next((x for x in pp if x["role"] == want), None) or (pp[0] if pp else None)
+                if who:
+                    sug["party_name"] = sug["party_short"] = who["name"]
+                    sug["party_tax"] = sug.get("party_tax") or who.get("tax") or ""
         else:
             sug["party_name"] = sug["party_short"] = ""
         sug["guessed"] = False
@@ -602,6 +611,10 @@ def ready_flags(sug):
     """Which fields still need a look before filing. An empty list means the row can be filed as it is."""
     if sug.get("family") == "property":
         need = []
+        if sug.get("doc_type") in core.INVOICE_PROP_TYPES:      # an invoice: the process is optional, who issued it is not
+            if not (sug.get("party_short") or sug.get("party_name") or "").strip():
+                need.append("party")
+            return need
         if not sug.get("property_id"):
             need.append("property")
         if not sug.get("doc_type"):
@@ -2232,6 +2245,70 @@ def save_copy(doc_id):
 
 
 # ---------------------------------------------------------------- export, verify, backup
+
+@app.route("/api/invoices")
+def invoices_api():
+    a = request.args
+    out = core.list_invoices(a.get("from", ""), a.get("to", ""), a.get("kind", ""), a.get("pid") or None, a.get("q", ""))
+    tot = {"income": 0.0, "expense": 0.0, "vat_out": 0.0, "vat_in": 0.0}
+    for d in out:
+        if d["amount"] is not None:
+            tot[d["kind"]] += d["amount"]
+        if d["vat_amount"] is not None:
+            tot["vat_out" if d["kind"] == "income" else "vat_in"] += d["vat_amount"]
+    return jsonify(invoices=out, totals=tot)
+
+
+@app.route("/api/invoices/<int:doc_id>", methods=["POST"])
+def invoice_save(doc_id):
+    try:
+        return jsonify(core.update_document(doc_id, request.get_json() or {}))
+    except ValueError as e:
+        return err(str(e))
+
+
+@app.route("/api/reports")
+def reports_api():
+    a = request.args
+    try:
+        return jsonify(core.report(int(a.get("year") or date.today().year), a.get("from") or None, a.get("to") or None))
+    except (ValueError, TypeError) as e:
+        return err(str(e) if isinstance(e, ValueError) and str(e).startswith("err_") else "err_period")
+
+
+@app.route("/api/reports.xlsx", methods=["POST"])
+def reports_xlsx():
+    b = request.get_json() or {}
+    data = core.report_xlsx(int(b.get("year") or date.today().year), b.get("from") or None, b.get("to") or None,
+                            "pt" if (core.get_settings().get("ui_lang") or "pt") in ("pt", "es") else "en")
+    name = f"Relatorio {b.get('label') or b.get('year')}.xlsx".replace("/", "-")
+    dest, e = pick_dialog("save", filename=name, start=downloads_dir())
+    if e == "cancelled":
+        return jsonify(cancelled=True)
+    if not dest:
+        dest = core.unique_path(downloads_dir(), os.path.splitext(name)[0], ".xlsx")
+    with open(dest, "wb") as f:
+        f.write(data)
+    return jsonify(path=dest)
+
+
+@app.route("/api/import-ia")
+def import_ia_preview():
+    return jsonify(core.ia_preview())
+
+
+@app.route("/api/import-ia", methods=["POST"])
+def import_ia_start():
+    try:
+        return jsonify(core.import_ia())
+    except ValueError as e:
+        return err(str(e))
+
+
+@app.route("/api/import-ia/job")
+def import_ia_job():
+    return jsonify(core.IMPORT_JOB)
+
 
 @app.route("/api/export", methods=["POST"])
 def export_api():

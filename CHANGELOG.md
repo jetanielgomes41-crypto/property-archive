@@ -4,6 +4,17 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V4.0.0
+Main: Invoices and reports in the program
+Install: Windows: double-click the Setup file, or drop the UPDATE zip onto the window. Mac: update file. Archive and data stay
+- New Faturas tab: every invoice received or issued, by month, quarter or year, filtered by process, supplier or client. Totals for income, expenses and VAT. "Editar dados" fixes supplier, NIF, number, date, amount, VAT or links the invoice to a process
+- Invoices are read from their AT QR code when they come in: supplier, NIF, number, date, total and VAT are filled in. A process is optional: office rent, phone or fuel are filed with no process
+- Files go to Contabilidade/Year/Month/Despesas or Receitas, then the supplier or client folder
+- Process expenses and commission invoices are now real invoices: "Despesa (fatura ou recibo)" and "Fatura emitida (comissão)". The process shows commission invoiced, expenses and what is left, without VAT. The "send to Invoice Archive" buttons are gone
+- Monthly zip for the accountant, with the Excel list (Resumo.xlsx), from the Faturas tab
+- New Relatórios tab: month, quarter or year. Income, expenses and result, a chart per month, per process and per category, and a VAT estimate per quarter (VAT charged minus VAT paid). Export to Excel. Amounts are without VAT where the VAT is known. The VAT figure is a guide for the accountant, not the return: IVA and Segurança Social are filed on the government portals
+- Import from Invoice Archive (Faturas tab): copies every invoice from the Invoice Archive library into this program once. Invoice Archive itself is not changed, and invoices already here are skipped
+
 ## V3.4.3
 Main: Windows Setup file
 Install: Windows: double-click the Setup file (it updates the installed program, data stays). Or the update file as before. Mac: update file

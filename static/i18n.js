@@ -1334,3 +1334,70 @@ Object.assign(T.pt, {upd_pick_help: "Escolha o ficheiro UPDATE (zip) e clique em
 Object.assign(T.en, {upd_pick_help: "Choose the UPDATE file (zip) and press Open, without unzipping it. You can also drag the zip anywhere onto the window."});
 Object.assign(T.fr, {upd_pick_help: "Choisissez le fichier UPDATE (zip) et cliquez sur Ouvrir, sans le décompresser. Vous pouvez aussi glisser le zip n'importe où sur la fenêtre."});
 Object.assign(T.es, {upd_pick_help: "Elija el archivo UPDATE (zip) y pulse Abrir, sin descomprimirlo. También puede arrastrar el zip a cualquier parte de la ventana."});
+/* V4.0: invoices and reports in the program */
+Object.assign(T.pt, {invoices: "Faturas", reports: "Relatórios", inv_add: "Juntar faturas", inv_to_accountant: "Enviar ao contabilista", inv_all_kinds: "Despesas e receitas",
+  inv_all_procs: "Todos os processos", inv_no_proc: "Sem processo (fatura geral)", inv_general: "geral", inv_search: "Procurar fornecedor, cliente, NIF, n.º",
+  inv_party: "Fornecedor / cliente", inv_number: "N.º da fatura", inv_total: "Total", inv_vat: "IVA", inv_client: "Cliente", inv_kind: "Tipo",
+  inv_none: "Nenhuma fatura neste período.", inv_none_proc: "Ainda não há faturas ligadas a este processo.", inv_edit: "Corrigir fatura",
+  inv_edit_help: "O ficheiro não muda; se o nome, a data ou o tipo mudarem, as cópias nas pastas são renomeadas.",
+  inv_help: "Cada fatura fica em Contabilidade/ano/mês (Despesas ou Receitas) para o contabilista, e na pasta do fornecedor ou cliente. Ligada a um processo, aparece também nesse processo.",
+  inv_proc_help: "Uma fatura pode não ter processo: renda do escritório, telefone, combustível do dia a dia.",
+  inv_from_qr: "Dados lidos do código QR da fatura (AT).", comm_invoiced: "Comissão faturada",
+  ia_import: "Importar do Invoice Archive", ia_import_q: "Copiar as {n} faturas do Invoice Archive para este programa? O Invoice Archive fica como está; as que já existirem aqui são saltadas.",
+  ia_importing: "A importar {a} de {b}...", ia_imported: "{n} faturas importadas, {d} já existiam.", ia_errors: "com erro", err_ia_none: "O Invoice Archive não foi encontrado neste computador.",
+  rp_year_all: "Ano inteiro", rp_excel: "Exportar Excel", rp_vat: "IVA por trimestre (estimativa)", rp_vat_out: "IVA liquidado", rp_vat_in: "IVA dedutível", rp_vat_due: "IVA a pagar (estimativa)",
+  rp_vat_note: "Calculado a partir das faturas arquivadas (código QR ou valor escrito). É uma estimativa para conferir com o contabilista: não substitui a declaração periódica de IVA, que é entregue no Portal das Finanças.",
+  rp_procs: "Por processo", rp_cats: "Despesas por categoria", rp_none: "Sem dados neste período.",
+  rp_missing: "{a} fatura(s) sem valor e {v} sem IVA indicado: corrija-as em Faturas para os números ficarem completos.", quarter: "Trimestre"});
+Object.assign(T.en, {invoices: "Invoices", reports: "Reports", inv_add: "Add invoices", inv_to_accountant: "Send to the accountant", inv_all_kinds: "Expenses and income",
+  inv_all_procs: "All processes", inv_no_proc: "No process (general invoice)", inv_general: "general", inv_search: "Search supplier, client, tax no., no.",
+  inv_party: "Supplier / client", inv_number: "Invoice no.", inv_total: "Total", inv_vat: "VAT", inv_client: "Client", inv_kind: "Kind",
+  inv_none: "No invoices in this period.", inv_none_proc: "No invoices linked to this process yet.", inv_edit: "Correct invoice",
+  inv_edit_help: "The file does not change; if the name, date or kind change, the copies in the folders are renamed.",
+  inv_help: "Each invoice goes to Accounting/year/month (Expenses or Income) for the accountant, and to the supplier or client folder. Linked to a process, it also shows in that process.",
+  inv_proc_help: "An invoice may have no process: office rent, phone, everyday fuel.",
+  inv_from_qr: "Data read from the invoice's QR code (AT).", comm_invoiced: "Commission invoiced",
+  ia_import: "Import from Invoice Archive", ia_import_q: "Copy the {n} invoices of Invoice Archive into this program? Invoice Archive stays as it is; invoices already here are skipped.",
+  ia_importing: "Importing {a} of {b}...", ia_imported: "{n} invoices imported, {d} were already here.", ia_errors: "with an error", err_ia_none: "Invoice Archive was not found on this computer.",
+  rp_year_all: "Whole year", rp_excel: "Export Excel", rp_vat: "VAT per quarter (estimate)", rp_vat_out: "VAT charged", rp_vat_in: "VAT deductible", rp_vat_due: "VAT to pay (estimate)",
+  rp_vat_note: "Worked out from the archived invoices (QR code or typed amount). An estimate to check with the accountant: it does not replace the VAT return filed on the tax portal.",
+  rp_procs: "Per process", rp_cats: "Expenses by category", rp_none: "No data in this period.",
+  rp_missing: "{a} invoice(s) without an amount and {v} without VAT: correct them in Invoices so the figures are complete.", quarter: "Quarter"});
+Object.assign(T.fr, {invoices: "Factures", reports: "Rapports", inv_add: "Ajouter des factures", inv_to_accountant: "Envoyer au comptable", inv_all_kinds: "Dépenses et recettes",
+  inv_all_procs: "Tous les dossiers", inv_no_proc: "Sans dossier (facture générale)", inv_general: "général", inv_search: "Chercher fournisseur, client, n.º fiscal, n.º",
+  inv_party: "Fournisseur / client", inv_number: "N.º de facture", inv_total: "Total", inv_vat: "TVA", inv_client: "Client", inv_kind: "Type",
+  inv_none: "Aucune facture sur cette période.", inv_none_proc: "Aucune facture liée à ce dossier.", inv_edit: "Corriger la facture",
+  inv_edit_help: "Le fichier ne change pas ; si le nom, la date ou le type changent, les copies sont renommées.",
+  inv_help: "Chaque facture va dans Comptabilité/année/mois (Dépenses ou Recettes) pour le comptable, et dans le dossier du fournisseur ou client. Liée à un dossier, elle y apparaît aussi.",
+  inv_proc_help: "Une facture peut n'avoir aucun dossier : loyer du bureau, téléphone, carburant.",
+  inv_from_qr: "Données lues dans le code QR de la facture (AT).", comm_invoiced: "Commission facturée",
+  ia_import: "Importer depuis Invoice Archive", ia_import_q: "Copier les {n} factures d'Invoice Archive dans ce programme ? Invoice Archive reste tel quel ; celles déjà présentes sont ignorées.",
+  ia_importing: "Import {a} sur {b}...", ia_imported: "{n} factures importées, {d} existaient déjà.", ia_errors: "en erreur", err_ia_none: "Invoice Archive est introuvable sur cet ordinateur.",
+  rp_year_all: "Année entière", rp_excel: "Exporter Excel", rp_vat: "TVA par trimestre (estimation)", rp_vat_out: "TVA collectée", rp_vat_in: "TVA déductible", rp_vat_due: "TVA à payer (estimation)",
+  rp_vat_note: "Calculée à partir des factures archivées. Estimation à vérifier avec le comptable : elle ne remplace pas la déclaration de TVA.",
+  rp_procs: "Par dossier", rp_cats: "Dépenses par catégorie", rp_none: "Pas de données sur cette période.",
+  rp_missing: "{a} facture(s) sans montant et {v} sans TVA : corrigez-les dans Factures pour des chiffres complets.", quarter: "Trimestre"});
+Object.assign(T.es, {invoices: "Facturas", reports: "Informes", inv_add: "Añadir facturas", inv_to_accountant: "Enviar al gestor", inv_all_kinds: "Gastos e ingresos",
+  inv_all_procs: "Todos los procesos", inv_no_proc: "Sin proceso (factura general)", inv_general: "general", inv_search: "Buscar proveedor, cliente, NIF, n.º",
+  inv_party: "Proveedor / cliente", inv_number: "N.º de factura", inv_total: "Total", inv_vat: "IVA", inv_client: "Cliente", inv_kind: "Tipo",
+  inv_none: "Ninguna factura en este periodo.", inv_none_proc: "Aún no hay facturas vinculadas a este proceso.", inv_edit: "Corregir factura",
+  inv_edit_help: "El archivo no cambia; si cambian el nombre, la fecha o el tipo, las copias se renombran.",
+  inv_help: "Cada factura va a Contabilidad/año/mes (Gastos o Ingresos) para el gestor, y a la carpeta del proveedor o cliente. Vinculada a un proceso, aparece también allí.",
+  inv_proc_help: "Una factura puede no tener proceso: alquiler de la oficina, teléfono, combustible.",
+  inv_from_qr: "Datos leídos del código QR de la factura (AT).", comm_invoiced: "Comisión facturada",
+  ia_import: "Importar de Invoice Archive", ia_import_q: "¿Copiar las {n} facturas de Invoice Archive a este programa? Invoice Archive queda como está; las que ya estén aquí se saltan.",
+  ia_importing: "Importando {a} de {b}...", ia_imported: "{n} facturas importadas, {d} ya estaban.", ia_errors: "con error", err_ia_none: "No se encontró Invoice Archive en este ordenador.",
+  rp_year_all: "Año entero", rp_excel: "Exportar Excel", rp_vat: "IVA por trimestre (estimación)", rp_vat_out: "IVA repercutido", rp_vat_in: "IVA deducible", rp_vat_due: "IVA a pagar (estimación)",
+  rp_vat_note: "Calculado a partir de las facturas archivadas. Estimación para comprobar con el gestor: no sustituye la declaración de IVA.",
+  rp_procs: "Por proceso", rp_cats: "Gastos por categoría", rp_none: "Sin datos en este periodo.",
+  rp_missing: "{a} factura(s) sin importe y {v} sin IVA: corríjalas en Facturas para que las cifras estén completas.", quarter: "Trimestre"});
+Object.assign(T.pt, {exp_v4_help: "Despesas com fatura: junte-as em Faturas ou com + Juntar faturas abaixo; ficam ligadas a este processo e vão para o contabilista. As despesas desta lista são as registadas sem fatura."});
+Object.assign(T.en, {exp_v4_help: "Expenses with an invoice: add them in Invoices or with + Add invoices below; they stay linked to this process and go to the accountant. This list holds expenses recorded without an invoice."});
+Object.assign(T.fr, {exp_v4_help: "Dépenses avec facture : ajoutez-les dans Factures ou avec + Ajouter des factures ci-dessous ; elles restent liées au dossier et vont au comptable. Cette liste contient les dépenses sans facture."});
+Object.assign(T.es, {exp_v4_help: "Gastos con factura: añádalos en Facturas o con + Añadir facturas abajo; quedan vinculados al proceso y van al gestor. Esta lista recoge los gastos sin factura."});
+Object.assign(T.pt, {rp_net: "Valores sem IVA (quando a fatura indica o IVA); as despesas registadas sem fatura contam pelo valor pago."});
+Object.assign(T.en, {rp_net: "Amounts without VAT (when the invoice states it); expenses recorded without an invoice count at the amount paid."});
+Object.assign(T.fr, {rp_net: "Montants hors TVA (quand la facture l'indique) ; les dépenses sans facture comptent au montant payé."});
+Object.assign(T.es, {rp_net: "Importes sin IVA (cuando la factura lo indica); los gastos sin factura cuentan por lo pagado."});
+Object.assign(T.pt, {inv_not_invoice: "Não é uma fatura"}); Object.assign(T.en, {inv_not_invoice: "Not an invoice"});
+Object.assign(T.fr, {inv_not_invoice: "Ce n'est pas une facture"}); Object.assign(T.es, {inv_not_invoice: "No es una factura"});

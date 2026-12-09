@@ -6,7 +6,8 @@ property (caderneta, certidão permanente, licença, certificado energético,
 contrato de mediação, CPCV, escritura...) goes into that property's own folder,
 renamed the same way every time, checked and locked. Each property shows which
 documents it still needs and which ones expire soon. Invoices (commissions and
-expenses) are filed as in Invoice Archive and can be linked to a property.
+expenses) are read from their AT QR code, filed for the accountant and can be
+linked to a process. Reports show income, expenses and a VAT estimate.
 
 
 GETTING THE PROGRAM
@@ -126,11 +127,24 @@ expenses, and what is left. "Save expense" (fuel, a banner, photos...) with
 or without the receipt. A supplier invoice dropped in a process (scan or
 PDF, AT QR code) becomes an expense by itself: supplier, amount and date are
 read from it. Export to Excel.
-Invoice Archive: when it is installed on the same computer, the program
-finds its inbox folder by itself (Settings > Filing shows it, or choose it).
-"Send to Invoice Archive" copies the receipts there; or turn on sending
-every receipt when it is filed. Invoice Archive then files them as usual.
-The commission invoice (issued by your company) is filed in Fecho.
+The commission invoice (issued by your company, "Fatura emitida") is an
+income invoice of the process. Amounts are shown without VAT.
+
+INVOICES (FATURAS TAB)
+Every invoice, received or issued, with or without a process. Office rent,
+phone or fuel go in with "Sem processo (fatura geral)". The AT QR code fills
+supplier, NIF, number, date, total and VAT. Files go to
+Contabilidade/Year/Month/Despesas or Receitas/<supplier or client>.
+"Editar dados" corrects any field or links the invoice to a process.
+Monthly zip for the accountant: the invoices of the month plus Resumo.xlsx.
+Import from Invoice Archive: copies its invoices here once. Invoice Archive
+itself is not changed; invoices already here are skipped.
+
+REPORTS (RELATORIOS TAB)
+Month, quarter or year: income, expenses, result, a chart per month, totals
+per process and per category, and VAT per quarter (charged minus paid).
+Export to Excel. The VAT figure is an estimate for the accountant: IVA and
+Seguranca Social returns are filed on the government portals.
 
 VIEWING
 Click any document: it opens large. The arrows (on screen or on the

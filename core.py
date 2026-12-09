@@ -906,10 +906,37 @@ def invoice_property(f):
     return pid
 
 
+INVOICE_PROP_TYPES = ("despesa", "fatura_comissao")    # V4: chosen in To identify, they are filed as invoices
+
+
+def as_invoice(f):
+    """V4: an expense or an invoice issued by the agency, chosen in To identify, becomes an invoice: in the accountant's
+    tree and the supplier or client tree, linked to its process when it has one (a general cost has none)."""
+    g = dict(f)
+    g["family"] = "invoice"
+    g["kind"] = "income" if f.get("doc_type") == "fatura_comissao" else "expense"
+    g["doc_type"] = f.get("inv_doc_type") or "invoice"
+    if not g.get("company_id"):
+        con = db()
+        try:
+            g["company_id"] = first_company_id(con)
+        finally:
+            con.close()
+    g["party_name"] = g["party_short"] = str(f.get("party_short") or f.get("party_name") or "").strip()
+    if g["kind"] == "expense" and f.get("exp_cat") and not f.get("category"):
+        names = EXP_CAT_NAMES.get(get_settings().get("ui_lang") or "pt", EXP_CAT_NAMES["pt"])
+        g["category"] = names.get(f["exp_cat"], f["exp_cat"])
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", g.get("doc_date") or ""):
+        g["doc_date"] = date.today().isoformat()
+    return g
+
+
 def file_document(src_path, f, force=False):
     """Files one inbox file twice: in the accounting tree (by month) and in the supplier or client tree (by name).
     Both copies are checked against the original, locked and recorded; then the inbox file is removed.
     A document of a property (family "property") goes to that property's folder instead (file_property_doc)."""
+    if f.get("family") == "property" and f.get("doc_type") in INVOICE_PROP_TYPES:
+        f = as_invoice(f)
     if f.get("family") == "property":
         return file_property_doc(src_path, f, force)
     s = fix_folder_lang(get_settings())
@@ -1403,7 +1430,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Contrato de mediação", "ficha_angariacao": "Ficha de angariação", "ficha_visita": "Ficha de visita",
            "avaliacao": "Avaliação", "proposta": "Proposta", "cpcv": "CPCV", "sinal": "Comprovativo de sinal", "credito": "Crédito e avaliação bancária",
            "escritura": "Escritura ou DPA", "contrato_arrendamento": "Contrato de arrendamento", "caucao": "Caução e rendas",
-           "licenca_atividade": "Licença de atividade", "contas_inventario": "Contas e inventário", "promessa_trespasse": "Contrato-promessa de trespasse", "contrato_trespasse": "Contrato de trespasse", "comunicacao_senhorio": "Comunicação ao senhorio", "videos": "Vídeos", "id_client": "Identificação do cliente", "photos": "Fotografias", "prop_other": "Outro documento", "fatura_comissao": "Fatura da comissão", "despesa": "Despesa (recibo)"},
+           "licenca_atividade": "Licença de atividade", "contas_inventario": "Contas e inventário", "promessa_trespasse": "Contrato-promessa de trespasse", "contrato_trespasse": "Contrato de trespasse", "comunicacao_senhorio": "Comunicação ao senhorio", "videos": "Vídeos", "id_client": "Identificação do cliente", "photos": "Fotografias", "prop_other": "Outro documento", "fatura_comissao": "Fatura emitida (comissão)", "despesa": "Despesa (fatura ou recibo)"},
     "en": {"caderneta": "Property tax record (caderneta)", "certidao_permanente": "Land registry certificate", "licenca_utilizacao": "Use licence",
            "certificado_energetico": "Energy certificate", "ficha_tecnica": "Housing technical sheet", "plantas": "Floor plans",
            "condominio": "Condominium statement", "imi": "Property tax (IMI)", "distrate": "Mortgage and release",
@@ -1411,7 +1438,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Mediation contract", "ficha_angariacao": "Listing sheet", "ficha_visita": "Visit sheet",
            "avaliacao": "Valuation", "proposta": "Offer", "cpcv": "Promissory contract (CPCV)", "sinal": "Deposit receipt", "credito": "Loan and bank valuation",
            "escritura": "Deed", "contrato_arrendamento": "Lease contract", "caucao": "Deposit and rents",
-           "licenca_atividade": "Activity licence", "contas_inventario": "Accounts and inventory", "promessa_trespasse": "Promissory transfer contract", "contrato_trespasse": "Business transfer contract", "comunicacao_senhorio": "Notice to the landlord", "videos": "Videos", "id_client": "Client identification", "photos": "Photos", "prop_other": "Other document", "fatura_comissao": "Commission invoice", "despesa": "Expense (receipt)"},
+           "licenca_atividade": "Activity licence", "contas_inventario": "Accounts and inventory", "promessa_trespasse": "Promissory transfer contract", "contrato_trespasse": "Business transfer contract", "comunicacao_senhorio": "Notice to the landlord", "videos": "Videos", "id_client": "Client identification", "photos": "Photos", "prop_other": "Other document", "fatura_comissao": "Invoice issued (commission)", "despesa": "Expense (invoice or receipt)"},
     "es": {"caderneta": "Ficha catastral (caderneta)", "certidao_permanente": "Nota del registro (certidão)", "licenca_utilizacao": "Licencia de uso",
            "certificado_energetico": "Certificado energético", "ficha_tecnica": "Ficha técnica de la vivienda", "plantas": "Planos",
            "condominio": "Certificado de la comunidad", "imi": "IMI e impuestos", "distrate": "Hipoteca y cancelación",
@@ -1419,7 +1446,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Contrato de mediación", "ficha_angariacao": "Ficha de captación", "ficha_visita": "Ficha de visita",
            "avaliacao": "Valoración", "proposta": "Oferta", "cpcv": "Contrato de arras (CPCV)", "sinal": "Justificante de arras", "credito": "Préstamo y tasación",
            "escritura": "Escritura", "contrato_arrendamento": "Contrato de alquiler", "caucao": "Fianza y rentas",
-           "licenca_atividade": "Licencia de actividad", "contas_inventario": "Cuentas e inventario", "promessa_trespasse": "Promesa de traspaso", "contrato_trespasse": "Contrato de traspaso", "comunicacao_senhorio": "Comunicación al arrendador", "videos": "Vídeos", "id_client": "Identificación del cliente", "photos": "Fotos", "prop_other": "Otro documento", "fatura_comissao": "Factura de comisión", "despesa": "Gasto (recibo)"},
+           "licenca_atividade": "Licencia de actividad", "contas_inventario": "Cuentas e inventario", "promessa_trespasse": "Promesa de traspaso", "contrato_trespasse": "Contrato de traspaso", "comunicacao_senhorio": "Comunicación al arrendador", "videos": "Vídeos", "id_client": "Identificación del cliente", "photos": "Fotos", "prop_other": "Otro documento", "fatura_comissao": "Factura emitida (comisión)", "despesa": "Gasto (factura o recibo)"},
     "fr": {"caderneta": "Fiche fiscale (caderneta)", "certidao_permanente": "Extrait du registre foncier", "licenca_utilizacao": "Permis d'habiter",
            "certificado_energetico": "Certificat énergétique", "ficha_tecnica": "Fiche technique du logement", "plantas": "Plans",
            "condominio": "Attestation de copropriété", "imi": "Impôt foncier (IMI)", "distrate": "Hypothèque et mainlevée",
@@ -1427,7 +1454,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Mandat de vente", "ficha_angariacao": "Fiche de rentrée", "ficha_visita": "Bon de visite",
            "avaliacao": "Estimation", "proposta": "Offre", "cpcv": "Promesse de vente (CPCV)", "sinal": "Reçu d'acompte", "credito": "Prêt et estimation bancaire",
            "escritura": "Acte de vente", "contrato_arrendamento": "Bail", "caucao": "Caution et loyers",
-           "licenca_atividade": "Licence d'activité", "contas_inventario": "Comptes et inventaire", "promessa_trespasse": "Promesse de cession", "contrato_trespasse": "Acte de cession", "comunicacao_senhorio": "Notification au bailleur", "videos": "Vidéos", "id_client": "Identité du client", "photos": "Photos", "prop_other": "Autre document", "fatura_comissao": "Facture de commission", "despesa": "Dépense (reçu)"},
+           "licenca_atividade": "Licence d'activité", "contas_inventario": "Comptes et inventaire", "promessa_trespasse": "Promesse de cession", "contrato_trespasse": "Acte de cession", "comunicacao_senhorio": "Notification au bailleur", "videos": "Vidéos", "id_client": "Identité du client", "photos": "Photos", "prop_other": "Autre document", "fatura_comissao": "Facture émise (commission)", "despesa": "Dépense (facture ou reçu)"},
 }
 STAGE_NAMES = {
     "pt": {"cliente": "Angariação do cliente", "pesquisa": "Pesquisa e visitas", "angariacao_t": "Angariação", "prep_t": "Preparação", "promessa_t": "Contrato-promessa", "trespasse": "Trespasse", "comunicacao": "Comunicação ao senhorio", "angariacao": "Angariação", "mediacao": "Contrato de mediação", "preparacao": "Preparação", "comercializacao": "Comercialização",
@@ -2480,7 +2507,8 @@ def property_summary(s, con, p, today=None):
             "next_task": {"title": nxt["title"], "due": nxt["due"]} if nxt else None,
             "deed_days": (date.fromisoformat(p["deed_date"]) - today).days if p.get("deed_date") and open_ else None,
             "docs": len(docs),
-            "owners": [x["name"] for x in process_people(con, p["id"]) if x["role"] == "owner"]}
+            "owners": [x["name"] for x in process_people(con, p["id"]) if x["role"] == "owner"],
+            "buyers": [x["name"] for x in process_people(con, p["id"]) if x["role"] == "buyer"]}
 
 
 def alerts(s=None, today=None):
@@ -3575,3 +3603,290 @@ def run_media_job(pid, paths, batch_id, keep_source=True):
                 con.close()
     threading.Thread(target=work, daemon=True).start()
     return dict(MEDIA_JOB)
+
+
+
+# ---------------------------------------------------------------- invoices, reports (V4)
+def _num(v):
+    x = parse_amount(v or "")
+    return float(x) if x is not None else None
+
+
+def list_invoices(date_from="", date_to="", kind="", pid=None, q="", company_id=None):
+    """The invoices: expenses and invoices issued, with their process when they have one."""
+    s = get_settings()
+    con = db(s)
+    try:
+        sql = ("SELECT d.*, p.ref AS ref, p.address AS address FROM documents d LEFT JOIN properties p ON p.id=d.property_id "
+               "WHERE d.removed=0 AND d.family='invoice'")
+        args = []
+        if company_id:
+            sql += " AND d.company_id=?"
+            args.append(int(company_id))
+        if date_from:
+            sql += " AND d.doc_date>=?"
+            args.append(date_from)
+        if date_to:
+            sql += " AND d.doc_date<=?"
+            args.append(date_to)
+        if kind in ("expense", "income"):
+            sql += " AND d.kind=?"
+            args.append(kind)
+        if pid == "none":
+            sql += " AND (d.property_id IS NULL OR d.property_id=0)"
+        elif pid:
+            sql += " AND d.property_id=?"
+            args.append(int(pid))
+        sql += " ORDER BY d.doc_date DESC, d.id DESC"
+        out = rows(con.execute(sql, args))
+    finally:
+        con.close()
+    if q:
+        words = plain(q).split()
+        out = [d for d in out if all(w in plain(" ".join(str(d.get(k) or "") for k in ("party_name", "party_tax", "number", "category", "note", "ref", "address", "total")))
+                                     for w in words)]
+    for d in out:
+        d["amount"] = signed_total(d)
+        v = _num(d.get("vat"))
+        d["vat_amount"] = -abs(v) if v is not None and d["amount"] is not None and d["amount"] < 0 else v
+    return out
+
+
+def report(year, date_from=None, date_to=None):
+    """Income, expenses and the result for a period, month by month, per process and per category, with the VAT on
+    both sides (from the invoices' tax QR code or typed in). The VAT figure is an estimate to check with the accountant,
+    not the tax return. Process expenses kept without an invoice (V3) are counted as expenses too."""
+    y = int(year)
+    a = date_from or f"{y}-01-01"
+    b = date_to or f"{y}-12-31"
+    inv = list_invoices(a, b)
+    s = get_settings()
+    con = db(s)
+    try:
+        old = rows(con.execute("SELECT e.*, p.ref AS ref, p.address AS address FROM expenses e LEFT JOIN properties p ON p.id=e.property_id "
+                               "WHERE e.removed=0 AND e.exp_date>=? AND e.exp_date<=?", (a, b))) if _has_table(con, "expenses") else []
+        props = {r["id"]: dict(r) for r in con.execute("SELECT id, ref, address, business FROM properties")}
+    finally:
+        con.close()
+    months = {}
+    per_proc, per_cat = {}, {}
+    tot = {"income": 0.0, "expense": 0.0, "vat_out": 0.0, "vat_in": 0.0, "count": 0, "no_amount": 0, "no_vat": 0}
+
+    def add(month, kind, amount, vat, pid, cat):
+        m = months.setdefault(month, {"income": 0.0, "expense": 0.0, "vat_out": 0.0, "vat_in": 0.0})
+        m[kind] += amount
+        tot[kind] += amount
+        if vat is not None:
+            m["vat_out" if kind == "income" else "vat_in"] += vat
+            tot["vat_out" if kind == "income" else "vat_in"] += vat
+        key = pid or 0
+        pp = per_proc.setdefault(key, {"property_id": pid, "ref": (props.get(pid) or {}).get("ref", ""), "address": (props.get(pid) or {}).get("address", ""),
+                                       "income": 0.0, "expense": 0.0})
+        pp[kind] += amount
+        if kind == "expense":
+            c = cat or "-"
+            per_cat[c] = per_cat.get(c, 0.0) + amount
+
+    for d in inv:
+        tot["count"] += 1
+        if d["amount"] is None:
+            tot["no_amount"] += 1
+            continue
+        if d["vat_amount"] is None:
+            tot["no_vat"] += 1
+        net = d["amount"] - d["vat_amount"] if d["vat_amount"] is not None else d["amount"]   # VAT is the state's, not income
+        add(d["doc_date"][:7], d["kind"], net, d["vat_amount"], d.get("property_id"), d.get("category"))
+    names = EXP_CAT_NAMES.get(s.get("ui_lang") or "pt", EXP_CAT_NAMES["pt"])
+    for e in old:
+        amt = _num(e.get("amount"))
+        if amt is None:
+            continue
+        tot["count"] += 1
+        tot["no_vat"] += 1
+        add((e.get("exp_date") or a)[:7], "expense", amt, None, e.get("property_id"), names.get(e.get("category"), e.get("category")))
+    mlist = []
+    d0 = date.fromisoformat(a)
+    d1 = date.fromisoformat(b)
+    cur = date(d0.year, d0.month, 1)
+    while cur <= d1:
+        k = cur.strftime("%Y-%m")
+        m = months.get(k, {"income": 0.0, "expense": 0.0, "vat_out": 0.0, "vat_in": 0.0})
+        mlist.append(dict(m, month=k, result=round(m["income"] - m["expense"], 2)))
+        cur = date(cur.year + (cur.month == 12), cur.month % 12 + 1, 1)
+    quarters = []
+    for q in range(4):
+        ms = [m for m in mlist if m["month"][:4] == str(y) and (int(m["month"][5:]) - 1) // 3 == q]
+        if ms:
+            vo, vi = sum(m["vat_out"] for m in ms), sum(m["vat_in"] for m in ms)
+            quarters.append({"q": q + 1, "income": sum(m["income"] for m in ms), "expense": sum(m["expense"] for m in ms),
+                             "vat_out": round(vo, 2), "vat_in": round(vi, 2), "vat_due": round(vo - vi, 2)})
+    procs = sorted(per_proc.values(), key=lambda x: (x["property_id"] is None or x["property_id"] == 0, -(x["income"] - x["expense"])))
+    for x in procs:
+        x["result"] = round(x["income"] - x["expense"], 2)
+    tot["result"] = round(tot["income"] - tot["expense"], 2)
+    tot["vat_due"] = round(tot["vat_out"] - tot["vat_in"], 2)
+    return {"from": a, "to": b, "totals": tot, "months": mlist, "quarters": quarters, "processes": procs,
+            "categories": sorted(({"category": k, "amount": round(v, 2)} for k, v in per_cat.items()), key=lambda x: -x["amount"])}
+
+
+def _has_table(con, name):
+    return bool(con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone())
+
+
+REPORT_WORDS = {
+    "pt": {"sheet": "Resumo", "month": "Mês", "income": "Receitas", "expense": "Despesas", "result": "Resultado", "vat_out": "IVA liquidado",
+           "vat_in": "IVA dedutível", "vat_due": "IVA a pagar (estimativa)", "quarter": "Trimestre", "process": "Processo", "address": "Morada",
+           "none": "Sem processo (geral)", "category": "Categoria", "amount": "Valor", "procs": "Por processo", "cats": "Despesas por categoria",
+           "note": "Valores sem IVA quando a fatura o indica. IVA: estimativa feita a partir das faturas arquivadas; confirmar com o contabilista, não substitui a declaração periódica.",
+           "total": "Total"},
+    "en": {"sheet": "Summary", "month": "Month", "income": "Income", "expense": "Expenses", "result": "Result", "vat_out": "VAT charged",
+           "vat_in": "VAT deductible", "vat_due": "VAT to pay (estimate)", "quarter": "Quarter", "process": "Process", "address": "Address",
+           "none": "No process (general)", "category": "Category", "amount": "Amount", "procs": "Per process", "cats": "Expenses by category",
+           "note": "Amounts without VAT when the invoice states it. VAT: estimate from the archived invoices; confirm with the accountant, it does not replace the VAT return.", "total": "Total"},
+}
+
+
+def report_xlsx(year, date_from=None, date_to=None, lang="pt"):
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    r = report(year, date_from, date_to)
+    W = REPORT_WORDS.get(lang, REPORT_WORDS["en"])
+    wb = Workbook()
+    head = lambda ws: [setattr(c, "font", Font(bold=True, color="FFFFFF")) or setattr(c, "fill", PatternFill("solid", fgColor="000000")) for c in ws[ws.max_row]]
+    ws = wb.active
+    ws.title = W["sheet"]
+    ws.append([W["month"], W["income"], W["expense"], W["result"], W["vat_out"], W["vat_in"]])
+    head(ws)
+    for m in r["months"]:
+        ws.append([m["month"], round(m["income"], 2), round(m["expense"], 2), m["result"], round(m["vat_out"], 2), round(m["vat_in"], 2)])
+    t = r["totals"]
+    ws.append([W["total"], round(t["income"], 2), round(t["expense"], 2), t["result"], round(t["vat_out"], 2), round(t["vat_in"], 2)])
+    for c in ws[ws.max_row]:
+        c.font = Font(bold=True)
+    ws.append([])
+    ws.append([W["quarter"], W["income"], W["expense"], W["vat_out"], W["vat_in"], W["vat_due"]])
+    head(ws)
+    for q in r["quarters"]:
+        ws.append([f"Q{q['q']}", round(q["income"], 2), round(q["expense"], 2), q["vat_out"], q["vat_in"], q["vat_due"]])
+    ws.append([])
+    ws.append([W["note"]])
+    for row in ws.iter_rows(min_row=2):
+        for c in row[1:]:
+            if isinstance(c.value, float):
+                c.number_format = "#,##0.00"
+    for col, w in zip("ABCDEF", (14, 14, 14, 14, 16, 16)):
+        ws.column_dimensions[col].width = w
+    ws2 = wb.create_sheet(W["procs"][:31])
+    ws2.append([W["process"], W["address"], W["income"], W["expense"], W["result"]])
+    head(ws2)
+    for x in r["processes"]:
+        ws2.append([x["ref"] or W["none"], x["address"] or "", round(x["income"], 2), round(x["expense"], 2), x["result"]])
+    for col, w in zip("ABCDE", (28, 40, 14, 14, 14)):
+        ws2.column_dimensions[col].width = w
+    ws3 = wb.create_sheet(W["cats"][:31])
+    ws3.append([W["category"], W["amount"]])
+    head(ws3)
+    for c in r["categories"]:
+        ws3.append([c["category"], c["amount"]])
+    ws3.column_dimensions["A"].width = 30
+    bio = io.BytesIO()
+    wb.save(bio)
+    return bio.getvalue()
+
+
+# ---------------------------------------------------------------- import from Invoice Archive (V4)
+IMPORT_JOB = {"running": False}
+
+
+def ia_library():
+    """Invoice Archive's archive folder on this computer (its settings), or ''."""
+    homes = []
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
+        homes.append(os.path.join(base, "Programs", "InvoiceArchive"))
+    elif sys.platform == "darwin":
+        homes.append(os.path.expanduser("~/Library/Application Support/InvoiceArchive"))
+    extra = os.environ.get("PA_IA_HOME")                 # tests
+    if extra:
+        homes.insert(0, extra)
+    for h in homes:
+        f = os.path.join(h, "data", "settings.json")
+        if os.path.isfile(f):
+            try:
+                with open(f, encoding="utf-8") as fh:
+                    st = json.load(fh)
+                lib = os.path.abspath(os.path.expanduser(st.get("library") or os.path.join(documents_dir(), "Invoice Archive")))
+                if os.path.isfile(os.path.join(lib, "_archive", "archive.db")):
+                    return lib
+            except (OSError, ValueError):
+                pass
+    lib = os.path.join(documents_dir(), "Invoice Archive")
+    return lib if os.path.isfile(os.path.join(lib, "_archive", "archive.db")) else ""
+
+
+def ia_preview():
+    lib = ia_library()
+    if not lib:
+        return {"found": False}
+    import sqlite3
+    c = sqlite3.connect(os.path.join(lib, "_archive", "archive.db"))
+    try:
+        n = c.execute("SELECT COUNT(*) FROM documents WHERE removed=0").fetchone()[0]
+    finally:
+        c.close()
+    return {"found": True, "library": lib, "count": n}
+
+
+def import_ia():
+    """Copies every invoice of Invoice Archive into this archive, filed the same way (accountant's tree, supplier or
+    client tree). Invoice Archive itself is only read, never changed. An invoice already here is skipped."""
+    lib = ia_library()
+    if not lib:
+        raise ValueError("err_ia_none")
+    if IMPORT_JOB.get("running"):
+        raise ValueError("err_media_busy")
+    import sqlite3
+    c = sqlite3.connect(os.path.join(lib, "_archive", "archive.db"))
+    c.row_factory = sqlite3.Row
+    try:
+        docs = [dict(r) for r in c.execute("SELECT * FROM documents WHERE removed=0 ORDER BY doc_date, id")]
+    finally:
+        c.close()
+    IMPORT_JOB.clear()
+    IMPORT_JOB.update({"running": True, "total": len(docs), "done": 0, "added": 0, "dups": 0, "errors": []})
+
+    def work():
+        tmpd = os.path.join(APP_DIR, "data", "tmp", "ia_import")
+        os.makedirs(tmpd, exist_ok=True)
+        con = db()
+        try:
+            cid = first_company_id(con)
+        finally:
+            con.close()
+        for d in docs:
+            try:
+                rp = d.get("rel_path") or d.get("rel_path2") or ""
+                src = os.path.join(lib, rp.replace("/", os.sep)) if rp else ""
+                if not src or not os.path.exists(src):
+                    raise ValueError("err_file_missing")
+                tmp = unique_path(tmpd, "ia_" + str(d["id"]), os.path.splitext(src)[1] or ".pdf")
+                shutil.copyfile(src, tmp)
+                make_writable(tmp)
+                f = {"company_id": cid, "kind": d.get("kind") if d.get("kind") in ("expense", "income") else "expense",
+                     "doc_date": d.get("doc_date") or date.today().isoformat(), "number": d.get("number") or "",
+                     "party_tax": d.get("party_tax") or "", "party_name": d.get("party_name") or "-", "party_short": d.get("party_name") or "-",
+                     "total": d.get("total") or "", "currency": d.get("currency") or "EUR", "vat": d.get("vat") or "",
+                     "category": d.get("category") or "", "paid": d.get("paid") or 0, "note": d.get("note") or "",
+                     "atcud": d.get("atcud") or "", "doc_type": d.get("doc_type") or "invoice", "source": "invoice_archive"}
+                r = file_document(tmp, f)
+                if "duplicate" in r:
+                    IMPORT_JOB["dups"] += 1
+                    os.remove(tmp)
+                else:
+                    IMPORT_JOB["added"] += 1
+            except Exception as e:
+                IMPORT_JOB["errors"].append(f"{d.get('party_name') or ''} {d.get('number') or ''}: {e}")
+            IMPORT_JOB["done"] += 1
+        IMPORT_JOB["running"] = False
+    threading.Thread(target=work, daemon=True).start()
+    return dict(IMPORT_JOB)

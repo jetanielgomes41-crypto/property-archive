@@ -318,6 +318,9 @@ tr.ir .dupline{color:#FF4040}
 .step.extra{flex:.8;min-width:100px;border-style:dashed}
 .step.extra.sel{border-style:solid}
 .thumbs.big{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.rpbar{display:grid;grid-template-columns:150px 1fr 100px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.rpbar div{background:#222;height:10px;border-radius:5px;overflow:hidden}.rpbar i{display:block;height:100%;background:#FF0000}
+.rpbar b{text-align:right}
 .logobox{background:#fff;border-radius:4px;padding:10px;margin:10px 0 6px;display:inline-block;min-width:160px;min-height:40px}
 .logobox img{height:48px;max-width:180px;object-fit:contain;display:block}
 .docpv.boldvals mark{font-weight:700}
@@ -420,6 +423,8 @@ tr.ir .dupline{color:#FF4040}
     <button data-v="queue"><span data-t="tab_queue">To identify</span><span class="badge" id="inboxCount"></span></button>
     <button data-v="archive"><span data-t="tab_docs">Documents</span></button>
     <button data-v="contracts"><span data-t="contracts">Contracts</span></button>
+    <button data-v="invoices"><span data-t="invoices">Invoices</span></button>
+    <button data-v="reports"><span data-t="reports">Reports</span></button>
     <button data-v="people"><span data-t="tab_people">People</span></button>
     <button data-v="settings"><span data-t="tab_settings">Settings</span></button>
   </nav>
@@ -487,6 +492,8 @@ tr.ir .dupline{color:#FF4040}
 
   <!-- PEOPLE -->
   <section class="view" id="v-contracts"><div id="contractsPage"></div></section>
+  <section class="view" id="v-invoices"><div id="invoicesPage"></div></section>
+  <section class="view" id="v-reports"><div id="reportsPage"></div></section>
 
   <section class="view" id="v-people">
     <div class="filters"><input type="text" id="peQ" data-tp="people_search"><span style="flex:1"></span>
@@ -684,8 +691,8 @@ let curView = "board";
 function show(v) {
   curView = v;
   if (v === "sort" || v === "orph") { openQueue(v === "sort" ? sortPid : "none"); return; }
-  const tab = {proc: "board", closed: "board", personpage: "people", inbox: "queue", tmpl: "settings", contract: ctr.pid ? "board" : "contracts"}[v] || v;
-  if (v === "closed" || v === "export") { if (v === "closed") boardClosed = true; v = "board"; }
+  const tab = {proc: "board", closed: "board", personpage: "people", inbox: "queue", tmpl: "settings", contract: ctr.pid ? "board" : "contracts", export: "invoices"}[v] || v;
+  if (v === "closed") { boardClosed = true; v = "board"; }
   curView = v;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === tab));
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
@@ -700,6 +707,8 @@ function show(v) {
   if (v === "personpage") renderPersonPage();
   if (v === "people") renderPeople();
   if (v === "contracts") renderContractsPage();
+  if (v === "invoices") renderInvoices();
+  if (v === "reports") renderReports();
   if (v === "closed") renderClosed();
   if (v === "export") renderExport();
   if (v === "settings") renderSettings();
@@ -1000,11 +1009,14 @@ function fileDate(r) {
   const m = r.item && +r.item.modified, d = m ? new Date(m * 1000) : new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
+const INV_TYPES = ["despesa", "fatura_comissao"];
 function recheck(r) {
   if (r.item && r.item.reading) { r.need = ["reading"]; return; }
   const f = r.f, n = [];
   if (f.family === "property") {
-    if (!propById(f.property_id)) n.push("property");
+    const inv = INV_TYPES.includes(f.doc_type);            // an invoice: the process is optional, who issued it is not
+    if (!inv && !propById(f.property_id)) n.push("property");
+    if (inv && !(f.party_short || "").trim()) n.push("party");
     if (!f.doc_type) n.push("doc_type");
     // No date read from the document: the file's own date is used, so it never holds the filing back.
     // That date is only a stand-in, so no valid-until date is worked out from it.
@@ -1091,7 +1103,8 @@ async function loadInboxNow() {
       rows[it.file] = {item: it, f, need: it.need.slice(), checked: !it.reading && it.need.length === 0, msg: "", bad: false,
                        status: it.dup ? "duplicate" : "", dup: it.dup || null};
       if (!it.reading && uploadPreset[it.file]) {          // "+ Add" next to a missing document: that document, of that process
-        Object.assign(f, {family: "property", doc_type: uploadPreset[it.file], sure: true});
+        const keepInc = uploadPreset[it.file] === "despesa" && f.doc_type === "fatura_comissao";   // an invoice the agency issued stays income
+        Object.assign(f, {family: "property", doc_type: keepInc ? "fatura_comissao" : uploadPreset[it.file], sure: true});
         if (f.doc_type === "photos" && !f.doc_date) f.doc_date = new Date().toISOString().slice(0, 10);
         rows[it.file].preset = true; delete uploadPreset[it.file]; autoExpiry(f);
       }
@@ -1194,7 +1207,13 @@ function scopeFor(fn) {
 function readyTick(r) { recheck(r); if (!r.need.length && !r.status && !r.item.reading) r.checked = true; }
 function setProp(fn, pid) {
   const r = rows[fn]; if (!r) return;
-  r.f.property_id = pid; r.f.property_how = "chosen"; readyTick(r);
+  r.f.property_id = pid; r.f.property_how = "chosen";
+  const p = propById(pid);              // an invoice issued by the agency: the process's client is who pays it
+  if (p && r.f.doc_type === "fatura_comissao" && !(r.f.party_short || "").trim()) {
+    const who = bizBase(p.business) === "buy" ? (p.summary.buyers || [])[0] : (p.summary.owners || [])[0];
+    if (who) r.f.party_short = r.f.party_name = who;
+  }
+  readyTick(r);
 }
 function setDate(fn, d) {
   const r = rows[fn]; if (!r || r.item.reading) return;
@@ -2061,7 +2080,10 @@ function renderProc() {
   const stageTasks = tasks.filter(x => x.stage === procTab);
   const todayIso = new Date().toISOString().slice(0, 10);
   const photos = docs.filter(d => d.doc_type === "photos"), videos = docs.filter(d => d.doc_type === "videos"), ids = docs.filter(d => ["id_owner", "id_client"].includes(d.doc_type));
-  const expTotal = (expenses || []).reduce((a, e) => a + num(e.amount), 0), comm = commissionValue(p);
+  const net = d => num(d.total) - (d.vat && !isNaN(num(d.vat)) ? num(d.vat) : 0);   // without VAT, like the expected commission
+  const invExp = (invoices || []).filter(d => d.kind === "expense").reduce((a, d) => a + net(d), 0);
+  const invInc = (invoices || []).filter(d => d.kind === "income").reduce((a, d) => a + net(d), 0);
+  const expTotal = (expenses || []).reduce((a, e) => a + num(e.amount), 0) + invExp, comm = invInc || commissionValue(p);
   const stepper = st.map((s, i) => {
     const c = cl.filter(x => x.stage === s && !["na", "later"].includes(x.state)), done = c.filter(x => ["ok", "soon"].includes(x.state)).length;
     const tOpen = tasks.filter(x => x.stage === s && !x.done_at).length;
@@ -2086,7 +2108,7 @@ function renderProc() {
         return `<tr><td class="st"><span class="state ${c.state}">${esc(stateLabel(c))}</span></td>
           <td>${d ? `<a href="#" onclick="previewDoc(${d.id});return false">${esc(propTypeName(c.type))}</a>` : esc(propTypeName(c.type))}${c.count > 1 ? ` <span class="muted small">(${c.count})</span>` : ""}</td>
           <td class="muted small">${d ? esc(fmtD(d.doc_date)) : ""}${d && d.expires ? " &rarr; " + esc(fmtD(d.expires)) : ""}
-            ${d && c.type === "fatura_comissao" && S.ia_inbox ? (d.sent_ia ? ` | ${t("exp_sent")}` : ` | <a href="#" onclick="docSendIa(${d.id});return false">${t("inc_send_ia")}</a>`) : ""}</td>
+</td>
           <td style="text-align:right;white-space:nowrap">${open && c.type !== "fatura_comissao_x" && (!d || ["expired", "soon"].includes(c.state)) && c.state !== "na" ? addBtn(c.type, d ? t("add_newer") : t("add_this")) : ""}
             ${!d && open ? `<button class="btn link" onclick="toggleNa(${p.id}, '${c.type}', ${c.state !== "na"})">${c.state === "na" ? t("cl_applies") : t("cl_set_na")}</button>` : ""}</td></tr>`;
       }).join("")}</tbody></table>` : `<p class="muted small">${t("stage_no_docs")}</p>`}
@@ -2139,8 +2161,8 @@ function renderProc() {
     const cats = (S.exp_cat_names || {})[L] || (S.exp_cat_names || {}).en || {};
     main = `<div class="card"><div class="chead"><h2>${t("tab_expenses")}</h2>
         <span>${(expenses || []).length ? `<button class="btn ghost small" onclick="expXlsx(${p.id})">${t("exp_xlsx")}</button>` : ""}
-        ${unsent.length && S.ia_inbox ? `<button class="btn ghost small" onclick="expSend(${JSON.stringify(unsent.map(e => e.id))})">${t("exp_send_n").replace("{n}", unsent.length)}</button>` : ""}</span></div>
-      <div class="money"><div><label>${t("comm_expected")}</label><b>${comm ? fmtMoney(comm) + " €" : "&ndash;"}</b></div>
+</span></div>
+      <div class="money"><div><label>${t(invInc ? "comm_invoiced" : "comm_expected")}</label><b>${comm ? fmtMoney(comm) + " €" : "&ndash;"}</b></div>
         <div><label>${t("tab_expenses")}</label><b>${fmtMoney(expTotal) || "0,00"} €</b></div>
         <div><label>${t("exp_result")}</label><b class="${comm - expTotal < 0 ? "neg" : ""}">${comm ? fmtMoney(comm - expTotal) + " €" : "&ndash;"}</b></div></div>
       ${(expenses || []).length ? `<table><thead><tr><th>${t("col_date")}</th><th>${t("exp_cat")}</th><th>${t("exp_supplier")}</th><th style="text-align:right">${t("exp_amount")}</th><th>${t("exp_receipt")}</th><th></th></tr></thead><tbody>
@@ -2156,10 +2178,12 @@ function renderProc() {
       <div class="actions" style="margin-top:10px"><button class="btn" onclick="expAdd(${p.id}, false)">${t("exp_add")}</button>
         <button class="btn ghost" onclick="expAdd(${p.id}, true)">${t("exp_add_file")}</button>
         <span class="muted small">${t("exp_drop_help")}</span></div>` : ""}
-      ${S.ia_inbox ? `<p class="muted small" style="margin-top:10px">${t("exp_ia_where").replace("{p}", esc(S.ia_inbox))}</p>` : `<p class="muted small" style="margin-top:10px">${t("exp_ia_none")}</p>`}
+      <p class="muted small" style="margin-top:10px">${t("exp_v4_help")}</p>
     </div>
-    ${invoices.length ? `<div class="card"><h2>${t("prop_invoices")}</h2><table><tbody>${invoices.map(d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(fmtD(d.doc_date))}</td><td><span class="kdot ${d.kind}"></span>${t(d.kind)}</td>
-      <td class="wrap">${esc(d.party_name)}</td><td class="num">${fmtMoney(d.total)} ${esc(d.currency)}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
+    <div class="card"><div class="chead"><h2>${t("prop_invoices")}</h2>${open ? `<button class="btn ghost small" onclick="addDocsAs(${p.id}, 'despesa')">+ ${t("inv_add")}</button>` : ""}</div>
+      ${invoices.length ? `<table><tbody>${invoices.map(d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(fmtD(d.doc_date))}</td><td><span class="kdot ${d.kind}"></span>${t(d.kind)}</td>
+      <td class="wrap">${esc(d.party_name)}${d.category ? ` <span class="muted small">${esc(d.category)}</span>` : ""}</td><td class="num">${fmtMoney(d.total)} ${esc(d.currency)}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="muted small">${t("inv_none_proc")}</p>`}</div>`;
   }
   const allDone = open && cur === st.length - 1 && !cl.filter(c => c.stage === p.stage && !["na", "later", "ok", "soon"].includes(c.state)).length
     && !tasks.filter(x => x.stage === p.stage && !x.done_at && x.doc_type !== "__archive").length;
@@ -2934,7 +2958,8 @@ function renderQueue() {
   const pid = same("property_id"), p = propById(pid), dt = same("doc_type");
   const tbtn = k => `<button class="${dt === k ? "on" : ""}" data-k="${k}">${esc(propTypeName(k))}</button>`;
   const stg = p ? stagesOf(p) : (S.all_stages || []);
-  const common = ["photos", "id_owner", "id_client", "despesa", "prop_other"];
+  const common = ["photos", "id_owner", "id_client", "despesa", "fatura_comissao", "prop_other"];
+  const isInv = INV_TYPES.includes(dt);
   const groups = stg.map(x => { const ks = (S.prop_types || []).map(y => y[0]).filter(k => !common.includes(k) && (p ? typeStage(k, p) === x : ptype(k)[1] === x));
     return ks.length ? `<div class="qgroup">${esc(stageName(x))}</div><div class="qtypes">${ks.map(tbtn).join("")}</div>` : ""; }).join("");
   const ready = tg.filter(fn => !rows[fn].item.reading && !rows[fn].need.length);
@@ -2954,18 +2979,25 @@ function renderQueue() {
           ${r && r.item.reading ? `<div class="notice">${t("reading_one")}</div>` : ""}${guess ? `<div class="muted small">${esc(guess)}</div>` : ""}
           ${r && r.status === "duplicate" ? `<div class="notice same">${t("already_filed")}</div>` : ""}${r && r.status === "error" ? `<div class="notice">${esc(r.msg || "")}</div>` : ""}`}
         <h3>${t("process")}</h3>
-        <select id="qProp" class="${pid ? "" : "warn"}">${!pid && many ? `<option value="">${t("choose_property")}</option>` : ""}${propOptions(pid, true)}</select>
+        <select id="qProp" class="${pid || isInv ? "" : "warn"}" title="${isInv ? esc(t("inv_proc_help")) : ""}">${!pid && many && !isInv ? `<option value="">${t("choose_property")}</option>` : ""}${isInv ? `<option value="0" ${!pid ? "selected" : ""}>${t("inv_no_proc")}</option>` : ""}${propOptions(pid, !isInv).replace('<option value="">' + t("choose_property") + "</option>", isInv ? "" : '<option value="">' + t("choose_property") + "</option>")}${isInv ? `<option value="new">+ ${t("proc_new")}</option>` : ""}</select>
+
         <h3>${t("queue_what")}</h3>
+        ${isInv && !many ? `<div class="qtypes">${INV_TYPES.map(tbtn).join("")}<button data-k="">${t("inv_not_invoice")}</button></div>` : `
         <div class="tsearch"><input type="text" id="qType" autocomplete="off" placeholder="${esc(t("type_search_ph"))}" value="${esc(dt ? propTypeName(dt) : "")}">
           <div class="tsug" id="qSug" style="display:none"></div></div>
-        <div class="qtypes" style="margin-top:8px">${common.map(tbtn).join("")}</div>
-        <button class="btn link" id="qAllTypes" style="margin-top:6px">${qShowAll ? t("types_hide") : t("types_all")}</button>
-        ${qShowAll ? groups : ""}
-        ${dt === "despesa" && !many ? `<div class="grid3" style="margin-top:10px">
-            <div><label>${t("exp_amount")} (€)</label><input type="text" id="qAmt" value="${esc(f.total || "")}"></div>
-            <div><label>${t("exp_cat")}</label><select id="qCat">${(S.exp_cats || []).map(k => `<option value="${k}" ${f.exp_cat === k ? "selected" : ""}>${esc(cats[k] || k)}</option>`).join("")}</select></div>
-            <div><label>${t("exp_supplier")}</label><input type="text" id="qSup" value="${esc(f.party_short || "")}"></div></div>` : ""}
-        ${!many && r && !r.item.reading ? `<div class="grid2" style="margin-top:10px">
+        <div class="qtypes" style="margin-top:8px">${common.map(tbtn).join("")}</div>`}
+        ${isInv && !many ? "" : `<button class="btn link" id="qAllTypes" style="margin-top:6px">${qShowAll ? t("types_hide") : t("types_all")}</button>
+        ${qShowAll ? groups : ""}`}
+        ${isInv && !many ? `<div class="grid2" style="margin-top:10px">
+            <div><label>${t(dt === "despesa" ? "exp_supplier" : "inv_client")} *</label><input type="text" id="qSup" class="${(f.party_short || "").trim() ? "" : "warn"}" value="${esc(f.party_short || "")}"></div>
+            <div><label>NIF</label><input type="text" id="qTax" value="${esc(f.party_tax || "")}"></div>
+            <div><label>${t("inv_number")}</label><input type="text" id="qNum" value="${esc(f.number || "")}"></div>
+            <div><label>${t("col_date")}</label><input type="text" id="qDate" class="${f.date_auto ? "auto" : ""}" placeholder="${datePh()}" value="${esc(fmtD(f.doc_date || ""))}"></div>
+            ${dt === "despesa" ? `<div><label>${t("exp_cat")}</label><select id="qCat">${(S.exp_cats || []).map(k => `<option value="${k}" ${f.exp_cat === k ? "selected" : ""}>${esc(cats[k] || k)}</option>`).join("")}</select></div>` : "<div></div>"}
+            <div><label>${t("inv_total")} (€)</label><input type="text" id="qAmt" value="${esc(f.total || "")}"></div>
+            <div><label>${t("inv_vat")} (€)</label><input type="text" id="qVat" value="${esc(f.vat || "")}"></div></div>
+            ${f.source === "at_qr" ? `<div class="muted small">${t("inv_from_qr")}</div>` : ""}` : ""}
+        ${!many && r && !r.item.reading && !isInv ? `<div class="grid2" style="margin-top:10px">
           <div><label>${t("issue_date")} <span class="muted">(${t("optional")})</span></label><input type="text" id="qDate" class="${f.date_auto ? "auto" : ""}" placeholder="${datePh()}" value="${esc(fmtD(f.doc_date || ""))}"></div>
           <div><label>${t("valid_until")} <span class="muted">(${t("optional")})</span></label><input type="text" id="qExp" placeholder="${datePh()}" value="${esc(fmtD(f.expires || ""))}"></div></div>` : ""}
         <div class="qfoot">
@@ -2993,12 +3025,15 @@ function renderQueue() {
     undoRows(t("orph_undo"), tg); tg.forEach(fn => setProp(fn, +v || null)); renderQueue();
   };
   $("queuePage").querySelectorAll(".qtypes button").forEach(b => b.onclick = () => { undoRows(t("bulk_type"), tg); tg.forEach(fn => setDocType(fn, b.dataset.k)); renderQueue(); });
-  $("qAllTypes").onclick = () => { qShowAll = !qShowAll; renderQueue(); };
-  typeSearch($("qType"), $("qSug"), p, async k => { undoRows(t("bulk_type"), tg); tg.forEach(fn => setDocType(fn, k)); renderQueue(); });
+  if ($("qAllTypes")) $("qAllTypes").onclick = () => { qShowAll = !qShowAll; renderQueue(); };
+  if ($("qType")) typeSearch($("qType"), $("qSug"), p, async k => { undoRows(t("bulk_type"), tg); tg.forEach(fn => setDocType(fn, k)); renderQueue(); });
   const bindF = (id, fn2) => $(id) && ($(id).onchange = fn2);
   bindF("qAmt", e => { f.total = e.target.value; });
   bindF("qCat", e => { f.exp_cat = e.target.value; });
-  bindF("qSup", e => { f.party_short = f.party_name = e.target.value; });
+  bindF("qSup", e => { f.party_short = f.party_name = e.target.value; recheck(r); renderQueue(); });
+  bindF("qTax", e => { f.party_tax = e.target.value.trim(); });
+  bindF("qNum", e => { f.number = e.target.value.trim(); });
+  bindF("qVat", e => { f.vat = e.target.value.trim(); });
   bindF("qDate", e => { const v = e.target.value.trim(); f.doc_date = v ? parseD(v) : ""; f.date_auto = false; autoExpiry(f); recheck(r); renderQueue(); });
   bindF("qExp", e => { const v = e.target.value.trim(); f.expires = v ? parseD(v) : ""; f.expires_auto = false; recheck(r); });
   $("qFile").onclick = () => qFileNow();
@@ -3560,12 +3595,12 @@ function renderSettings() {
       <select id="s_scale" style="max-width:260px"><option value="auto">${t("ui_size_auto")} (${Math.round(uiScale() * 100)}%)</option>
         ${[0.8, 0.9, 1, 1.1, 1.25, 1.4].map(v => `<option value="${v}" ${String(s.ui_scale) === String(v) ? "selected" : ""}>${Math.round(v * 100)}%</option>`).join("")}</select>
       <div class="muted small">${t("ui_size_help")}</div>
-      <h3 style="margin-top:16px">Invoice Archive</h3>
+      <div style="display:none"><h3 style="margin-top:16px">Invoice Archive</h3>
       <label>${t("set_ia_inbox")}</label><div class="pathrow"><input type="text" id="s_ia_inbox" value="${esc(s.ia_inbox || "")}" placeholder="${esc(S.ia_inbox || t("set_ia_none"))}">
         <button class="btn ghost small" onclick="chooseFolder('ia_inbox')">${t("choose")}</button></div>
       <div class="muted small">${S.ia_inbox ? t("set_ia_found").replace("{p}", esc(S.ia_inbox)) : t("set_ia_none_help")}</div>
       <label class="check" style="margin-top:8px"><input type="checkbox" id="s_ia_auto" ${s.ia_auto ? "checked" : ""}> ${t("set_ia_auto")}</label>
-      <label class="check"><input type="checkbox" id="s_ia_auto_inc" ${s.ia_auto_income ? "checked" : ""}> ${t("set_ia_auto_income")}</label>
+      <label class="check"><input type="checkbox" id="s_ia_auto_inc" ${s.ia_auto_income ? "checked" : ""}> ${t("set_ia_auto_income")}</label></div>
       <div class="actions"><button class="btn" onclick="saveFiling()">${t("save")}</button></div>
     </div>
     <div class="card"><h2>${t("co_title")}</h2>
@@ -3865,6 +3900,132 @@ async function renderContract() {
       procTab = "contracts"; openProc(ctr.pid);
       setTimeout(() => previewDoc(r.id), 900); } catch (e) { fail(e); }
   };
+}
+
+/* ---------------------------------------------------------------- invoices (V4)
+   Faturas: every expense and every invoice the agency issued, with or without a process; filters, totals, edit,
+   the accountant's zip and the one-time import from Invoice Archive. */
+const p2 = n => String(n).padStart(2, "0");
+let IV = null;
+function ivPeriod() {
+  const y = +IV.year, last = m => new Date(y, m, 0).getDate();
+  if (IV.month === "all") return [`${y}-01-01`, `${y}-12-31`];
+  if (String(IV.month).startsWith("q")) { const q = +IV.month.slice(1), a = (q - 1) * 3 + 1; return [`${y}-${p2(a)}-01`, `${y}-${p2(a + 2)}-${last(a + 2)}`]; }
+  return [`${y}-${p2(IV.month)}-01`, `${y}-${p2(IV.month)}-${last(+IV.month)}`];
+}
+function periodOpts(sel) {
+  return `<option value="all" ${sel === "all" ? "selected" : ""}>${t("rp_year_all")}</option>` + [1, 2, 3, 4].map(q => `<option value="q${q}" ${sel === "q" + q ? "selected" : ""}>${t("quarter")} ${q}</option>`).join("") +
+    t("months").map((m, i) => `<option value="${i + 1}" ${String(sel) === String(i + 1) ? "selected" : ""}>${m}</option>`).join("");
+}
+function yearOpts(sel) {
+  const now = new Date().getFullYear(), ys = Array.from(new Set([now, now - 1, now - 2, ...(S.years || []).map(Number)])).sort((a, b) => b - a);
+  return ys.map(y => `<option ${String(y) === String(sel) ? "selected" : ""}>${y}</option>`).join("");
+}
+async function renderInvoices() {
+  if (!IV) { const d = new Date(); IV = {year: d.getFullYear(), month: d.getMonth() + 1, kind: "", pid: "", q: ""}; }
+  const [a, b] = ivPeriod();
+  let r; try { r = await api(`/api/invoices?from=${a}&to=${b}&kind=${IV.kind}&pid=${IV.pid}&q=${encodeURIComponent(IV.q)}`); } catch (e) { fail(e); return; }
+  let ia = {}; try { ia = await api("/api/import-ia"); } catch (e) {}
+  const T = r.totals, list = r.invoices;
+  const P = (S.properties || []).slice().sort((x, y) => x.ref.localeCompare(y.ref, undefined, {numeric: true}));
+  $("invoicesPage").innerHTML = `<div class="card"><div class="chead"><h2>${t("invoices")} <span class="muted">${list.length}</span></h2>
+      <span><button class="btn" onclick="addDocsAs(null, 'despesa')">+ ${t("inv_add")}</button>
+      <button class="btn ghost" onclick="show('export')">${t("inv_to_accountant")}</button>
+      ${ia.found ? `<button class="btn ghost" onclick="iaImport(${ia.count})">${t("ia_import")}</button>` : ""}</span></div>
+    <div class="filters" style="margin-bottom:10px">
+      <select id="ivY" style="width:auto">${yearOpts(IV.year)}</select><select id="ivM" style="width:auto">${periodOpts(IV.month)}</select>
+      <select id="ivK" style="width:auto"><option value="">${t("inv_all_kinds")}</option><option value="income" ${IV.kind === "income" ? "selected" : ""}>${t("income")}</option><option value="expense" ${IV.kind === "expense" ? "selected" : ""}>${t("expense")}</option></select>
+      <select id="ivP" style="width:auto;max-width:260px"><option value="">${t("inv_all_procs")}</option><option value="none" ${IV.pid === "none" ? "selected" : ""}>${t("inv_no_proc")}</option>
+        ${P.map(p => `<option value="${p.id}" ${String(IV.pid) === String(p.id) ? "selected" : ""}>${esc(p.ref)}</option>`).join("")}</select>
+      <input type="text" id="ivQ" value="${esc(IV.q)}" placeholder="${esc(t("inv_search"))}" style="flex:1"></div>
+    <div class="money"><div><label>${t("income")}</label><b>${fmtMoney(T.income) || "0,00"} €</b></div><div><label>${t("expense")}</label><b>${fmtMoney(T.expense) || "0,00"} €</b></div>
+      <div><label>${t("exp_result")}</label><b class="${T.income - T.expense < 0 ? "neg" : ""}">${fmtMoney(T.income - T.expense) || "0,00"} €</b></div>
+      <div><label>${t("rp_vat_due")}</label><b>${fmtMoney(T.vat_out - T.vat_in) || "0,00"} €</b></div></div>
+    ${list.length ? `<table class="list"><thead><tr><th>${t("col_date")}</th><th></th><th>${t("inv_party")}</th><th>${t("inv_number")}</th><th>${t("exp_cat")}</th><th>${t("process")}</th><th style="text-align:right">${t("inv_total")}</th><th style="text-align:right">IVA</th><th></th></tr></thead><tbody>
+      ${list.map(d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(fmtD(d.doc_date))}</td><td><span class="kdot ${d.kind}" title="${esc(t(d.kind))}"></span></td>
+        <td class="wrap">${esc(d.party_name)}${d.party_tax ? `<div class="muted small">${esc(d.party_tax)}</div>` : ""}</td><td class="small">${esc(d.number || "")}</td>
+        <td class="small">${esc(d.category || "")}</td><td class="small">${d.ref ? esc(d.ref) : `<span class="muted">${t("inv_general")}</span>`}</td>
+        <td class="num">${d.amount == null ? `<span class="muted">?</span>` : fmtMoney(d.amount) + " €"}</td><td class="num small">${d.vat_amount == null ? "" : fmtMoney(d.vat_amount)}</td>
+        <td><button class="btn link" onclick="event.stopPropagation();invEdit(${d.id})">${t("edit")}</button></td></tr>`).join("")}</tbody></table>`
+      : `<p class="muted small">${t("inv_none")}</p>`}
+    <p class="muted small" style="margin-top:10px">${t("inv_help")}</p></div>`;
+  $("ivY").onchange = e => { IV.year = e.target.value; renderInvoices(); };
+  $("ivM").onchange = e => { IV.month = e.target.value; renderInvoices(); };
+  $("ivK").onchange = e => { IV.kind = e.target.value; renderInvoices(); };
+  $("ivP").onchange = e => { IV.pid = e.target.value; renderInvoices(); };
+  $("ivQ").onchange = e => { IV.q = e.target.value; renderInvoices(); };
+  window._ivList = list;
+}
+function invEdit(id) {
+  const d = (window._ivList || []).find(x => x.id === id); if (!d) return;
+  const cats = (S.exp_cat_names || {})[L] || (S.exp_cat_names || {}).en || {};
+  modal(`<h2>${t("inv_edit")}</h2>
+    <div class="grid2"><div><label>${t("inv_kind")}</label><select id="ie_k"><option value="expense" ${d.kind === "expense" ? "selected" : ""}>${t("expense")}</option><option value="income" ${d.kind === "income" ? "selected" : ""}>${t("income")}</option></select></div>
+      <div><label>${t("col_date")}</label><input type="text" id="ie_d" value="${esc(fmtD(d.doc_date))}" placeholder="${datePh()}"></div>
+      <div><label>${t("inv_party")}</label><input type="text" id="ie_p" value="${esc(d.party_name || "")}"></div><div><label>NIF</label><input type="text" id="ie_t" value="${esc(d.party_tax || "")}"></div>
+      <div><label>${t("inv_number")}</label><input type="text" id="ie_n" value="${esc(d.number || "")}"></div>
+      <div><label>${t("exp_cat")}</label><input type="text" id="ie_c" list="ieCats" value="${esc(d.category || "")}"><datalist id="ieCats">${Object.values(cats).map(c => `<option value="${esc(c)}">`).join("")}</datalist></div>
+      <div><label>${t("inv_total")} (€)</label><input type="text" id="ie_a" value="${esc(d.total || "")}"></div><div><label>${t("inv_vat")} (€)</label><input type="text" id="ie_v" value="${esc(d.vat || "")}"></div></div>
+    <label>${t("process")}</label><select id="ie_pr"><option value="">${t("inv_no_proc")}</option>${propOptions(d.property_id, false)}</select>
+    <p class="muted small">${t("inv_edit_help")}</p>
+    <div class="actions"><button class="btn" id="ie_ok">${t("save")}</button><button class="btn ghost" onclick="closeModal()">${t("cancel")}</button><span class="status bad" id="ie_err"></span></div>`);
+  $("ie_ok").onclick = async () => {
+    try { await api("/api/invoices/" + id, {kind: $("ie_k").value, doc_date: parseD($("ie_d").value) || d.doc_date, party_name: $("ie_p").value.trim(), party_tax: $("ie_t").value.trim(),
+      number: $("ie_n").value.trim(), category: $("ie_c").value.trim(), total: $("ie_a").value.trim(), vat: $("ie_v").value.trim(), property_id: +$("ie_pr").value || null});
+      closeModal(); toast(t("saved")); await loadState(); renderInvoices(); } catch (e) { $("ie_err").textContent = t(e.message); }
+  };
+}
+async function iaImport(n) {
+  if (!await confirmBox(t("ia_import_q").replace("{n}", n), t("ia_import"))) return;
+  try { await api("/api/import-ia", {}); } catch (e) { fail(e); return; }
+  const tick = async () => { const j = await api("/api/import-ia/job");
+    if (j.running) { toast(t("ia_importing").replace("{a}", j.done).replace("{b}", j.total)); setTimeout(tick, 800); return; }
+    toast(t("ia_imported").replace("{n}", j.added).replace("{d}", j.dups) + ((j.errors || []).length ? " | " + j.errors.length + " " + t("ia_errors") : ""), !!(j.errors || []).length);
+    await loadState(); renderInvoices(); };
+  tick();
+}
+
+/* ---------------------------------------------------------------- reports (V4)
+   Relatórios: income, expenses and result for a year, a quarter or a month; month by month in a chart; the VAT of each
+   quarter as an estimate to check with the accountant; per process and per category; export to Excel. */
+let RP = null;
+async function renderReports() {
+  if (!RP) RP = {year: new Date().getFullYear(), period: "all"};
+  const y = +RP.year, last = m => new Date(y, m, 0).getDate();
+  let a = "", b = "";
+  if (String(RP.period).startsWith("q")) { const q = +RP.period.slice(1), m0 = (q - 1) * 3 + 1; a = `${y}-${p2(m0)}-01`; b = `${y}-${p2(m0 + 2)}-${last(m0 + 2)}`; }
+  else if (RP.period !== "all") { a = `${y}-${p2(RP.period)}-01`; b = `${y}-${p2(RP.period)}-${last(+RP.period)}`; }
+  let r; try { r = await api(`/api/reports?year=${y}&from=${a}&to=${b}`); } catch (e) { fail(e); return; }
+  const T = r.totals, M = t("months");
+  const max = Math.max(1, ...r.months.map(m => Math.max(m.income, m.expense)));
+  const W = 760, H = 230, pad = 34, bw = (W - pad * 2) / Math.max(1, r.months.length);
+  const bars = r.months.map((m, i) => { const x = pad + i * bw, hi = (m.income / max) * (H - 50), he = (m.expense / max) * (H - 50);
+    return `<rect x="${x + bw * 0.14}" y="${H - 24 - hi}" width="${bw * 0.34}" height="${hi}" fill="#FF0000"><title>${esc(M[+m.month.slice(5) - 1])}: ${t("income")} ${fmtMoney(m.income)} €</title></rect>
+      <rect x="${x + bw * 0.52}" y="${H - 24 - he}" width="${bw * 0.34}" height="${he}" fill="#B8B8B8"><title>${esc(M[+m.month.slice(5) - 1])}: ${t("expense")} ${fmtMoney(m.expense)} €</title></rect>
+      <text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#B8B8B8">${esc(M[+m.month.slice(5) - 1].slice(0, 3))}</text>`; }).join("");
+  const grid = [0.25, 0.5, 0.75, 1].map(f => `<line x1="${pad}" x2="${W - pad}" y1="${H - 24 - f * (H - 50)}" y2="${H - 24 - f * (H - 50)}" stroke="#333"/><text x="${pad - 4}" y="${H - 20 - f * (H - 50)}" text-anchor="end" font-size="10" fill="#777">${Math.round(max * f)}</text>`).join("");
+  const cmax = Math.max(1, ...r.categories.map(c => c.amount));
+  $("reportsPage").innerHTML = `<div class="card"><div class="chead"><h2>${t("reports")}</h2>
+      <span><select id="rpY" style="width:auto">${yearOpts(RP.year)}</select> <select id="rpP" style="width:auto">${periodOpts(RP.period)}</select>
+      <button class="btn ghost" id="rpX">${t("rp_excel")}</button></span></div>
+    <div class="money"><div><label>${t("income")}</label><b>${fmtMoney(T.income) || "0,00"} €</b></div><div><label>${t("expense")}</label><b>${fmtMoney(T.expense) || "0,00"} €</b></div>
+      <div><label>${t("exp_result")}</label><b class="${T.result < 0 ? "neg" : ""}">${fmtMoney(T.result) || "0,00"} €</b></div></div>
+    ${r.months.length > 1 ? `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;margin-top:10px">${grid}${bars}</svg>
+      <div class="muted small"><span class="kdot income"></span> ${t("income")} &nbsp; <span class="kdot expense"></span> ${t("expense")}</div>` : ""}
+    <p class="muted small">${t("rp_net")}</p>
+    ${T.no_amount || T.no_vat ? `<p class="muted small">${t("rp_missing").replace("{a}", T.no_amount).replace("{v}", T.no_vat)}</p>` : ""}</div>
+    <div class="card"><h2>${t("rp_vat")}</h2>
+      ${r.quarters.length ? `<table class="list"><thead><tr><th>${t("quarter")}</th><th style="text-align:right">${t("rp_vat_out")}</th><th style="text-align:right">${t("rp_vat_in")}</th><th style="text-align:right">${t("rp_vat_due")}</th></tr></thead><tbody>
+        ${r.quarters.map(q => `<tr><td>Q${q.q} ${y}</td><td class="num">${fmtMoney(q.vat_out)} €</td><td class="num">${fmtMoney(q.vat_in)} €</td><td class="num"><b class="${q.vat_due < 0 ? "neg" : ""}">${fmtMoney(q.vat_due)} €</b></td></tr>`).join("")}</tbody></table>` : `<p class="muted small">${t("rp_none")}</p>`}
+      <p class="muted small">${t("rp_vat_note")}</p></div>
+    <div class="grid2" style="align-items:start">
+      <div class="card"><h2>${t("rp_procs")}</h2>${r.processes.length ? `<table class="list"><thead><tr><th>${t("process")}</th><th style="text-align:right">${t("income")}</th><th style="text-align:right">${t("expense")}</th><th style="text-align:right">${t("exp_result")}</th></tr></thead><tbody>
+        ${r.processes.map(x => `<tr ${x.property_id ? `class="r" onclick="openProc(${x.property_id})"` : ""}><td>${x.property_id ? esc(x.ref) : `<span class="muted">${t("inv_general")}</span>`}</td><td class="num">${fmtMoney(x.income)}</td><td class="num">${fmtMoney(x.expense)}</td><td class="num"><b class="${x.result < 0 ? "neg" : ""}">${fmtMoney(x.result)}</b></td></tr>`).join("")}</tbody></table>` : `<p class="muted small">${t("rp_none")}</p>`}</div>
+      <div class="card"><h2>${t("rp_cats")}</h2>${r.categories.length ? r.categories.map(c => `<div class="rpbar"><span>${esc(c.category)}</span><div><i style="width:${Math.round(c.amount / cmax * 100)}%"></i></div><b>${fmtMoney(c.amount)} €</b></div>`).join("") : `<p class="muted small">${t("rp_none")}</p>`}</div></div>`;
+  $("rpY").onchange = e => { RP.year = e.target.value; renderReports(); };
+  $("rpP").onchange = e => { RP.period = e.target.value; renderReports(); };
+  $("rpX").onclick = async () => { try { const x = await api("/api/reports.xlsx", {year: y, from: a, to: b, label: y + (RP.period !== "all" ? " " + RP.period : "")});
+    if (x.path) toast(t("saved_to").replace("{p}", x.path)); } catch (e) { fail(e); } };
 }
 
 /* Contratos: every contract and form made, with or without a process. A new one can start here before any process
