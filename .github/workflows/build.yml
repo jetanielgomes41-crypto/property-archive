@@ -59,6 +59,7 @@ jobs:
           path: |
             PropertyArchive-Windows.zip
             PropertyArchive-Setup.exe
+          retention-days: 1
   mac:
     runs-on: macos-latest
     timeout-minutes: 40
@@ -90,6 +91,7 @@ jobs:
         with:
           name: mac
           path: PropertyArchive-Mac.zip
+          retention-days: 1
   mac_retry:
     # GitHub sometimes has no free Apple-chip Mac machine for a long time. Then this second try runs on an Intel Mac.
     needs: [mac]
@@ -123,6 +125,7 @@ jobs:
         with:
           name: mac
           path: PropertyArchive-Mac.zip
+          retention-days: 1
   publish:
     needs: [windows, mac, mac_retry]
     # Published only with a Windows AND a Mac program: from the first Mac try or from the second.
