@@ -4,6 +4,14 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V4.1.1
+Main: One company, asked once
+Install: Windows: double-click the Setup file, or drop the UPDATE zip onto the window. Mac: update file. Archive and data stay
+- Settings had two cards called "Your company": the company of the invoices (name, tax number, accountant) and the agency's details for contracts. Now there is one: "Your company", edited in one form, with the accountant in it. The invoices, the accountant's zip and its Excel list follow it, so a placeholder name such as "A minha empresa" never reaches the accountant
+- The name and tax number typed at the first start are also the agency's details: the company form no longer asks for them a second time
+- The accountant's page no longer asks which company when there is only one
+- Settings: the hidden Invoice Archive block is gone and the card is now just "Filing"
+
 ## V4.1.0
 Main: Managed rentals and owner reports
 Install: Windows: double-click the Setup file, or drop the UPDATE zip onto the window. Mac: update file. Archive and data stay

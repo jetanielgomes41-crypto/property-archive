@@ -595,6 +595,33 @@ def ensure_default_company(con, lang="en"):
     con.commit()
 
 
+def sync_company(con, s=None):
+    """V4.1.1: one company. The agency's details (Settings > Your company) are the only place to type the name, the tax
+    number and the accountant; the company that files the invoices follows them. Its folder never moves: the first
+    company files straight into the archive folder."""
+    s = s or get_settings()
+    c = s.get("company") or {}
+    row = con.execute("SELECT * FROM companies ORDER BY id LIMIT 1").fetchone()
+    if not row:
+        return
+    row = dict(row)
+    want = {}
+    if str(c.get("name") or "").strip():
+        want["name"] = c["name"].strip()
+        if row["short"] == row["name"] or row["short"] in DEFAULT_COMPANY.values():
+            want["short"] = c["name"].strip()
+    if str(c.get("nipc") or "").strip():
+        want["tax_id"] = c["nipc"].strip()
+    for k_set, k_row in (("acc_name", "accountant_name"), ("acc_email", "accountant_email")):
+        if k_set in c:
+            want[k_row] = str(c.get(k_set) or "").strip()
+    changed = {k: v for k, v in want.items() if (row.get(k) or "") != v}
+    if changed:
+        con.execute("UPDATE companies SET " + ", ".join(f"{k}=?" for k in changed) + " WHERE id=?", list(changed.values()) + [row["id"]])
+        log(con, None, "company_synced", changed)
+        con.commit()
+
+
 def rename_company_folder(con, old, new_short):
     s = get_settings()
     a = os.path.join(library(s), old["short"])

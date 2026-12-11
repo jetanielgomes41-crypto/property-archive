@@ -63,7 +63,7 @@ app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024 * 1024     # V3.2: videos dro
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "4.1.0"
+APP_VERSION = "4.1.1"
 read_cache = {}
 uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
@@ -173,6 +173,7 @@ def state():
     con = core.db(s)
     try:
         core.ensure_default_company(con, s.get("ui_lang") or "en")
+        core.sync_company(con, s)
         comps = core.companies(con)
         years = core.years_available(con)
         counts = {r[0]: r[1] for r in con.execute("SELECT company_id, COUNT(*) FROM documents WHERE removed=0 GROUP BY company_id")}

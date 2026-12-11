@@ -951,6 +951,7 @@ function renderSetup() {
       const co = S.companies[0];
       await api("/api/companies", Object.assign({}, co || {}, {id: co ? co.id : null, name: SU.name.trim(), short: co && co.short !== co.name ? co.short : SU.name.trim(),
                 tax_id: SU.tax.trim(), country: SU.country, currency: co && co.count ? co.currency : cur}));
+      await api("/api/settings", {company: Object.assign({}, S.settings.company || {}, {name: SU.name.trim(), nipc: SU.tax.trim() || (S.settings.company || {}).nipc || ""})});
       await loadState();
       ov.remove(); SU = null; lockNav(false); applyT(); rows = {}; order = []; await loadInbox(); renderInbox(); show("board");
       companyForm(true);
@@ -3568,7 +3569,7 @@ function renderExport() {
     <div class="card">
       <h2>${t("exp_title")}</h2>
       <div class="grid2">
-        <div><label>${t("company")}</label><select id="x_company">${companyOptions(EX.company)}</select></div>
+        ${S.companies.length > 1 ? `<div><label>${t("company")}</label><select id="x_company">${companyOptions(EX.company)}</select></div>` : `<input type="hidden" id="x_company" value="${esc(EX.company)}">`}
         <div><label>${t("exp_kind")}</label><select id="x_kind"><option value="">${t("arch_all_kinds")}</option><option value="expense" ${EX.kind === "expense" ? "selected" : ""}>${t("expense")}</option><option value="income" ${EX.kind === "income" ? "selected" : ""}>${t("income")}</option></select></div>
       </div>
       <label>${t("exp_period")}</label>
@@ -3670,11 +3671,11 @@ function renderSettings() {
     <div class="card"><h2>${t("setup_h")}</h2>
       <p class="muted small">${t("setup_datefmt")}: <b>${esc(fmtD(new Date().toISOString().slice(0, 10)))}</b></p>
       <button class="btn ghost small" onclick="lockNav(true); renderSetup()">${t("setup_again")}</button></div>
-    <div class="card"><h2>${t("set_agency")}</h2>
+    ${S.companies.length > 1 || editCompany ? `<div class="card"><h2>${t("set_companies_more")}</h2>
       ${S.companies.map(c => `<div class="comp"><div class="n"><b>${esc(c.name)}</b><div class="muted small">${esc(c.tax_id || "")} ${c.tax_id ? "|" : ""} ${t("country_" + c.country)} | ${esc(c.currency)} | ${c.count} ${t(c.count === 1 ? "doc1" : "docs")}</div></div>
         <button class="btn ghost small" onclick="editCo(${c.id})">${t("edit")}</button>${c.count ? "" : `<button class="btn link" onclick="delCo(${c.id})">${t("delete")}</button>`}</div>`).join("")}
       <div id="coForm">${editCompany ? compForm(editCompany) : S.companies.length ? "" : `<div class="actions"><button class="btn" onclick="editCo(0)">+ ${t("set_add_company")}</button></div>`}</div>
-    </div>
+    </div>` : ""}
     <div class="card"><h2>${t("set_folders")}</h2>
       ${folder("library", "set_library", "library")}${folder("inbox", "set_inbox", "inbox")}${folder("export_dir", "set_export", "export")}${folder("backup_dir", "set_backup", s.backup_dir ? "backup" : "")}
       <div class="actions"><button class="btn" onclick="saveFolders()">${t("save")}</button></div>
@@ -3697,18 +3698,13 @@ function renderSettings() {
       <select id="s_scale" style="max-width:260px"><option value="auto">${t("ui_size_auto")} (${Math.round(uiScale() * 100)}%)</option>
         ${[0.8, 0.9, 1, 1.1, 1.25, 1.4].map(v => `<option value="${v}" ${String(s.ui_scale) === String(v) ? "selected" : ""}>${Math.round(v * 100)}%</option>`).join("")}</select>
       <div class="muted small">${t("ui_size_help")}</div>
-      <div style="display:none"><h3 style="margin-top:16px">Invoice Archive</h3>
-      <label>${t("set_ia_inbox")}</label><div class="pathrow"><input type="text" id="s_ia_inbox" value="${esc(s.ia_inbox || "")}" placeholder="${esc(S.ia_inbox || t("set_ia_none"))}">
-        <button class="btn ghost small" onclick="chooseFolder('ia_inbox')">${t("choose")}</button></div>
-      <div class="muted small">${S.ia_inbox ? t("set_ia_found").replace("{p}", esc(S.ia_inbox)) : t("set_ia_none_help")}</div>
-      <label class="check" style="margin-top:8px"><input type="checkbox" id="s_ia_auto" ${s.ia_auto ? "checked" : ""}> ${t("set_ia_auto")}</label>
-      <label class="check"><input type="checkbox" id="s_ia_auto_inc" ${s.ia_auto_income ? "checked" : ""}> ${t("set_ia_auto_income")}</label></div>
       <div class="actions"><button class="btn" onclick="saveFiling()">${t("save")}</button></div>
     </div>
     <div class="card"><h2>${t("co_title")}</h2>
       ${(() => { const c = s.company || {}; const miss = ["name", "nipc", "ami", "hq", "insurer", "policy", "insured_amount"].filter(k => !c[k]);
         return `<div class="small"><b>${esc(c.name || "")}</b> ${c.ami ? "| AMI " + esc(c.ami) : ""} ${c.nipc ? "| NIPC " + esc(c.nipc) : ""}</div>
         <div class="muted small">${esc([c.address, c.phone, c.email].filter(Boolean).join(" | "))}</div>
+        <div class="muted small">${t("co_acc_line")}: ${esc([c.acc_name, c.acc_email].filter(Boolean).join(" | ") || "-")}</div>
         ${miss.length ? `<div class="notice" style="margin-top:8px">${t("co_missing")}: ${miss.map(k => t((CO_FIELDS.find(x => x[0] === k) || [, k])[1])).join(", ")}</div>` : ""}`; })()}
       <div class="logobox">${S.has_logo ? `<img src="/api/company/logo?u=${Date.now()}" alt="">` : `<span class="muted small">${t("logo_none")}</span>`}</div>
       <div class="muted small">${t("logo_help")}</div>
@@ -4458,16 +4454,21 @@ function ctrPick(role, k) {
 const CO_FIELDS = [["name", "co_name"], ["nipc", "co_nipc"], ["hq", "co_hq"], ["address", "co_address"], ["city", "co_city"], ["capital", "co_capital"],
   ["registry", "co_registry"], ["registry_no", "co_registry_no"], ["ami", "co_ami"], ["phone", "co_phone"], ["email", "co_email"], ["manager", "co_manager"], ["manager_id", "co_manager_id"],
   ["manager_nif", "co_manager_nif"], ["agent", "co_agent"], ["insurer", "co_insurer"], ["policy", "co_policy"], ["insured_amount", "co_insured"],
-  ["ral", "co_ral"], ["ral_site", "co_ral_site"], ["website", "co_website"]];
+  ["ral", "co_ral"], ["ral_site", "co_ral_site"], ["website", "co_website"], ["acc_name", "co_acc_name"], ["acc_email", "co_acc_email"]];
 function companyForm(first) {
   const c = Object.assign({}, S.settings.company || {});
-  if (!c.name && S.companies && S.companies[0]) { c.name = S.companies[0].name; c.nipc = c.nipc || S.companies[0].tax_id || ""; }
+  const c0 = (S.companies || [])[0];
+  if (!c.name && c0 && !["A minha empresa", "My business", "Mi empresa", "Mon entreprise"].includes(c0.name)) c.name = c0.name;
+  if (!c.nipc && c0) c.nipc = c0.tax_id || "";
+  if (c.acc_name === undefined && c0) c.acc_name = c0.accountant_name || "";
+  if (c.acc_email === undefined && c0) c.acc_email = c0.accountant_email || "";
   const inp = (k, l) => `<div><label>${t(l)}</label><input type="text" data-k="${k}" value="${esc(c[k] || "")}"></div>`;
   const grp = (h, ks) => `<h3>${t(h)}</h3><div class="grid3">${CO_FIELDS.filter(x => ks.includes(x[0])).map(x => inp(...x)).join("")}</div>`;
   modal(`<h2>${t("co_title")}</h2><p class="muted small">${t(first ? "co_first_help" : "co_help")}</p>
     ${grp("co_h_id", ["name", "nipc", "ami", "hq", "address", "city", "capital", "registry", "registry_no", "phone", "email", "website"])}
     ${grp("co_h_people", ["manager", "manager_id", "manager_nif", "agent"])}
     ${grp("co_h_ins", ["insurer", "policy", "insured_amount", "ral", "ral_site"])}
+    ${grp("co_h_acc", ["acc_name", "acc_email"])}
     <h3>${t("co_h_ref")}</h3><div class="grid3"><div><label>${t("co_ref_prefix")}</label><input type="text" id="co_pref" maxlength="6" value="${esc(S.settings.ref_prefix || S.ref_prefix_used || "")}"></div>
       <div class="muted small" style="grid-column:span 2;align-self:end">${t("co_ref_help").replace("{x}", esc((S.settings.ref_prefix || S.ref_prefix_used || "REF").toUpperCase() + "-" + (bizInfo("sale").code || "VENDA") + "-" + new Date().getFullYear() + "-001"))}</div></div>
     <div class="actions"><button class="btn" id="coSave">${t("save")}</button><button class="btn ghost" id="coLater">${t(first ? "co_later" : "cancel")}</button></div>`);
@@ -4486,7 +4487,7 @@ async function removeType(key) {
   try { S = await api("/api/types/" + key, undefined, "DELETE"); toast(t("saved")); renderSettings(); } catch (e) { fail(e); }
 }
 async function saveFiling() {
-  try { await api("/api/settings", {auto_file: $("s_auto").checked, ia_inbox: $("s_ia_inbox").value.trim(), ia_auto: $("s_ia_auto").checked, ia_auto_income: $("s_ia_auto_inc").checked, ui_scale: $("s_scale").value});
+  try { await api("/api/settings", {auto_file: $("s_auto").checked, ui_scale: $("s_scale").value});
         toast(t("saved")); await loadState(); renderSettings(); } catch (e) { fail(e); }
 }
 /* Kinds of process and their references: SMI-VENDA-2026-001. The prefix and every word can be changed; a kind can be added. */

@@ -1571,3 +1571,8 @@ Object.assign(T.pt, {rt_to_me: "À agência, que transfere", rt_to_owner: "Diret
 Object.assign(T.en, {rt_to_me: "To the agency, which transfers it", rt_to_owner: "Straight to the owner", rt_mark_paid: "Mark paid"});
 Object.assign(T.fr, {rt_to_me: "À l'agence, qui le vire", rt_to_owner: "Directement au propriétaire", rt_mark_paid: "Marquer payé"});
 Object.assign(T.es, {rt_to_me: "A la agencia, que la transfiere", rt_to_owner: "Directamente al propietario", rt_mark_paid: "Marcar pagada"});
+/* V4.1.1: one company */
+Object.assign(T.pt, {set_filing: "Arquivar", set_companies_more: "Empresas da contabilidade", co_h_acc: "Contabilista", co_acc_name: "Nome do contabilista", co_acc_email: "Email do contabilista", co_acc_line: "Contabilista"});
+Object.assign(T.en, {set_filing: "Filing", set_companies_more: "Accounting companies", co_h_acc: "Accountant", co_acc_name: "Accountant's name", co_acc_email: "Accountant's email", co_acc_line: "Accountant"});
+Object.assign(T.fr, {set_filing: "Classement", set_companies_more: "Sociétés de la comptabilité", co_h_acc: "Comptable", co_acc_name: "Nom du comptable", co_acc_email: "E-mail du comptable", co_acc_line: "Comptable"});
+Object.assign(T.es, {set_filing: "Archivo", set_companies_more: "Empresas de la contabilidad", co_h_acc: "Contable", co_acc_name: "Nombre del contable", co_acc_email: "Email del contable", co_acc_line: "Contable"});
