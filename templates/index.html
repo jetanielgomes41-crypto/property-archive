@@ -22,13 +22,13 @@ html,body{margin:0;height:100%;background:var(--black);color:var(--white);font-f
 button,input,select,textarea{font-family:var(--body);font-size:15px}
 a{color:var(--white)}
 /* top bar */
-header{display:flex;align-items:center;gap:26px;height:62px;padding:0 22px;border-bottom:1px solid var(--line);background:var(--black);position:sticky;top:0;z-index:5}
-.brand{display:flex;align-items:center;gap:12px;min-width:250px}
+header{display:flex;align-items:center;gap:18px;height:62px;padding:0 22px;border-bottom:1px solid var(--line);background:var(--black);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px;flex:none}
 .mark{width:34px;height:34px;flex:none}
 .brand h1{font-family:var(--title);font-weight:400;font-size:21px;letter-spacing:.5px;margin:0;text-transform:uppercase}
 .brand small{display:block;color:var(--glacier);font-size:12px;margin-top:1px;font-family:var(--body)}
-nav{display:flex;gap:4px;flex:1}
-nav button{white-space:nowrap;background:none;border:none;color:var(--glacier);font-family:var(--sub);font-weight:700;font-size:15px;padding:20px 16px 17px;cursor:pointer;border-bottom:3px solid transparent;text-transform:uppercase;letter-spacing:.6px}
+nav{display:flex;gap:2px;flex:1;min-width:0}
+nav button{white-space:nowrap;background:none;border:none;color:var(--glacier);font-family:var(--sub);font-weight:700;font-size:var(--navfs,15px);padding:20px var(--navpad,16px) 17px;cursor:pointer;border-bottom:3px solid transparent;text-transform:uppercase;letter-spacing:var(--navls,.6px)}
 nav button:hover{color:var(--white)}
 nav button.on{color:var(--white);border-bottom-color:var(--red)}
 .badge{display:inline-block;min-width:20px;padding:1px 6px;margin-left:6px;border-radius:10px;background:var(--red);color:var(--white);font-size:12px;text-align:center}
@@ -57,6 +57,10 @@ textarea{resize:vertical;min-height:54px}
 .row .narrow{flex:0 0 96px}
 .btn{background:var(--red);color:var(--white);border:none;border-radius:4px;padding:9px 18px;font-family:var(--sub);font-weight:700;font-size:14px;cursor:pointer;text-transform:uppercase;letter-spacing:.6px}
 .btn:hover{filter:brightness(1.12)}
+.btn{white-space:nowrap}
+.money b,.money label{white-space:nowrap}
+#modalBox .money{flex-wrap:wrap}
+#modalBox .money>div{min-width:150px}
 .btn:disabled{background:var(--shadow);cursor:default;filter:none}
 .btn.ghost{background:none;border:1px solid var(--shadow);color:var(--white)}
 .btn.ghost:hover{border-color:var(--glacier)}
@@ -118,7 +122,7 @@ tr.ir.done td{opacity:.45}
 .notice{background:var(--panel2);border-left:3px solid var(--red);padding:9px 12px;border-radius:4px;font-size:13.5px;margin:10px 0}
 /* archive */
 #v-archive{flex-direction:column}
-.filters{display:flex;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);align-items:center}
+.filters{display:flex;flex-wrap:wrap;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);align-items:center}
 .filters select,.filters input{width:auto}
 .filters input[type=text]{flex:1;min-width:200px}
 .split{display:flex;flex:1;min-height:0}
@@ -143,7 +147,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .foot{padding:10px 20px;border-top:1px solid var(--line);display:flex;gap:16px;align-items:center;font-size:13px;color:var(--glacier)}
 /* export and settings */
 .page{padding:26px 34px;overflow:auto;flex:1}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px 20px;margin-bottom:16px;max-width:880px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px 20px;margin-bottom:16px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 16px}
 .big{font-family:var(--title);font-size:30px;color:var(--white)}
@@ -313,9 +317,9 @@ tr.ir .dupline{color:#FF4040}
 #v-proc{flex-direction:column}
 .phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .ptitle{font-family:var(--title);font-size:22px;margin:0;font-weight:400}
-.stepper{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto}
+.stepper{display:flex;gap:6px;margin-bottom:14px}
 .stepgap{width:10px;flex:none}
-.step.extra{flex:.8;min-width:100px;border-style:dashed}
+.step.extra{flex:1 1 auto;min-width:0;border-style:dashed}
 .step.extra.sel{border-style:solid}
 .thumbs.big{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 .rpbar{display:grid;grid-template-columns:150px 1fr 100px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
@@ -339,15 +343,31 @@ tr.ir .dupline{color:#FF4040}
 .money>div{flex:1;background:#0d0d0d;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
 .money b{font-family:var(--title);font-size:20px;display:block;margin-top:4px}
 .money b.neg{color:#FF4040}
-.step{flex:1;min-width:120px;background:#0a0a0a;border:1px solid var(--shadow);border-radius:6px;padding:8px 10px;text-align:left;color:var(--glacier);cursor:pointer;font:inherit}
+.step{flex:1 1 auto;min-width:0;background:#0a0a0a;border:1px solid var(--shadow);border-radius:6px;padding:8px 10px;text-align:left;color:var(--glacier);cursor:pointer;font:inherit}
 .step .sn{display:inline-block;width:20px;height:20px;border-radius:50%;border:1px solid var(--shadow);text-align:center;font-size:11px;line-height:18px;margin-right:6px}
-.step .sl{font-family:var(--sub);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.step .sl{font-family:var(--sub);font-weight:700;font-size:var(--stfs,12px);text-transform:uppercase;letter-spacing:var(--stls,.4px);white-space:nowrap}
+.step .sm{white-space:nowrap}
+header.compact .brand small,header.compact .ver{display:none}
+header.compact .brand>div{display:none}
 .step .sm{display:block;font-size:11.5px;margin-top:3px;color:var(--shadow)}
 .step.past{color:var(--white)}
 .step.past .sn{background:var(--white);color:#000;border-color:var(--white)}
 .step.now{border-color:var(--red);color:var(--white)}
 .step.now .sn{background:var(--red);border-color:var(--red);color:#fff}
 .step.sel{box-shadow:inset 0 -3px 0 var(--red);background:#140000}
+.card.wide{max-width:none}
+.mcols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.rgrid>div>.card{max-width:none}
+@media (max-width:1150px){.rgrid{grid-template-columns:1fr}}
+.ms{font-family:var(--sub);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.ms.paid{color:var(--white)}
+.ms.paid::before{content:"\2713  "}
+.ms.late,.ms.partial_late{color:#FF4040}
+.ms.partial{color:#FFB000}
+.ms.due{color:var(--glacier)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:13.5px}
+.kv>span:nth-child(odd){color:var(--glacier);white-space:nowrap}
 .pgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
 .pmain .card,.pside .card{margin-bottom:14px;max-width:none}
 .chead{display:flex;align-items:center;gap:10px}
@@ -424,6 +444,7 @@ tr.ir .dupline{color:#FF4040}
     <button data-v="archive"><span data-t="tab_docs">Documents</span></button>
     <button data-v="contracts"><span data-t="contracts">Contracts</span></button>
     <button data-v="invoices"><span data-t="invoices">Invoices</span></button>
+    <button data-v="rentals"><span data-t="rentals">Rentals</span><span class="badge" id="rentCount"></span></button>
     <button data-v="reports"><span data-t="reports">Reports</span></button>
     <button data-v="people"><span data-t="tab_people">People</span></button>
     <button data-v="settings"><span data-t="tab_settings">Settings</span></button>
@@ -491,9 +512,11 @@ tr.ir .dupline{color:#FF4040}
   <section class="view" id="v-sort"><div class="ppage" id="sortPage"></div></section>
 
   <!-- PEOPLE -->
-  <section class="view" id="v-contracts"><div id="contractsPage"></div></section>
-  <section class="view" id="v-invoices"><div id="invoicesPage"></div></section>
-  <section class="view" id="v-reports"><div id="reportsPage"></div></section>
+  <section class="view" id="v-contracts"><div class="ppage" id="contractsPage"></div></section>
+  <section class="view" id="v-invoices"><div class="ppage" id="invoicesPage"></div></section>
+  <section class="view" id="v-reports"><div class="ppage" id="reportsPage"></div></section>
+  <section class="view" id="v-rentals"><div class="ppage" id="rentalsPage"></div></section>
+  <section class="view" id="v-rental"><div class="ppage" id="rentalPage"></div></section>
 
   <section class="view" id="v-people">
     <div class="filters"><input type="text" id="peQ" data-tp="people_search"><span style="flex:1"></span>
@@ -645,13 +668,60 @@ function uiScale() {
   return Math.round(Math.min(1.3, Math.max(0.75, z)) * 20) / 20;
 }
 function applyScale() {
+  setTimeout(() => { fitHeader(); fitSteps(); }, 0);
   const z = uiScale();
   document.body.style.zoom = z;
   document.body.style.height = (100 / z) + "vh";
   document.body.style.width = (100 / z) + "vw";
   document.documentElement.style.setProperty("--uiz", z);
 }
-window.addEventListener("resize", () => { clearTimeout(window._rz); window._rz = setTimeout(applyScale, 120); });
+/* Pages made of separate cards (Settings, To the accountant): on a wide screen the cards go into two columns, each
+   card to the shorter column, so the page uses the whole width with no empty band on the right. */
+function masonry(box, force) {
+  if (!box || box._mz) return;
+  if (!force && ![...box.children].some(el => el.classList.contains("card"))) return;     // already in columns
+  const flat = [];
+  [...box.children].forEach(c => c.classList.contains("mcols") ? c.querySelectorAll(":scope > .mcol > *").forEach(x => flat.push(x)) : c.classList.contains("card") && flat.push(c));
+  flat.forEach((c, i) => { if (c.dataset.mo === undefined) c.dataset.mo = i; });
+  flat.sort((a, b) => a.dataset.mo - b.dataset.mo);
+  box._mz = true;
+  box.querySelectorAll(":scope > .mcols").forEach(x => x.remove());
+  const twoCols = box.clientWidth >= 1100 && flat.filter(c => c.style.display !== "none").length > 1;
+  if (!twoCols) { flat.forEach(c => box.appendChild(c)); box._mz = false; return; }
+  const wrap = document.createElement("div"); wrap.className = "mcols";
+  const cols = [document.createElement("div"), document.createElement("div")]; cols.forEach(c => { c.className = "mcol"; wrap.appendChild(c); });
+  box.appendChild(wrap);
+  const hs = [0, 0];
+  flat.forEach(c => { const i = hs[0] <= hs[1] ? 0 : 1; cols[i].appendChild(c); hs[i] += c.offsetHeight + 16; });
+  box._mz = false;
+}
+["settingsPage", "exportPage"].forEach(id => {
+  const el = document.getElementById(id); if (!el) return;
+  new MutationObserver(() => { if (!el._mz) setTimeout(() => masonry(el), 0); }).observe(el, {childList: true});
+});
+window.addEventListener("resize", () => { clearTimeout(window._mzt); window._mzt = setTimeout(() => ["settingsPage", "exportPage"].forEach(id => masonry(document.getElementById(id), true)), 200); });
+/* Rows that must stay on one line (the top bar, the steps of a process): the words get a little smaller, step by step,
+   until everything fits the window. Nothing wraps, nothing is cut, whatever the language or the screen. */
+function fitRow(box, levels, set) {
+  if (!box || !box.offsetWidth) return;
+  let i = 0; set(levels[0]);
+  while (box.scrollWidth > box.clientWidth + 1 && i < levels.length - 1) { i++; set(levels[i]); }
+  return i;
+}
+function fitHeader() {
+  const h = document.querySelector("header"), nav = h && h.querySelector("nav"); if (!nav) return;
+  h.classList.remove("compact");
+  const lv = [[15, 16, .6], [14.5, 13, .6], [14, 11, .6], [13.5, 9, .5], [13, 8, .5], [12.5, 7, .4], [12, 6, .4], [11.5, 5, .3], [11, 4, .2], [10.5, 3, .1], [10, 3, 0]];
+  const set = ([fs, pad, ls]) => { h.style.setProperty("--navfs", fs + "px"); h.style.setProperty("--navpad", pad + "px"); h.style.setProperty("--navls", ls + "px"); };
+  if (fitRow(nav, lv, set) === lv.length - 1 && nav.scrollWidth > nav.clientWidth + 1) { h.classList.add("compact"); fitRow(nav, lv, set); }
+}
+new MutationObserver(() => { clearTimeout(window._fh); window._fh = setTimeout(fitHeader, 30); })
+  .observe(document.querySelector("nav"), {subtree: true, childList: true, characterData: true});
+function fitSteps() {
+  document.querySelectorAll(".stepper").forEach(st => fitRow(st, [[12, .4], [11.5, .3], [11, .2], [10.5, .1], [10, 0], [9.5, 0], [9, 0]],
+    ([fs, ls]) => { st.style.setProperty("--stfs", fs + "px"); st.style.setProperty("--stls", ls + "px"); }));
+}
+window.addEventListener("resize", () => { clearTimeout(window._rz); window._rz = setTimeout(() => { applyScale(); fitHeader(); fitSteps(); }, 120); });
 async function setScale(v) {
   try { S = await api("/api/settings", {ui_scale: v}); } catch (e) {}
   applyScale(); toast(t("ui_size") + ": " + (v === "auto" ? t("ui_size_auto") + " (" + Math.round(uiScale() * 100) + "%)" : Math.round(v * 100) + "%"));
@@ -663,7 +733,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "0") { e.preventDefault(); setScale("auto"); }
 });
 function fail(e) { toast((t(e.message) || e.message) + (e.data && e.data.detail ? " " + e.data.detail : ""), true); }
-function modal(html) { $("modalBox").innerHTML = html; $("modal").style.display = "flex"; }
+function modal(html, cls) { const b = $("modalBox"); b.className = "box" + (cls ? " " + cls : ""); b.innerHTML = html; $("modal").style.display = "flex"; }
 function closeModal() { $("modal").style.display = "none"; }
 function confirmBox(text, okLabel) {
   return new Promise(res => {
@@ -683,6 +753,7 @@ function applyT() {
   document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
   $("fQ").placeholder = t("docs_search");
   document.querySelectorAll("[data-tp]").forEach(el => el.placeholder = t(el.dataset.tp));
+  fitHeader();
 }
 
 /* ---------------------------------------------------------------- navigation */
@@ -691,7 +762,7 @@ let curView = "board";
 function show(v) {
   curView = v;
   if (v === "sort" || v === "orph") { openQueue(v === "sort" ? sortPid : "none"); return; }
-  const tab = {proc: "board", closed: "board", personpage: "people", inbox: "queue", tmpl: "settings", contract: ctr.pid ? "board" : "contracts", export: "invoices"}[v] || v;
+  const tab = {proc: "board", closed: "board", personpage: "people", inbox: "queue", tmpl: "settings", contract: ctr.pid ? "board" : "contracts", export: "invoices", rental: "rentals"}[v] || v;
   if (v === "closed") { boardClosed = true; v = "board"; }
   curView = v;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === tab));
@@ -709,6 +780,8 @@ function show(v) {
   if (v === "contracts") renderContractsPage();
   if (v === "invoices") renderInvoices();
   if (v === "reports") renderReports();
+  if (v === "rentals") renderRentals();
+  if (v === "rental") renderRental();
   if (v === "closed") renderClosed();
   if (v === "export") renderExport();
   if (v === "settings") renderSettings();
@@ -743,7 +816,10 @@ async function loadState() {
   document.title = "Property Archive " + (S.version || "") + (S.build_label ? "  |  " + S.build_label : "");
   $("inboxPath").textContent = S.inbox;
   $("alertCount").textContent = (S.alerts || []).length || "";
+  $("rentCount").textContent = (S.rental_alerts || {}).late || "";
+  $("rentCount").title = (S.rental_alerts || {}).late ? t("rt_late_badge") : "";
   renderUserSel();
+  fitHeader();
   if ($("v-board").classList.contains("on")) renderBoard();
   if ($("v-closed").classList.contains("on")) renderClosed();
   if (S.library_error) { $("banner").innerHTML = `<span>${t("lib_error_title")}: ${esc(S.library)}</span>`; return; }
@@ -942,8 +1018,8 @@ async function installUpdate(file) {
   };
 }
 $("picker").onchange = () => { upload($("picker").files); $("picker").value = ""; };
-let uploadPreset = {};
-async function upload(files, pid, preset) {
+let uploadPreset = {}, uploadRental = {};
+async function upload(files, pid, preset, rental) {
   files = Array.from(files);
   const zips = files.filter(f => /\.zip$/i.test(f.name));        // an update zip never goes to To identify
   if (zips.length) { installUpdate(zips[0]); files = files.filter(f => !zips.includes(f)); if (!files.length) return; }
@@ -968,6 +1044,7 @@ async function upload(files, pid, preset) {
   if (j.saved && j.saved.length) {
     if (pid) j.saved.forEach(n => uploadProp[n] = pid);
     if (preset) j.saved.forEach(n => uploadPreset[n] = preset);
+    if (rental) j.saved.forEach(n => uploadRental[n] = rental);
     toast(t("reading_n").replace("{n}", j.saved.length));
     await loadInbox();
   }
@@ -1015,7 +1092,8 @@ function recheck(r) {
   const f = r.f, n = [];
   if (f.family === "property") {
     const inv = INV_TYPES.includes(f.doc_type);            // an invoice: the process is optional, who issued it is not
-    if (!inv && !propById(f.property_id)) n.push("property");
+    if (!inv && !propById(f.property_id) && !f.rental_id) n.push("property");
+    if (f.rental_id && f.doc_type === "despesa" && !num(f.total)) n.push("total");
     if (inv && !(f.party_short || "").trim()) n.push("party");
     if (!f.doc_type) n.push("doc_type");
     // No date read from the document: the file's own date is used, so it never holds the filing back.
@@ -1102,6 +1180,13 @@ async function loadInboxNow() {
       if (!it.reading) delete uploadProp[it.file];
       rows[it.file] = {item: it, f, need: it.need.slice(), checked: !it.reading && it.need.length === 0, msg: "", bad: false,
                        status: it.dup ? "duplicate" : "", dup: it.dup || null};
+      if (!it.reading && uploadRental[it.file]) {          // V4.1: added from a managed rental: its document, or its expense
+        const rl = (S.rentals_brief || []).find(x => x.id === uploadRental[it.file]);
+        Object.assign(f, {family: "property", rental_id: uploadRental[it.file], property_id: rl ? rl.property_id : null, property_how: "chosen"});
+        if (!uploadPreset[it.file] && INV_TYPES.includes(f.doc_type)) f.doc_type = "despesa";
+        if (uploadPreset[it.file]) { f.doc_type = uploadPreset[it.file]; f.sure = true; rows[it.file].preset = true; delete uploadPreset[it.file]; }
+        delete uploadRental[it.file];
+      }
       if (!it.reading && uploadPreset[it.file]) {          // "+ Add" next to a missing document: that document, of that process
         const keepInc = uploadPreset[it.file] === "despesa" && f.doc_type === "fatura_comissao";   // an invoice the agency issued stays income
         Object.assign(f, {family: "property", doc_type: keepInc ? "fatura_comissao" : uploadPreset[it.file], sure: true});
@@ -1125,7 +1210,7 @@ async function loadInboxNow() {
   if (changed && curView === "queue" && !editingQueue()) renderQueue();
   // what the program is sure about is filed at once; the rest waits in "To identify"
   const auto = Object.keys(rows).filter(fn => { const r = rows[fn]; return !r.item.reading && !r.autoTried && !r.status && !r.need.length
-    && r.f.property_id && (r.preset || (S.settings.auto_file !== false && r.f.sure)); });
+    && (r.f.property_id || r.f.rental_id) && (r.preset || (S.settings.auto_file !== false && r.f.sure)); });
   if (auto.length && !filing) { auto.forEach(fn => rows[fn].autoTried = true); await fileRows(auto, false, true); }
 }
 /* Don't redraw the list under the cursor while someone is typing in it. */
@@ -2214,6 +2299,10 @@ function renderProc() {
             <div class="muted small">${[x.tax, x.phone, x.email].filter(Boolean).map(esc).join(" | ")}</div></div>
             ${open ? `<button class="btn link" onclick="unlinkPerson(${p.id}, ${x.id}, '${x.role}')">&times;</button>` : ""}</div>`).join("") || `<p class="muted small">${t("no_people")}</p>`}
           ${open ? `<button class="btn ghost small" onclick="addPersonTo(${p.id})">+ ${t("person_add")}</button>` : ""}</div>
+        ${bizBase(p.business) === "rent" ? (() => { const rl = (S.rentals_brief || []).find(x => x.property_id === p.id);
+          return `<div class="card"><h2>${t("rt_mgmt")}</h2>${rl ? `<p class="small" style="margin:0 0 8px">${t("rt_mgmt_on").replace("{r}", esc(rl.ref))}</p>
+            <button class="btn small" onclick="openRental(${rl.id})">${t("rt_open")}</button>`
+            : `<p class="muted small" style="margin:0 0 8px">${t("rt_mgmt_help")}</p><button class="btn small" onclick="rentalForm(null, ${p.id})">${t("rt_start_mgmt")}</button>`}</div>`; })() : ""}
         <div class="card"><h2>${t("listings")}</h2>
           ${(propData.listings || []).map(l => `<div class="person"><div><b>${esc(l.portal || "")}</b> ${l.code ? `<span class="chip">${esc(l.code)}</span>` : ""}
               ${l.active ? "" : `<span class="state na">${t("lst_removed")}</span>`}
@@ -2238,6 +2327,7 @@ function renderProc() {
           ${!docs.length && !invoices.length ? `<button class="btn link" onclick="delProp(${p.id})">${t("prop_delete")}</button>` : ""}` : ""}</div>
       </div>
     </div>`;
+  fitSteps();
   if ($("stageSel")) $("stageSel").onchange = async e => { const v = e.target.value; if (!v) return;
     if (await confirmBox(t("stage_change_q").replace("{s}", stageName(v)), t("stage_change"))) moveStage(p.id, v); else e.target.value = ""; };
   const saveDates = async () => {
@@ -2492,6 +2582,9 @@ async function renderPersonPage() {
           <span class="chip">${t("role_" + pp.role)}</span> <b>${esc(pp.ref)}</b> <span class="small">${esc(p ? p.address || "" : "")}</span>
           <div class="muted small">${p ? (isOpen(p) ? esc(stageName(p.stage)) : t(p.state === "withdrawn" ? "proc_withdrawn" : "proc_done") + " " + esc(p.archived_year || "")) : ""}</div></div></div>`; }).join("")
           || `<p class="muted small">${t("pp_no_procs")}</p>`}</div>
+        ${(x.rentals || []).length ? `<div class="card"><div class="chead"><h2>${t("rentals")}</h2>${x.rentals.some(r => r.role === "owner") ? `<button class="btn ghost small" onclick="ownerReport(${x.id})">${t("rt_report")}</button>` : ""}</div>
+          ${x.rentals.map(r => `<div class="person" style="cursor:pointer" onclick="openRental(${r.id})"><div><span class="chip">${t("role_" + r.role)}</span> <b>${esc(r.ref)}</b>
+            <span class="small">${esc(r.address || "")}</span>${r.active ? "" : ` <span class="muted small">${t("rt_ended")}</span>`}</div></div>`).join("")}</div>` : ""}
         ${x.note ? `<div class="card"><h2>${t("note")}</h2><div class="small" style="white-space:pre-line">${esc(x.note)}</div></div>` : ""}</div>
     </div>`;
   $("personPage").querySelectorAll(".chips button").forEach(b => b.onclick = () => { personKind = b.dataset.k; renderPersonPage(); });
@@ -2955,7 +3048,8 @@ function renderQueue() {
   }
   const many = qSel.size > 1, tg = qTargets(), r = rows[qCur], f = r ? r.f : {};
   const same = k => tg.length && tg.every(fn => (rows[fn].f[k] || "") === (rows[tg[0]].f[k] || "")) ? (rows[tg[0]].f[k] || "") : "";
-  const pid = same("property_id"), p = propById(pid), dt = same("doc_type");
+  const pid = same("property_id"), p = propById(pid), dt = same("doc_type"), rid = +same("rental_id") || 0;
+  const rentOpts = (S.rentals_brief || []).length ? `<optgroup label="${esc(t("rentals"))}">${S.rentals_brief.map(x => `<option value="r${x.id}" ${rid === x.id ? "selected" : ""}>${esc(x.ref + " " + (x.address || ""))}${x.owner ? " | " + esc(x.owner) : ""}</option>`).join("")}</optgroup>` : "";
   const tbtn = k => `<button class="${dt === k ? "on" : ""}" data-k="${k}">${esc(propTypeName(k))}</button>`;
   const stg = p ? stagesOf(p) : (S.all_stages || []);
   const common = ["photos", "id_owner", "id_client", "despesa", "fatura_comissao", "prop_other"];
@@ -2979,7 +3073,8 @@ function renderQueue() {
           ${r && r.item.reading ? `<div class="notice">${t("reading_one")}</div>` : ""}${guess ? `<div class="muted small">${esc(guess)}</div>` : ""}
           ${r && r.status === "duplicate" ? `<div class="notice same">${t("already_filed")}</div>` : ""}${r && r.status === "error" ? `<div class="notice">${esc(r.msg || "")}</div>` : ""}`}
         <h3>${t("process")}</h3>
-        <select id="qProp" class="${pid || isInv ? "" : "warn"}" title="${isInv ? esc(t("inv_proc_help")) : ""}">${!pid && many && !isInv ? `<option value="">${t("choose_property")}</option>` : ""}${isInv ? `<option value="0" ${!pid ? "selected" : ""}>${t("inv_no_proc")}</option>` : ""}${propOptions(pid, !isInv).replace('<option value="">' + t("choose_property") + "</option>", isInv ? "" : '<option value="">' + t("choose_property") + "</option>")}${isInv ? `<option value="new">+ ${t("proc_new")}</option>` : ""}</select>
+        <select id="qProp" class="${pid || rid || isInv ? "" : "warn"}" title="${isInv ? esc(t("inv_proc_help")) : ""}">${!pid && !rid && many && !isInv ? `<option value="">${t("choose_property")}</option>` : ""}${isInv ? `<option value="0" ${!pid && !rid ? "selected" : ""}>${t("inv_no_proc")}</option>` : ""}${propOptions(rid ? null : pid, !isInv).replace('<option value="">' + t("choose_property") + "</option>", isInv ? "" : '<option value="">' + t("choose_property") + "</option>")}${rentOpts}${isInv ? `<option value="new">+ ${t("proc_new")}</option>` : ""}</select>
+        ${rid ? `<div class="muted small">${t(dt === "despesa" ? "rt_q_expense_help" : dt === "fatura_comissao" ? "rt_q_fee_help" : "rt_q_doc_help")}</div>` : ""}
 
         <h3>${t("queue_what")}</h3>
         ${isInv && !many ? `<div class="qtypes">${INV_TYPES.map(tbtn).join("")}<button data-k="">${t("inv_not_invoice")}</button></div>` : `
@@ -2993,7 +3088,8 @@ function renderQueue() {
             <div><label>NIF</label><input type="text" id="qTax" value="${esc(f.party_tax || "")}"></div>
             <div><label>${t("inv_number")}</label><input type="text" id="qNum" value="${esc(f.number || "")}"></div>
             <div><label>${t("col_date")}</label><input type="text" id="qDate" class="${f.date_auto ? "auto" : ""}" placeholder="${datePh()}" value="${esc(fmtD(f.doc_date || ""))}"></div>
-            ${dt === "despesa" ? `<div><label>${t("exp_cat")}</label><select id="qCat">${(S.exp_cats || []).map(k => `<option value="${k}" ${f.exp_cat === k ? "selected" : ""}>${esc(cats[k] || k)}</option>`).join("")}</select></div>` : "<div></div>"}
+            ${dt === "despesa" && rid ? `<div><label>${t("exp_cat")}</label><select id="qRCat"><option value="">${t("rt_cat_auto")}</option>${(S.rent_cats || []).filter(k => !["other_inc", "deposit"].includes(k)).map(k => `<option value="${k}" ${f.rent_cat === k ? "selected" : ""}>${esc(rentCatName(k))}</option>`).join("")}</select></div>`
+              : dt === "despesa" ? `<div><label>${t("exp_cat")}</label><select id="qCat">${(S.exp_cats || []).map(k => `<option value="${k}" ${f.exp_cat === k ? "selected" : ""}>${esc(cats[k] || k)}</option>`).join("")}</select></div>` : "<div></div>"}
             <div><label>${t("inv_total")} (€)</label><input type="text" id="qAmt" value="${esc(f.total || "")}"></div>
             <div><label>${t("inv_vat")} (€)</label><input type="text" id="qVat" value="${esc(f.vat || "")}"></div></div>
             ${f.source === "at_qr" ? `<div class="muted small">${t("inv_from_qr")}</div>` : ""}` : ""}
@@ -3022,14 +3118,19 @@ function renderQueue() {
     if (v === "new") { const g = tg.map(fn => rows[fn].f).find(x => x.artigo || x.descricao) || {};
       const np = await propForm({artigo: g.artigo || "", descricao: g.descricao || ""}, true); if (!np) { renderQueue(); return; }
       undoRows(t("orph_undo"), tg); tg.forEach(fn => setProp(fn, np)); renderQueue(); return; }
-    undoRows(t("orph_undo"), tg); tg.forEach(fn => setProp(fn, +v || null)); renderQueue();
+    undoRows(t("orph_undo"), tg);
+    if (v.startsWith("r")) { const rl = (S.rentals_brief || []).find(x => x.id === +v.slice(1));
+      tg.forEach(fn => { const f2 = rows[fn].f; f2.rental_id = +v.slice(1); f2.property_id = rl ? rl.property_id : null; f2.property_how = "chosen"; readyTick(rows[fn]); });
+      renderQueue(); return; }
+    tg.forEach(fn => { rows[fn].f.rental_id = null; setProp(fn, +v || null); }); renderQueue();
   };
   $("queuePage").querySelectorAll(".qtypes button").forEach(b => b.onclick = () => { undoRows(t("bulk_type"), tg); tg.forEach(fn => setDocType(fn, b.dataset.k)); renderQueue(); });
   if ($("qAllTypes")) $("qAllTypes").onclick = () => { qShowAll = !qShowAll; renderQueue(); };
   if ($("qType")) typeSearch($("qType"), $("qSug"), p, async k => { undoRows(t("bulk_type"), tg); tg.forEach(fn => setDocType(fn, k)); renderQueue(); });
   const bindF = (id, fn2) => $(id) && ($(id).onchange = fn2);
-  bindF("qAmt", e => { f.total = e.target.value; });
+  bindF("qAmt", e => { f.total = e.target.value; recheck(r); });
   bindF("qCat", e => { f.exp_cat = e.target.value; });
+  bindF("qRCat", e => { f.rent_cat = e.target.value; });
   bindF("qSup", e => { f.party_short = f.party_name = e.target.value; recheck(r); renderQueue(); });
   bindF("qTax", e => { f.party_tax = e.target.value.trim(); });
   bindF("qNum", e => { f.number = e.target.value.trim(); });
@@ -3614,13 +3715,18 @@ function renderSettings() {
         <button class="btn ghost" onclick="logoUpload()">${t(S.has_logo ? "logo_change" : "logo_add")}</button>
         ${S.has_logo ? `<button class="btn ghost" onclick="logoRemove()">${t("logo_remove")}</button>` : ""}</div></div>
     ${bizCard(s)}
+    <div class="card"><h2>${t("rt_set_title")}</h2>
+      <div class="muted small">${t("rt_set_help")}</div>
+      <label class="check" style="margin-top:8px"><input type="checkbox" id="s_rhead" ${s.report_header !== false ? "checked" : ""} onchange="api('/api/settings', {report_header: this.checked}).then(() => loadState()).then(() => toast(t('saved'))).catch(fail)"> ${t("rt_set_header")}</label>
+      <div class="actions"><button class="btn ghost" onclick="rptTpl('get')">${t("rt_tpl_get")}</button><button class="btn ghost" onclick="rptTpl('put')">${t("rt_tpl_put")}</button>
+        <button class="btn link" onclick="rptTpl('reset')">${t("rt_tpl_reset")}</button></div></div>
     ${templatesCard(s)}
     <div class="card"><h2>${t("set_custom_types")}</h2>
       ${(s.custom_types || []).length ? (s.custom_types || []).map(c => `<div class="person"><div><b>${esc(c.name)}</b> <span class="muted small">${esc(c.stage ? stageName(c.stage) : t("type_any_stage"))}</span></div>
         <button class="btn link" onclick="removeType('${c.key}')">&times;</button></div>`).join("") : `<p class="muted small">${t("set_custom_none")}</p>`}
       <div class="muted small" style="margin-top:6px">${t("set_custom_help")}</div></div>
     <div class="card"><h2>${t("set_props")}</h2>
-      <div class="grid3">
+      <div class="grid2">
         <div><label>${t("set_alert_days")}</label><input type="number" id="s_alert" min="0" max="365" value="${esc(s.alert_days || 30)}"></div>
         <div><label>${t("set_prop_pattern")}</label><input type="text" id="s_ppat" value="${esc(s.prop_name_pattern || "{type}_{ref}_{date}")}"></div>
         <div><label>${t("set_users")}</label><input type="text" id="s_users" value="${esc((s.users || []).join(", "))}" placeholder="${esc(t("set_users_ph"))}"></div>
@@ -3743,6 +3849,14 @@ function templatesCard(s) {
       <button class="btn ghost" onclick="registerXlsx()">${t("tp_register")}</button>
       ${T.some(x => x.id === "cmi_oficial") ? "" : `<button class="btn ghost" onclick="cmiRestore()">${t("cmi_restore")}</button>`}</div>
     <p class="muted small">${t("tp_cmi_help")}</p></div>`;
+}
+async function rptTpl(what) {
+  if (what === "get") { try { const x = await api("/api/report-template", {}); if (x.path) toast(t("saved_to").replace("{p}", x.path)); } catch (e) { fail(e); } return; }
+  if (what === "reset") { if (!await confirmBox(t("rt_tpl_reset_q"), t("rt_tpl_reset"))) return; try { await api("/api/report-template", {reset: true}); toast(t("saved")); } catch (e) { fail(e); } return; }
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".docx";
+  inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const fd = new FormData(); fd.append("file", f);
+    try { const r = await fetch("/api/report-template", {method: "POST", body: fd}); const j = await r.json(); if (!r.ok) throw new Error(j.error || "err_tpl_docx"); toast(t("rt_tpl_saved")); } catch (e) { fail(e); } };
+  inp.click();
 }
 function logoUpload() {
   const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".png,.jpg,.jpeg,.webp";
@@ -4028,6 +4142,231 @@ async function renderReports() {
     if (x.path) toast(t("saved_to").replace("{p}", x.path)); } catch (e) { fail(e); } };
 }
 
+/* ---------------------------------------------------------------- managed rentals (V4.1)
+   Rendas: the rentals the agency looks after for owners. Each month's rent (paid, partly paid, late), the owner's
+   expenses paid by the agency, the documents, and the report to the owner (Word and PDF, with the agency's header).
+   The rent and the owner's expenses are the owner's money: only the agency's fee invoices count in Faturas and Relatórios. */
+let RT = {q: "", owner: "", ended: false}, curRental = null, rentalData = null;
+const rtStateTxt = k => t("ms_" + k);
+function rentCatName(k) { return t("rc_" + k); }
+function rentalLabel(r) { return `${r.ref} ${r.address || ""}`.trim(); }
+async function renderRentals() {
+  let j; try { j = await api(`/api/rentals?q=${encodeURIComponent(RT.q)}&owner=${RT.owner}&ended=${RT.ended ? 1 : 0}`); } catch (e) { fail(e); return; }
+  const list = j.rentals, cur = new Date().toISOString().slice(0, 7);
+  const dueNow = list.filter(r => r.active).reduce((a, r) => a + num(r.rent), 0);
+  const owed = list.reduce((a, r) => a + (r.owed || 0), 0), late = list.filter(r => r.late).length;
+  const leaseTxt = r => r.lease_alert === "notice" ? `<span class="ms late">${t("rt_notice_soon")}</span>` : r.lease_alert === "end" ? `<span class="ms partial">${t("rt_end_soon")}</span>`
+    : r.lease_alert === "ended" ? `<span class="ms partial">${t("rt_lease_over")}</span>` : "";
+  $("rentalsPage").innerHTML = `<div class="card wide"><div class="chead"><h2>${t("rentals")} <span class="muted">${list.length}</span></h2>
+      <span><button class="btn" onclick="rentalForm()">+ ${t("rt_new")}</button>
+      <button class="btn ghost" onclick="ownerReport()" ${j.owners.length ? "" : "disabled"}>${t("rt_report")}</button></span></div>
+    <div class="filters" style="padding:0 0 12px;border:0">
+      <input type="text" id="rtQ" value="${esc(RT.q)}" placeholder="${esc(t("rt_search"))}">
+      <select id="rtO"><option value="">${t("rt_all_owners")}</option>${j.owners.map(o => `<option value="${o.id}" ${String(RT.owner) === String(o.id) ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>
+      <label class="check" style="margin:0;white-space:nowrap"><input type="checkbox" id="rtE" ${RT.ended ? "checked" : ""}> ${t("rt_show_ended")}</label></div>
+    <div class="money"><div><label>${t("rt_rents_month")}</label><b>${fmtMoney(dueNow) || "0,00"} €</b></div>
+      <div><label>${t("rt_late_count")}</label><b class="${late ? "neg" : ""}">${late}</b></div>
+      <div><label>${t("rt_owed")}</label><b class="${owed > 0 ? "neg" : ""}">${fmtMoney(owed) || "0,00"} €</b></div>
+      <div><label>${t("rt_leases_alert")}</label><b>${list.filter(r => ["end", "notice"].includes(r.lease_alert)).length}</b></div></div>
+    ${list.length ? `<div class="tablewrap"><table class="list"><thead><tr><th>${t("rt_ref")}</th><th>${t("rt_property")}</th><th>${t("rt_owner")}</th><th>${t("rt_tenant")}</th>
+        <th style="text-align:right">${t("rt_rent")}</th><th>${t("rt_this_month")}</th><th style="text-align:right">${t("rt_owed")}</th><th>${t("rt_lease_to")}</th></tr></thead><tbody>
+      ${list.map(r => `<tr class="r" onclick="openRental(${r.id})"><td><b>${esc(r.ref)}</b>${r.active ? "" : ` <span class="chip">${t("rt_ended")}</span>`}</td>
+        <td class="wrap">${esc(r.address)}${r.place ? `<div class="muted small">${esc(r.place)}</div>` : ""}</td><td class="wrap">${esc(r.owner || "")}</td><td class="wrap">${esc(r.tenant || "") || `<span class="muted">-</span>`}</td>
+        <td class="num">${fmtMoney(r.rent)} €</td><td>${r.this_month ? `<span class="ms ${r.this_month}">${rtStateTxt(r.this_month)}</span>` : ""}${r.late > (r.this_month && r.this_month.includes("late") ? 1 : 0) ? ` <span class="muted small">(${r.late} ${t("rt_months_late")})</span>` : ""}</td>
+        <td class="num">${r.owed > 0 ? `<b class="neg">${fmtMoney(r.owed)} €</b>` : ""}</td>
+        <td class="small">${r.end_date ? esc(fmtD(r.end_date)) : `<span class="muted">-</span>`} ${leaseTxt(r)}</td></tr>`).join("")}</tbody></table></div>`
+      : `<p class="muted small">${t(RT.q || RT.owner ? "rt_none_match" : "rt_none")}</p>`}
+    <p class="muted small" style="margin-top:10px">${t("rt_help")}</p></div>`;
+  $("rtQ").onchange = e => { RT.q = e.target.value; renderRentals(); };
+  $("rtO").onchange = e => { RT.owner = e.target.value; renderRentals(); };
+  $("rtE").onchange = e => { RT.ended = e.target.checked; renderRentals(); };
+}
+function openRental(id) { curRental = id; show("rental"); }
+async function renderRental() {
+  if (!curRental) { show("rentals"); return; }
+  try { rentalData = await api("/api/rentals/" + curRental); } catch (e) { fail(e); show("rentals"); return; }
+  const r = rentalData, y = new Date().getFullYear(), cur = new Date().toISOString().slice(0, 7);
+  const yearMonths = r.months.filter(m => m.period.startsWith(String(y)));
+  const recY = yearMonths.reduce((a, m) => a + num(m.paid), 0);
+  const owed = r.months.filter(m => ["late", "partial_late"].includes(m.state)).reduce((a, m) => a + num(m.due) - num(m.paid), 0);
+  const expY = r.moves.filter(m => m.kind === "expense" && m.mdate.startsWith(String(y))).reduce((a, m) => a + num(m.amount), 0);
+  const fee = r.fee_kind === "pct" ? `${fmtMoney(r.fee_value).replace(/[,.]00$/, "")}% ${t("rt_fee_of_rent")}` : r.fee_kind === "fixed" ? `${fmtMoney(r.fee_value)} € ${t("rt_per_month")}` : t("rt_fee_none");
+  const person = x => x ? `<a href="#" onclick="openPerson(${x.id});return false">${esc(x.name)}</a>${x.phone ? ` <span class="muted small">${esc(x.phone)}</span>` : ""}` : `<span class="muted">-</span>`;
+  const lib = S.library.replace(/[\\/]+$/, "");
+  const abs = rel => lib + (lib.includes("\\") ? "\\" + rel.replace(/\//g, "\\") : "/" + rel);
+  $("rentalPage").innerHTML = `<div class="phead"><a href="#" onclick="show('rentals');return false" class="muted">&larr; ${t("rentals")}</a>
+      <h1 class="ptitle">${esc(r.ref)}</h1><span class="muted">${esc(r.address)}${r.place ? ", " + esc(r.place) : ""}</span>
+      ${r.active ? "" : `<span class="chip">${t("rt_ended")}</span>`}${r.lease_alert === "notice" ? `<span class="ms late">${t("rt_notice_soon")}</span>` : r.lease_alert === "end" ? `<span class="ms partial">${t("rt_end_soon")}</span>` : ""}
+      <span style="flex:1"></span>
+      <button class="btn" onclick="ownerReport(${r.owner_id || 0})">${t("rt_report")}</button>
+      <button class="btn ghost" onclick="rentalForm(rentalData)">${t("edit")}</button>
+      <button class="btn ghost" onclick="rentalDocs(${r.id})">+ ${t("rt_add_docs")}</button></div>
+    <div class="money"><div><label>${t("rt_rent")}</label><b>${fmtMoney(r.rent)} €</b></div>
+      <div><label>${t("rt_received_year").replace("{y}", y)}</label><b>${fmtMoney(recY) || "0,00"} €</b></div>
+      <div><label>${t("rt_owed")}</label><b class="${owed > 0 ? "neg" : ""}">${fmtMoney(owed) || "0,00"} €</b></div>
+      <div><label>${t("rt_expenses_year").replace("{y}", y)}</label><b>${fmtMoney(expY) || "0,00"} €</b></div></div>
+    <div class="rgrid">
+      <div><div class="card"><div class="chead"><h2>${t("rt_rents")}</h2><span class="muted small">${t("rt_due_day").replace("{d}", r.due_day)}</span></div>
+        ${r.months.length ? `<table class="list"><thead><tr><th>${t("rt_month")}</th><th style="text-align:right">${t("rt_rent")}</th><th style="text-align:right">${t("rt_paid")}</th><th>${t("col_date")}</th><th>${t("rt_receipt")}</th><th>${t("rt_state")}</th><th></th></tr></thead><tbody>
+          ${r.months.map(m => `<tr class="r" onclick="rentMonth('${m.period}')"><td>${esc(monthName(m.period))}</td><td class="num">${fmtMoney(m.due)}</td><td class="num">${m.paid ? fmtMoney(m.paid) : ""}</td>
+            <td class="small">${esc(fmtD(m.paid_date || ""))}</td><td>${num(m.paid) ? (m.receipt ? `<span class="ms paid">${t("yes")}</span>` : `<span class="ms partial">${t("rt_no_receipt")}</span>`) : ""}</td>
+            <td><span class="ms ${m.state}">${rtStateTxt(m.state)}</span></td>
+            <td style="text-align:right">${["late", "due", "partial", "partial_late"].includes(m.state) && r.active ? `<button class="btn ghost small" onclick="event.stopPropagation();rentPaid('${m.period}')">${t("rt_mark_paid")}</button>` : ""}</td></tr>`).join("")}</tbody></table>`
+          : `<p class="muted small">${t("rt_no_months")}</p>`}
+        <p class="muted small" style="margin-top:8px">${t("rt_receipt_help")}</p></div></div>
+      <div>
+        <div class="card"><div class="chead"><h2>${t("rt_moves")}</h2><span><button class="btn ghost small" onclick="rentMove('expense')">+ ${t("rt_expense")}</button>
+            <button class="btn ghost small" onclick="rentMove('income')">+ ${t("rt_other_income")}</button></span></div>
+          ${r.moves.length ? `<table class="list"><tbody>${r.moves.map(m => `<tr class="r" onclick="rentMove('${m.kind}', ${m.id})"><td class="small">${esc(fmtD(m.mdate))}</td>
+            <td class="wrap"><span class="kdot ${m.kind}"></span>${esc(rentCatName(m.category))}${m.description ? `<div class="muted small">${esc(m.description)}</div>` : ""}</td>
+            <td class="num">${m.kind === "expense" ? "- " : ""}${fmtMoney(m.amount)} €</td>
+            <td style="text-align:right">${m.doc_id ? `<button class="btn link" onclick="event.stopPropagation();previewDoc(${m.doc_id})">${t("view")}</button>` : ""}</td></tr>`).join("")}</tbody></table>`
+            : `<p class="muted small">${t("rt_no_moves")}</p>`}
+          <p class="muted small" style="margin-top:8px">${t("rt_moves_help")}</p></div>
+        <div class="card"><h2>${t("rt_lease")}</h2><div class="kv">
+          <span>${t("rt_owner")}</span><span>${person(r.owner)}</span><span>${t("rt_tenant")}</span><span>${person(r.tenant)}</span>
+          <span>${t("rt_period")}</span><span>${esc(fmtD(r.start))}${r.end_date ? " &rarr; " + esc(fmtD(r.end_date)) : ""}</span>
+          ${r.end_date ? `<span>${t("rt_notice")}</span><span>${t("rt_notice_days").replace("{n}", r.notice_days)}</span>` : ""}
+          ${r.deposit ? `<span>${t("rt_deposit")}</span><span>${fmtMoney(r.deposit)} €</span>` : ""}
+          <span>${t("rt_fee")}</span><span>${esc(fee)}${num(r.fee_vat) && r.fee_kind !== "none" ? " + IVA " + esc(fmtMoney(r.fee_vat).replace(/[,.]00$/, "")) + "%" : ""}</span>
+          <span>${t("rt_money_flow")}</span><span>${t(r.rent_to_me ? "rt_to_me" : "rt_to_owner")}</span>
+          ${r.process ? `<span>${t("process")}</span><span><a href="#" onclick="openProc(${r.process.id});return false">${esc(r.process.ref)}</a></span>` : ""}
+          ${r.note ? `<span>${t("notes")}</span><span class="wrap">${esc(r.note)}</span>` : ""}</div></div>
+        <div class="card"><h2>${t("rt_docs")} <span class="muted">${r.docs.length}</span></h2>
+          ${r.docs.length ? `<table class="list"><tbody>${r.docs.map(d => `<tr class="r" onclick="previewDoc(${d.id})"><td>${esc(d.family === "invoice" ? t("rt_fee_invoice") : propTypeName(d.doc_type))}</td>
+            <td class="muted small wrap">${esc(d.party_name || "")}</td><td class="small">${esc(fmtD(d.doc_date))}</td></tr>`).join("")}</tbody></table>` : `<p class="muted small">${t("rt_no_docs")}</p>`}</div>
+        <div class="card"><h2>${t("rt_reports_sent")}</h2>
+          ${r.reports.length ? `<table class="list"><tbody>${r.reports.map(x => `<tr><td><b>${String(x.number).padStart(3, "0")}/${x.year}</b></td>
+            <td class="small">${esc(fmtD(x.date_from))} - ${esc(fmtD(x.date_to))}</td>
+            <td style="text-align:right;white-space:nowrap"><button class="btn link" onclick="api('/api/open', {path: ${esc(JSON.stringify(abs(x.rel_pdf)))}}).catch(fail)">PDF</button>
+              <button class="btn link" onclick="api('/api/open', {path: ${esc(JSON.stringify(abs(x.rel_docx)))}}).catch(fail)">Word</button></td></tr>`).join("")}</tbody></table>`
+            : `<p class="muted small">${t("rt_no_reports")}</p>`}</div>
+        <div class="actions" style="margin-top:0"><button class="btn link" onclick="api('/api/open', {path: ${esc(JSON.stringify(abs(r.folder || "")))}}).catch(fail)">${t("show_folder")}</button>
+          <button class="btn link" onclick="rentalEnd(${r.id}, ${r.active ? "true" : "false"})">${t(r.active ? "rt_end" : "rt_reopen")}</button></div>
+      </div></div>`;
+}
+function monthName(p) { const M = t("months"); return `${M[+p.slice(5, 7) - 1]} ${p.slice(0, 4)}`; }
+async function rentPaid(period) {
+  const m = rentalData.months.find(x => x.period === period); if (!m) return;
+  try { await api(`/api/rentals/${curRental}/month/${period}`, {paid: m.due, paid_date: new Date().toISOString().slice(0, 10)}); await loadState(); renderRental(); toast(t("rt_paid_ok")); } catch (e) { fail(e); }
+}
+function rentMonth(period) {
+  const m = rentalData.months.find(x => x.period === period); if (!m) return;
+  modal(`<h2>${esc(monthName(period))}</h2>
+    <div class="grid2"><div><label>${t("rt_rent")} (€)</label><input type="text" id="rm_due" value="${esc(m.due || "")}"></div>
+      <div><label>${t("rt_paid")} (€)</label><input type="text" id="rm_paid" value="${esc(m.paid || "")}"></div>
+      <div><label>${t("rt_paid_date")}</label><input type="text" id="rm_date" placeholder="${datePh()}" value="${esc(fmtD(m.paid_date || ""))}"></div>
+      <div><label>&nbsp;</label><label class="check" style="margin:8px 0 0"><input type="checkbox" id="rm_rec" ${m.receipt ? "checked" : ""}> ${t("rt_receipt_issued")}</label></div></div>
+    <label>${t("notes")}</label><input type="text" id="rm_note" value="${esc(m.note || "")}">
+    <div class="actions"><button class="btn" id="rm_ok">${t("save")}</button><button class="btn ghost" onclick="closeModal()">${t("cancel")}</button><span class="status bad" id="rm_err"></span></div>`);
+  $("rm_ok").onclick = async () => {
+    const d = $("rm_date").value.trim();
+    try { await api(`/api/rentals/${curRental}/month/${period}`, {due: $("rm_due").value, paid: $("rm_paid").value, paid_date: d ? parseD(d) || "x" : "", receipt: $("rm_rec").checked, note: $("rm_note").value});
+      closeModal(); await loadState(); renderRental(); } catch (e) { $("rm_err").textContent = t(e.message); }
+  };
+}
+function rentMove(kind, id) {
+  const m = id ? rentalData.moves.find(x => x.id === id) : {kind, mdate: new Date().toISOString().slice(0, 10), category: kind === "income" ? "other_inc" : "condominium", amount: "", description: ""};
+  const cats = (S.rent_cats || []).filter(k => kind === "income" ? ["other_inc", "deposit"].includes(k) : !["other_inc", "deposit"].includes(k));
+  modal(`<h2>${t(kind === "income" ? "rt_other_income" : "rt_expense")}</h2>
+    <div class="grid2"><div><label>${t("col_date")}</label><input type="text" id="mv_d" placeholder="${datePh()}" value="${esc(fmtD(m.mdate))}"></div>
+      <div><label>${t("rt_amount")} (€)</label><input type="text" id="mv_a" value="${esc(m.amount || "")}"></div></div>
+    <label>${t("exp_cat")}</label><select id="mv_c">${cats.map(k => `<option value="${k}" ${m.category === k ? "selected" : ""}>${esc(rentCatName(k))}</option>`).join("")}</select>
+    <label>${t("rt_desc")}</label><input type="text" id="mv_t" value="${esc(m.description || "")}">
+    ${!id && kind === "expense" ? `<p class="muted small">${t("rt_move_file_help")}</p>` : ""}
+    <div class="actions"><button class="btn" id="mv_ok">${t("save")}</button>
+      ${!id && kind === "expense" ? `<button class="btn ghost" onclick="closeModal();rentalDocs(${curRental}, 'despesa')">${t("rt_with_invoice")}</button>` : ""}
+      ${id ? `<button class="btn ghost" id="mv_del">${t("remove")}</button>` : ""}
+      <button class="btn ghost" onclick="closeModal()">${t("cancel")}</button><span class="status bad" id="mv_err"></span></div>`);
+  $("mv_ok").onclick = async () => {
+    const body = {kind, mdate: parseD($("mv_d").value) || "x", amount: $("mv_a").value, category: $("mv_c").value, description: $("mv_t").value};
+    try { if (id) await api("/api/rental-moves/" + id, body); else await api(`/api/rentals/${curRental}/moves`, body); closeModal(); renderRental(); } catch (e) { $("mv_err").textContent = t(e.message); }
+  };
+  if ($("mv_del")) $("mv_del").onclick = async () => { try { await api("/api/rental-moves/" + id, {remove: true}); closeModal(); renderRental(); } catch (e) { fail(e); } };
+}
+function rentalDocs(rid, preset) {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.multiple = true; inp.accept = ".pdf,.jpg,.jpeg,.png,.tif,.tiff,.heic,.heif,.webp,.docx";
+  inp.onchange = () => { if (inp.files.length) upload(inp.files, null, preset || "", rid); };
+  inp.click();
+}
+async function rentalEnd(id, on) {
+  if (on && !await confirmBox(t("rt_end_q"), t("rt_end"))) return;
+  try { await api(`/api/rentals/${id}/end`, {on}); await loadState(); renderRental(); } catch (e) { fail(e); }
+}
+async function rentalForm(r, fromPid) {
+  r = r ? Object.assign({}, r) : {due_day: 8, notice_days: 120, fee_kind: "pct", fee_value: "", fee_vat: "23", rent_to_me: 1};
+  if (fromPid) { try { Object.assign(r, await api("/api/rentals/from-process/" + fromPid)); } catch (e) {} }
+  let people = []; try { people = await api("/api/people"); people = people.people || people; } catch (e) {}
+  const P = (S.properties || []).filter(p => bizBase(p.business) === "rent");
+  const pOpts = (sel, none) => `<option value="">${none}</option>` + people.map(x => `<option value="${x.id}" ${String(sel || "") === String(x.id) ? "selected" : ""}>${esc(x.name)}${x.tax ? " (" + esc(x.tax) + ")" : ""}</option>`).join("") + `<option value="new">+ ${t("person_new")}</option>`;
+  modal(`<h2>${t(r.id ? "rt_edit" : "rt_new")}</h2>
+    <div class="grid2"><div><label>${t("rt_owner")} *</label><select id="rf_o">${pOpts(r.owner_id || (r.owner && r.owner.id), t("choose"))}</select></div>
+      <div><label>${t("rt_tenant")}</label><select id="rf_t">${pOpts(r.tenant_id || (r.tenant && r.tenant.id), "-")}</select></div></div>
+    <div class="grid2"><div><label>${t("address")} *</label><input type="text" id="rf_a" value="${esc(r.address || "")}"></div>
+      <div><label>${t("place")}</label><input type="text" id="rf_p" value="${esc(r.place || "")}"></div></div>
+    <div class="grid3"><div><label>${t("rt_rent")} (€) *</label><input type="text" id="rf_r" value="${esc(r.rent || "")}"></div>
+      <div><label>${t("rt_due_day_l")}</label><input type="number" min="1" max="28" id="rf_dd" value="${esc(r.due_day || 8)}"></div>
+      <div><label>${t("rt_deposit")} (€)</label><input type="text" id="rf_dep" value="${esc(r.deposit || "")}"></div>
+      <div><label>${t("rt_start")} *</label><input type="text" id="rf_s" placeholder="${datePh()}" value="${esc(fmtD(r.start || ""))}"></div>
+      <div><label>${t("rt_end_date")}</label><input type="text" id="rf_e" placeholder="${datePh()}" value="${esc(fmtD(r.end_date || ""))}"></div>
+      <div><label>${t("rt_notice_l")}</label><input type="number" min="0" id="rf_n" value="${esc(r.notice_days ?? 120)}"></div></div>
+    <div class="grid3"><div><label>${t("rt_fee")}</label><select id="rf_fk"><option value="pct" ${r.fee_kind === "pct" ? "selected" : ""}>${t("rt_fee_pct")}</option>
+        <option value="fixed" ${r.fee_kind === "fixed" ? "selected" : ""}>${t("rt_fee_fixed")}</option><option value="none" ${r.fee_kind === "none" ? "selected" : ""}>${t("rt_fee_none")}</option></select></div>
+      <div><label id="rf_fvl">${t(r.fee_kind === "fixed" ? "rt_fee_eur" : "rt_fee_pct_v")}</label><input type="text" id="rf_fv" value="${esc(r.fee_value || "")}"></div>
+      <div><label>${t("rt_fee_vat")}</label><input type="text" id="rf_fvat" value="${esc(r.fee_vat ?? "23")}"></div></div>
+    <div class="grid2"><div><label>${t("rt_money_flow")}</label><select id="rf_flow"><option value="1" ${r.rent_to_me ? "selected" : ""}>${t("rt_to_me")}</option><option value="0" ${r.rent_to_me ? "" : "selected"}>${t("rt_to_owner")}</option></select></div>
+      <div><label>${t("process")} <span class="muted">(${t("optional")})</span></label><select id="rf_pr"><option value="">-</option>${P.map(p => `<option value="${p.id}" ${String(r.property_id || "") === String(p.id) ? "selected" : ""}>${esc(p.ref)}</option>`).join("")}</select></div></div>
+    <label>${t("notes")}</label><input type="text" id="rf_note" value="${esc(r.note || "")}">
+    <div class="actions"><button class="btn" id="rf_ok">${t("save")}</button><button class="btn ghost" onclick="closeModal()">${t("cancel")}</button><span class="status bad" id="rf_err"></span></div>`, "wide");
+  $("rf_fk").onchange = e => { $("rf_fvl").textContent = t(e.target.value === "fixed" ? "rt_fee_eur" : "rt_fee_pct_v"); };
+  ["rf_o", "rf_t"].forEach(id => $(id).onchange = async e => {
+    if (e.target.value !== "new") return;
+    const name = prompt(t("person_name")); if (!name || !name.trim()) { e.target.value = ""; return; }
+    try { const x = await api("/api/people", {name: name.trim()}); const o = document.createElement("option"); o.value = x.id; o.textContent = name.trim();
+      ["rf_o", "rf_t"].forEach(k => $(k).insertBefore(o.cloneNode(true), $(k).lastElementChild)); e.target.value = x.id; } catch (er) { fail(er); e.target.value = ""; }
+  });
+  $("rf_ok").onclick = async () => {
+    const d = v => { v = v.trim(); return v ? parseD(v) || "x" : ""; };
+    const body = {id: r.id || null, owner_id: +$("rf_o").value || null, tenant_id: +$("rf_t").value || null, address: $("rf_a").value, place: $("rf_p").value,
+      rent: $("rf_r").value, due_day: +$("rf_dd").value || 8, deposit: $("rf_dep").value, start: d($("rf_s").value), end_date: d($("rf_e").value),
+      notice_days: $("rf_n").value, fee_kind: $("rf_fk").value, fee_value: $("rf_fv").value, fee_vat: $("rf_fvat").value, rent_to_me: $("rf_flow").value === "1",
+      property_id: +$("rf_pr").value || null, note: $("rf_note").value, ref: r.ref || ""};
+    try { const x = await api("/api/rentals", body); closeModal(); await loadState(); toast(t("saved")); openRental(x.id); } catch (e) { $("rf_err").textContent = t(e.message); }
+  };
+}
+/* The report to an owner: every rental of theirs over a month, a quarter, a year or any dates. Word and PDF. */
+async function ownerReport(ownerId) {
+  let j; try { j = await api("/api/rentals?ended=1"); } catch (e) { fail(e); return; }
+  if (!j.owners.length) { toast(t("rt_none"), true); return; }
+  const now = new Date(), y = now.getFullYear(), pm = now.getMonth() === 0 ? 12 : now.getMonth(), py = now.getMonth() === 0 ? y - 1 : y;
+  modal(`<h2>${t("rt_report")}</h2>
+    <label>${t("rt_owner")}</label><select id="or_o">${j.owners.map(o => `<option value="${o.id}" ${String(ownerId || "") === String(o.id) ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>
+    <div class="grid2"><div><label>${t("rt_year")}</label><select id="or_y">${yearOpts(py)}</select></div><div><label>${t("rt_period")}</label><select id="or_p">${periodOpts(pm)}</select></div></div>
+    <div id="or_sum" class="money" style="margin-top:12px"></div>
+    <label>${t("rt_report_note")}</label><textarea id="or_n" rows="2" placeholder="${esc(t("rt_report_note_ph"))}"></textarea>
+    <label class="check"><input type="checkbox" id="or_att"> ${t("rt_attach")}</label>
+    <div class="actions"><button class="btn" id="or_ok">${t("rt_make_report")}</button><button class="btn ghost" onclick="closeModal()">${t("cancel")}</button><span class="status bad" id="or_err"></span></div>`, "wide");
+  const range = () => { const yy = +$("or_y").value, p = $("or_p").value, last = m => new Date(yy, m, 0).getDate();
+    if (p === "all") return [`${yy}-01-01`, `${yy}-12-31`];
+    if (String(p).startsWith("q")) { const q = +p.slice(1), m0 = (q - 1) * 3 + 1; return [`${yy}-${p2(m0)}-01`, `${yy}-${p2(m0 + 2)}-${last(m0 + 2)}`]; }
+    return [`${yy}-${p2(p)}-01`, `${yy}-${p2(p)}-${last(+p)}`]; };
+  const sum = async () => { const [a, b] = range();
+    try { const s = await api(`/api/owner-statement?owner=${$("or_o").value}&from=${a}&to=${b}`), T = s.totals;
+      $("or_sum").innerHTML = s.rentals.length ? `<div><label>${t("rt_received")}</label><b>${fmtMoney(T.received)} €</b></div><div><label>${t("rt_expenses")}</label><b>${fmtMoney(T.expenses)} €</b></div>
+        <div><label>${t("rt_fee")}</label><b>${fmtMoney(T.fee + T.fee_vat)} €</b></div><div><label>${t(s.rent_to_me ? "rt_to_transfer" : "rt_balance")}</label><b class="${T.result < 0 ? "neg" : ""}">${fmtMoney(T.result)} €</b></div>`
+        : `<div><label>${t("rt_report")}</label><b class="small">${t("rt_no_rentals_period")}</b></div>`;
+      $("or_ok").disabled = !s.rentals.length; } catch (e) { $("or_sum").innerHTML = ""; } };
+  ["or_o", "or_y", "or_p"].forEach(id => $(id).onchange = sum); sum();
+  $("or_ok").onclick = async () => { const [a, b] = range(); $("or_ok").disabled = true;
+    try { const x = await api("/api/owner-report", {owner: +$("or_o").value, from: a, to: b, note: $("or_n").value, attach: $("or_att").checked});
+      modal(`<h2>${t("rt_report_done").replace("{n}", x.number)}</h2><p class="muted small" style="word-break:break-all">${esc(x.pdf)}</p>
+        <div class="actions"><button class="btn" onclick="api('/api/open', {path: ${esc(JSON.stringify(x.pdf_abs))}}).catch(fail)">${t("rt_open_pdf")}</button>
+          <button class="btn ghost" onclick="api('/api/open', {path: ${esc(JSON.stringify(x.docx_abs))}}).catch(fail)">${t("rt_open_word")}</button>
+          <button class="btn ghost" onclick="api('/api/open', {path: ${esc(JSON.stringify(x.pdf_abs))}, reveal: true}).catch(fail)">${t("show_folder")}</button>
+          <button class="btn ghost" onclick="closeModal()">OK</button></div>`);
+      if (curView === "rental") renderRental(); } catch (e) { $("or_err").textContent = t(e.message); $("or_ok").disabled = false; } };
+}
 /* Contratos: every contract and form made, with or without a process. A new one can start here before any process
    exists; one made without a process can be given to one later. */
 let cpQ = "", cpF = "all";

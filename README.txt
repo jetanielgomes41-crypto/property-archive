@@ -146,6 +146,18 @@ per process and per category, and VAT per quarter (charged minus paid).
 Export to Excel. The VAT figure is an estimate for the accountant: IVA and
 Seguranca Social returns are filed on the government portals.
 
+MANAGED RENTALS (RENDAS TAB)
+Rentals the agency looks after for owners. Start one from a rental process
+("Começar gestão") or with "Novo arrendamento gerido". Each month's rent is
+marked paid, partly paid or late; the electronic rent receipt is issued by the
+landlord on Portal das Finanças, the program only records that it was issued.
+Expenses paid for the owner (condominium, repairs, insurance, IMI...) are added
+by hand or as invoices (the QR code is read). "Relatório ao proprietário" makes
+one numbered report per owner and period, in Word and PDF, with the agency's
+header, in Arrendamentos geridos/Relatórios/<owner>. The report's wording and
+look come from a Word template: Settings > Rentals. Rent and the owner's
+expenses are the owner's money and never count as the agency's income or costs.
+
 VIEWING
 Click any document: it opens large. The arrows (on screen or on the
 keyboard) go through the list it was opened from: all the photos of the

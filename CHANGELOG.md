@@ -4,6 +4,20 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V4.1.0
+Main: Managed rentals and owner reports
+Install: Windows: double-click the Setup file, or drop the UPDATE zip onto the window. Mac: update file. Archive and data stay
+- New Rendas tab: every rental the agency looks after for owners. Rent of each month (paid, partly paid, late), with an alert when rent is late and when a lease is close to its end or its notice date. The tab shows how many rentals have rent in arrears
+- Each rental has its page: the rent month by month ("Paga" marks it paid today; a click on a month changes amount, date and whether the receipt was issued), the owner's expenses and other income, the lease (owner, tenant, dates, deposit, fee, who receives the rent), its documents and the reports sent
+- Owner report: choose the owner and the month, quarter or year. One numbered report for all of that owner's rentals: rent, expenses, management fee and VAT, and the amount to transfer (or what the owner owes, when the tenant pays the owner directly). Made in Word and PDF with the agency's header (logo on the left, contacts on the right), kept in Arrendamentos geridos/Relatórios/<owner>. The expense invoices can be added at the end of the PDF
+- The report comes from a Word template in Settings > Rentals: download it, change wording, fonts or colours in Word, put it back. The fields in square brackets are filled in by the program
+- A rental process has "Começar gestão": the managed rental starts with the owner, tenant, address and rent of the process. A rental can also be created without a process
+- Documents of a rental (lease, condominium or repair invoices, proof of payment) go to the rental's folder. An invoice of an expense is read (QR code) and becomes an expense of the rental. In To identify, the rentals are in the same list as the processes
+- Rent and the owner's expenses are the owner's money: they do not count in Faturas or Relatórios and do not go to the accountant. The management fee invoice, issued in the certified program, is the agency's income and can be linked to the rental
+- People: an owner's or tenant's page lists their rentals, with the owner report button
+- Layout: the top bar and the steps of a process fit any screen size without wrapping or hiding a tab. Faturas, Contratos and Relatórios use the full width; Settings and the accountant's page use two columns on a wide screen. Buttons, amounts and field labels no longer wrap
+- Every version is now checked at six screen sizes (1024x640 to 2560x1440) before it is published
+
 ## V4.0.0
 Main: Invoices and reports in the program
 Install: Windows: double-click the Setup file, or drop the UPDATE zip onto the window. Mac: update file. Archive and data stay

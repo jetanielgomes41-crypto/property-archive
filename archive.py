@@ -63,7 +63,7 @@ app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024 * 1024     # V3.2: videos dro
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "4.0.0"
+APP_VERSION = "4.1.0"
 read_cache = {}
 uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
@@ -210,7 +210,18 @@ def property_state(s):
             "stage_tasks": {st: core.stage_tasks(s, st) for st in core.ALL_STAGES},
             "default_stage_tasks": core.STAGE_TASKS.get(lang, core.STAGE_TASKS["en"]),
             "prop_words": core.prop_words(s), "prop_words_all": core.PROP_WORDS, "prop_type_names": core.PROP_TYPE_NAMES,
-            "users": s.get("users") or [], "current_user": core.current_user(s)}
+            "users": s.get("users") or [], "current_user": core.current_user(s),
+            "rental_alerts": safe(core.rental_alerts) or {"late": 0, "lease": 0}, "rent_cats": core.RENT_MOVE_CATS,
+            "rentals_brief": safe(rentals_brief) or []}
+
+
+def rentals_brief():
+    con = core.db()
+    try:
+        return core.rows(con.execute("SELECT r.id, r.ref, r.address, r.property_id, p.name AS owner FROM rentals r "
+                                     "LEFT JOIN people p ON p.id=r.owner_id WHERE r.active=1 ORDER BY r.ref"))
+    finally:
+        con.close()
 
 
 @app.route("/api/state")
@@ -2265,6 +2276,122 @@ def invoice_save(doc_id):
         return jsonify(core.update_document(doc_id, request.get_json() or {}))
     except ValueError as e:
         return err(str(e))
+
+
+# ---------------------------------------------------------------- managed rentals (V4.1)
+
+def _rent_call(fn, *a):
+    try:
+        out = fn(*a)
+        return jsonify(out if isinstance(out, dict) else {"ok": True, "result": out})
+    except ValueError as e:
+        return err(str(e) if str(e).startswith("err_") else "err_amount")
+
+
+@app.route("/api/rentals")
+def rentals_api():
+    a = request.args
+    return jsonify(rentals=core.list_rentals(a.get("q", ""), int(a.get("owner") or 0) or None, a.get("ended") == "1"),
+                   owners=core.owners_with_rentals())
+
+
+@app.route("/api/rentals", methods=["POST"])
+def rental_save():
+    try:
+        return jsonify(id=core.save_rental(request.get_json() or {}))
+    except ValueError as e:
+        return err(str(e))
+
+
+@app.route("/api/rentals/<int:rid>")
+def rental_get(rid):
+    return _rent_call(core.get_rental, rid)
+
+
+@app.route("/api/rentals/<int:rid>/end", methods=["POST"])
+def rental_end(rid):
+    return _rent_call(core.end_rental, rid, bool((request.get_json() or {}).get("on", True)))
+
+
+@app.route("/api/rentals/from-process/<int:pid>")
+def rental_from_process(pid):
+    return _rent_call(core.rental_from_process, pid)
+
+
+@app.route("/api/rentals/<int:rid>/month/<period>", methods=["POST"])
+def rental_month(rid, period):
+    return _rent_call(core.set_rent_month, rid, period, request.get_json() or {})
+
+
+@app.route("/api/rentals/<int:rid>/moves", methods=["POST"])
+def rental_move_add(rid):
+    return _rent_call(core.add_rental_move, rid, request.get_json() or {})
+
+
+@app.route("/api/rental-moves/<int:mid>", methods=["POST"])
+def rental_move_save(mid):
+    return _rent_call(core.update_rental_move, mid, request.get_json() or {})
+
+
+@app.route("/api/owner-statement")
+def owner_statement_api():
+    a = request.args
+    try:
+        return jsonify(core.owner_statement(int(a.get("owner") or 0), a.get("from", ""), a.get("to", "")))
+    except (ValueError, TypeError) as e:
+        return err(str(e) if str(e).startswith("err_") else "err_period")
+
+
+@app.route("/api/owner-report", methods=["POST"])
+def owner_report_api():
+    b = request.get_json() or {}
+    try:
+        r = contracts.make_owner_report(int(b.get("owner") or 0), b.get("from", ""), b.get("to", ""), str(b.get("note") or "").strip()[:2000],
+                                        bool(b.get("attach")), core.get_settings().get("ui_lang") or "pt")
+    except ValueError as e:
+        return err(str(e) if str(e).startswith("err_") else "err_period")
+    lib = core.library()
+    r["docx_abs"] = os.path.join(lib, r["docx"].replace("/", os.sep))
+    r["pdf_abs"] = os.path.join(lib, r["pdf"].replace("/", os.sep))
+    return jsonify(r)
+
+
+@app.route("/api/report-template", methods=["POST"])
+def report_template_api():
+    """Settings > Rentals: get a copy of the report template to change in Word, put a changed one back, or start again."""
+    s = core.get_settings()
+    path = contracts.report_template_path(s)
+    if request.files.get("file"):
+        f = request.files["file"]
+        data = f.read()
+        try:
+            import docx
+            d = docx.Document(io.BytesIO(data))
+            if not any("[TABELAS]" in p.text for p in d.paragraphs):
+                return err("err_tpl_tables")
+        except Exception:
+            return err("err_tpl_docx")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if os.path.exists(path):
+            core.make_writable(path)
+        with open(path, "wb") as fh:
+            fh.write(data)
+        return jsonify(ok=True)
+    b = request.get_json() or {}
+    if b.get("reset"):
+        if os.path.exists(path):
+            core.make_writable(path)
+            os.remove(path)
+        contracts.ensure_report_template()
+        return jsonify(ok=True)
+    contracts.ensure_report_template()
+    dest, e = pick_dialog("save", filename="Modelo relatorio de gestao.docx", start=downloads_dir())
+    if e == "cancelled":
+        return jsonify(cancelled=True)
+    if not dest:
+        dest = core.unique_path(downloads_dir(), "Modelo relatorio de gestao", ".docx")
+    shutil.copyfile(path, dest)
+    return jsonify(path=dest)
 
 
 @app.route("/api/reports")

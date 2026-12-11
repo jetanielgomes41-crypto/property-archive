@@ -20,6 +20,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh release create "staging-run${{ github.run_id }}" --prerelease --title "staging (temporary, deleted after the build)" --notes "temporary build files" --target "${{ github.sha }}"
+  layout:
+    # Every tab and window at six screen sizes: nothing wraps, overlaps, is cut or leaves the page half empty.
+    # A version is published only when this check passes.
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install
+        run: |
+          bash tools/get_fonts.sh
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt playwright
+          python -m playwright install --with-deps chromium
+          python tools/stamp.py
+      - name: Layout check
+        run: python tools/layout_check.py
   windows:
     needs: prepare
     runs-on: windows-latest
@@ -135,9 +157,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: gh release upload "staging-run${{ github.run_id }}" PropertyArchive-Mac.zip --clobber
   publish:
-    needs: [prepare, windows, mac, mac_retry]
-    # Published only with a Windows AND a Mac program: from the first Mac try or from the second.
-    if: ${{ always() && needs.windows.result == 'success' && (needs.mac.result == 'success' || needs.mac_retry.result == 'success') }}
+    needs: [prepare, layout, windows, mac, mac_retry]
+    # Published only with a Windows AND a Mac program (from the first Mac try or from the second), and a clean layout check.
+    if: ${{ always() && needs.layout.result == 'success' && needs.windows.result == 'success' && (needs.mac.result == 'success' || needs.mac_retry.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

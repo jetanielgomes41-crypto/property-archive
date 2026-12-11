@@ -6,6 +6,7 @@ NIF, the article of the property, the agency's AMI licence...), and the user con
 the values into the blanks of a copy and leaves every other character, clause and format exactly as written.
 """
 import io
+import json
 import os
 import re
 import shutil
@@ -1261,3 +1262,675 @@ def cmi_plan(fields):
         print("CMI: the model has", len(fields), "blanks, the plan", len(plan), flush=True)
         return [(f["source"], "") for f in fields]
     return plan
+
+
+
+# ---------------------------------------------------------------- owner report of managed rentals (V4.1)
+# Built from a Word template the agency can restyle (Settings > Rentals): its own words, fonts and layout, with
+# [NUMERO], [DATA], [PROPRIETARIO], [NIF], [PERIODO], [EMPRESA], [TABELAS] and [NOTAS] filled in. The PDF carries the same
+# words and tables, drawn by the program itself (no Word needed on the computer).
+
+RPT = {
+    "pt": {"title": "RELATÓRIO DE GESTÃO DE ARRENDAMENTO", "property": "Imóvel", "tenant": "Inquilino", "rent": "Renda mensal",
+           "ref": "Referência", "lease": "Contrato", "until": "até", "from": "desde",
+           "h_month": "Mês", "h_due": "Renda", "h_paid": "Recebido", "h_date": "Data", "h_state": "Situação", "h_receipt": "Recibo",
+           "h_desc": "Descrição", "h_value": "Valor", "rents": "Rendas", "other_in": "Outras receitas", "expenses": "Despesas",
+           "received": "Rendas recebidas", "fee": "Honorários de gestão", "fee_vat": "IVA sobre honorários", "owed": "Rendas em atraso",
+           "to_owner": "Valor a transferir ao proprietário", "owner_pays": "Valor a pagar pelo proprietário", "balance": "Saldo",
+           "total": "Resumo do período", "notes": "Observações", "none": "Sem movimentos no período.", "yes": "Sim", "no": "Não",
+           "states": {"paid": "Paga", "partial": "Parcial", "late": "Em atraso", "due": "Por receber", "partial_late": "Parcial, em atraso"},
+           "months": ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
+           "quarter": "{q}.º trimestre de {y}", "to": "{a} a {b}", "of_fee": "{v}% das rendas recebidas", "fixed_fee": "{v} € por mês",
+           "cats": {"condominium": "Condomínio", "repairs": "Reparações e manutenção", "insurance": "Seguro", "imi": "IMI e impostos",
+                    "utilities": "Água, luz, gás e comunicações", "fees": "Taxas e certidões", "other_exp": "Outra despesa",
+                    "other_inc": "Outra receita", "deposit": "Caução"},
+           "starter": ["[TITULO]", "N.º [NUMERO] | [DATA]", "", "Proprietário: [PROPRIETARIO]", "NIF: [NIF]", "Período: [PERIODO]", "",
+                       "Segue o relatório da gestão do seu arrendamento no período indicado: rendas, despesas pagas, honorários e o valor apurado.",
+                       "", "[TABELAS]", "", "[NOTAS]", "", "Com os melhores cumprimentos,", "", "[EMPRESA]"]},
+    "en": {"title": "RENTAL MANAGEMENT REPORT", "property": "Property", "tenant": "Tenant", "rent": "Monthly rent",
+           "ref": "Reference", "lease": "Lease", "until": "until", "from": "from",
+           "h_month": "Month", "h_due": "Rent", "h_paid": "Received", "h_date": "Date", "h_state": "Status", "h_receipt": "Receipt",
+           "h_desc": "Description", "h_value": "Amount", "rents": "Rents", "other_in": "Other income", "expenses": "Expenses",
+           "received": "Rent received", "fee": "Management fee", "fee_vat": "VAT on the fee", "owed": "Rent in arrears",
+           "to_owner": "Amount to transfer to the owner", "owner_pays": "Amount payable by the owner", "balance": "Balance",
+           "total": "Summary of the period", "notes": "Notes", "none": "No movements in the period.", "yes": "Yes", "no": "No",
+           "states": {"paid": "Paid", "partial": "Partial", "late": "Late", "due": "Due", "partial_late": "Partial, late"},
+           "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+           "quarter": "Q{q} {y}", "to": "{a} to {b}", "of_fee": "{v}% of rent received", "fixed_fee": "{v} € per month",
+           "cats": {"condominium": "Condominium", "repairs": "Repairs and upkeep", "insurance": "Insurance", "imi": "Property tax (IMI)",
+                    "utilities": "Water, power, gas and telecoms", "fees": "Fees and certificates", "other_exp": "Other expense",
+                    "other_inc": "Other income", "deposit": "Deposit"},
+           "starter": ["[TITULO]", "No. [NUMERO] | [DATA]", "", "Owner: [PROPRIETARIO]", "Tax number: [NIF]", "Period: [PERIODO]", "",
+                       "Please find the report on the management of your rental for the period: rent, expenses paid, fees and the resulting amount.",
+                       "", "[TABELAS]", "", "[NOTAS]", "", "Kind regards,", "", "[EMPRESA]"]},
+    "fr": {"title": "RAPPORT DE GESTION LOCATIVE", "property": "Bien", "tenant": "Locataire", "rent": "Loyer mensuel",
+           "ref": "Référence", "lease": "Bail", "until": "jusqu'au", "from": "depuis le",
+           "h_month": "Mois", "h_due": "Loyer", "h_paid": "Reçu", "h_date": "Date", "h_state": "Situation", "h_receipt": "Quittance",
+           "h_desc": "Description", "h_value": "Montant", "rents": "Loyers", "other_in": "Autres recettes", "expenses": "Dépenses",
+           "received": "Loyers reçus", "fee": "Honoraires de gestion", "fee_vat": "TVA sur honoraires", "owed": "Loyers impayés",
+           "to_owner": "Montant à virer au propriétaire", "owner_pays": "Montant dû par le propriétaire", "balance": "Solde",
+           "total": "Récapitulatif de la période", "notes": "Remarques", "none": "Aucun mouvement sur la période.", "yes": "Oui", "no": "Non",
+           "states": {"paid": "Payé", "partial": "Partiel", "late": "En retard", "due": "À recevoir", "partial_late": "Partiel, en retard"},
+           "months": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+           "quarter": "{q}e trimestre {y}", "to": "{a} à {b}", "of_fee": "{v} % des loyers reçus", "fixed_fee": "{v} € par mois",
+           "cats": {"condominium": "Copropriété", "repairs": "Réparations et entretien", "insurance": "Assurance", "imi": "Taxe foncière (IMI)",
+                    "utilities": "Eau, électricité, gaz et télécoms", "fees": "Frais et certificats", "other_exp": "Autre dépense",
+                    "other_inc": "Autre recette", "deposit": "Caution"},
+           "starter": ["[TITULO]", "N° [NUMERO] | [DATA]", "", "Propriétaire : [PROPRIETARIO]", "NIF : [NIF]", "Période : [PERIODO]", "",
+                       "Voici le rapport de gestion de votre location pour la période : loyers, dépenses payées, honoraires et montant qui en résulte.",
+                       "", "[TABELAS]", "", "[NOTAS]", "", "Avec nos meilleures salutations,", "", "[EMPRESA]"]},
+    "es": {"title": "INFORME DE GESTIÓN DE ALQUILER", "property": "Inmueble", "tenant": "Inquilino", "rent": "Renta mensual",
+           "ref": "Referencia", "lease": "Contrato", "until": "hasta", "from": "desde",
+           "h_month": "Mes", "h_due": "Renta", "h_paid": "Recibido", "h_date": "Fecha", "h_state": "Situación", "h_receipt": "Recibo",
+           "h_desc": "Descripción", "h_value": "Importe", "rents": "Rentas", "other_in": "Otros ingresos", "expenses": "Gastos",
+           "received": "Rentas cobradas", "fee": "Honorarios de gestión", "fee_vat": "IVA sobre honorarios", "owed": "Rentas pendientes",
+           "to_owner": "Importe a transferir al propietario", "owner_pays": "Importe a pagar por el propietario", "balance": "Saldo",
+           "total": "Resumen del periodo", "notes": "Observaciones", "none": "Sin movimientos en el periodo.", "yes": "Sí", "no": "No",
+           "states": {"paid": "Pagada", "partial": "Parcial", "late": "Atrasada", "due": "Por cobrar", "partial_late": "Parcial, atrasada"},
+           "months": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+           "quarter": "{q}.º trimestre de {y}", "to": "{a} a {b}", "of_fee": "{v} % de las rentas cobradas", "fixed_fee": "{v} € al mes",
+           "cats": {"condominium": "Comunidad", "repairs": "Reparaciones y mantenimiento", "insurance": "Seguro", "imi": "IMI e impuestos",
+                    "utilities": "Agua, luz, gas y telecomunicaciones", "fees": "Tasas y certificados", "other_exp": "Otro gasto",
+                    "other_inc": "Otro ingreso", "deposit": "Fianza"},
+           "starter": ["[TITULO]", "N.º [NUMERO] | [DATA]", "", "Propietario: [PROPRIETARIO]", "NIF: [NIF]", "Periodo: [PERIODO]", "",
+                       "Le enviamos el informe de gestión de su alquiler en el periodo indicado: rentas, gastos pagados, honorarios y el importe resultante.",
+                       "", "[TABELAS]", "", "[NOTAS]", "", "Atentamente,", "", "[EMPRESA]"]},
+}
+
+
+def rpt_words(lang=None):
+    return RPT.get(lang or core.get_settings().get("ui_lang") or "pt", RPT["pt"])
+
+
+def report_template_path(s=None):
+    return os.path.join(core.library(s or core.get_settings()), "_archive", "templates", "relatorio_gestao.docx")
+
+
+def make_report_starter(dest=None, lang=None):
+    """The starting template: plain, Calibri, the agency's header added by the program. The agency may restyle it in Word."""
+    import docx
+    from docx.shared import Pt, Cm
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    w = rpt_words(lang)
+    d = docx.Document()
+    sec = d.sections[0]
+    sec.page_width, sec.page_height = Cm(21), Cm(29.7)
+    sec.left_margin = sec.right_margin = Cm(2)
+    sec.top_margin, sec.bottom_margin = Cm(2.2), Cm(2)
+    st = d.styles["Normal"]
+    st.font.name = "Calibri"
+    st.font.size = Pt(10.5)
+    st.paragraph_format.space_after = Pt(0)
+    st.paragraph_format.line_spacing = 1.0
+    for i, line in enumerate(w["starter"]):
+        p = d.add_paragraph()
+        r = p.add_run(line)
+        if line == "[TITULO]":
+            r.bold = True
+            r.font.size = Pt(15)
+            p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        elif line.startswith(("N.º", "No.", "N°")):
+            r.font.size = Pt(9)
+    dest = dest or report_template_path()
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    d.save(dest)
+    return dest
+
+
+def ensure_report_template():
+    p = report_template_path()
+    if not os.path.exists(p):
+        make_report_starter(p)
+    return p
+
+
+def _eur(v):
+    return money_pt(v) + " €" if v not in (None, "") else ""
+
+
+def period_label(a, b, w):
+    a, b = a[:7], b[:7]
+    ya, ma, yb, mb = int(a[:4]), int(a[5:7]), int(b[:4]), int(b[5:7])
+    mn = w["months"]
+    if a == b:
+        return f"{mn[ma - 1]} {ya}"
+    if ya == yb and ma == 1 and mb == 12:
+        return str(ya)
+    if ya == yb and mb - ma == 2 and ma % 3 == 1:
+        return w["quarter"].format(q=(ma - 1) // 3 + 1, y=ya)
+    if ya == yb:
+        return w["to"].format(a=mn[ma - 1], b=f"{mn[mb - 1]} {yb}")
+    return w["to"].format(a=f"{mn[ma - 1]} {ya}", b=f"{mn[mb - 1]} {yb}")
+
+
+def _month_name(p, w):
+    return f"{w['months'][int(p[5:7]) - 1]} {p[:4]}"
+
+
+def report_blocks(st, w):
+    """The report as a list of blocks, used for both the Word file and the PDF:
+    ("h", text) a heading, ("p", text) a line, ("t", head, rows, widths, aligns, bold_last) a table."""
+    out = []
+    many = len(st["rentals"]) > 1
+    for r in st["rentals"]:
+        out.append(("h", f"{w['property']}: {r['address']}" + (f", {r['place']}" if r.get("place") else "")))
+        info = [f"{w['ref']}: {r['ref']}"]
+        if r.get("tenant"):
+            info.append(f"{w['tenant']}: {r['tenant']}")
+        info.append(f"{w['rent']}: {_eur(r['rent'])}")
+        lease = f"{w['lease']}: {w['from']} {fmt_date(r['start'])}" if r.get("start") else ""
+        if lease and r.get("end_date"):
+            lease += f" {w['until']} {fmt_date(r['end_date'])}"
+        if lease:
+            info.append(lease)
+        out.append(("p", " | ".join(info)))
+        out.append(("sub", w["rents"]))
+        rows = [[_month_name(m["period"], w), _eur(m["due"]), _eur(m["paid"]) if m.get("paid") else "",
+                 fmt_date(m["paid_date"]) if m.get("paid_date") else "", w["states"].get(m["state"], ""),
+                 w["yes"] if m.get("receipt") else ""] for m in r["months"]]
+        if rows:
+            out.append(("t", [w["h_month"], w["h_due"], w["h_paid"], w["h_date"], w["h_state"], w["h_receipt"]], rows,
+                        [0.2, 0.15, 0.15, 0.17, 0.21, 0.12], "LRRCLC", False))
+        else:
+            out.append(("p", w["none"]))
+        for kind, title in (("income", w["other_in"]), ("expense", w["expenses"])):
+            mv = [x for x in r["moves"] if x["kind"] == kind]
+            if not mv:
+                continue
+            out.append(("sub", title))
+            out.append(("t", [w["h_date"], w["h_desc"], w["h_value"]],
+                        [[fmt_date(x["mdate"]), w["cats"].get(x["category"], "") + (f": {x['description']}" if x.get("description") else ""),
+                          _eur(x["amount"])] for x in mv], [0.17, 0.63, 0.2], "CLR", False))
+        sm = [[w["received"], _eur(r["received"])]]
+        if r["other_in"]:
+            sm.append([w["other_in"], _eur(r["other_in"])])
+        if r["expenses"]:
+            sm.append([w["expenses"], "- " + _eur(r["expenses"])])
+        if r["fee"]:
+            how = w["of_fee"].format(v=money_pt(r["fee_value"]).replace(",00", "")) if r["fee_kind"] == "pct" else \
+                w["fixed_fee"].format(v=money_pt(r["fee_value"]))
+            sm.append([f"{w['fee']} ({how})", "- " + _eur(r["fee"])])
+        if r["fee_vat"]:
+            rate = money_pt(r.get("fee_vat_rate") or 0).replace(",00", "")
+            sm.append([f"{w['fee_vat']} ({rate}%)", "- " + _eur(r["fee_vat"])])
+        if r["owed"] > 0.004:
+            sm.append([w["owed"], _eur(r["owed"])])
+        res_label = w["to_owner"] if r["rent_to_me"] else w["owner_pays"]
+        res_val = r["result"] if r["rent_to_me"] else -r["result"]
+        sm.append([res_label, _eur(res_val)])
+        out.append(("t", None, sm, [0.75, 0.25], "LR", True))
+        out.append(("gap",))
+    if many:
+        t = st["totals"]
+        out.append(("h", w["total"]))
+        sm = [[w["received"], _eur(t["received"])]]
+        if t["other_in"]:
+            sm.append([w["other_in"], _eur(t["other_in"])])
+        if t["expenses"]:
+            sm.append([w["expenses"], "- " + _eur(t["expenses"])])
+        if t["fee"]:
+            sm.append([w["fee"], "- " + _eur(t["fee"])])
+        if t["fee_vat"]:
+            sm.append([w["fee_vat"], "- " + _eur(t["fee_vat"])])
+        if t["owed"] > 0.004:
+            sm.append([w["owed"], _eur(t["owed"])])
+        if st["rent_to_me"]:
+            sm.append([w["to_owner"], _eur(t["result"])])
+        else:
+            sm.append([w["balance"], _eur(t["result"])])
+        out.append(("t", None, sm, [0.75, 0.25], "LR", True))
+    return out
+
+
+def _report_values(st, w, number, year, note):
+    s = core.get_settings()
+    c = s.get("company") or {}
+    o = st["owner"]
+    return {"[TITULO]": w["title"], "[NUMERO]": f"{number:03d}/{year}", "[DATA]": fmt_date(date.today().isoformat()),
+            "[PROPRIETARIO]": o.get("name") or "", "[NIF]": o.get("tax") or "-",
+            "[PERIODO]": period_label(st["date_from"], st["date_to"], w), "[EMPRESA]": c.get("name") or "",
+            "[NOTAS]": (f"{w['notes']}: {note}" if note else "")}
+
+
+def _fill_para(p, vals):
+    t = p.text
+    if "[" not in t:
+        return
+    new = t
+    for k, v in vals.items():
+        new = new.replace(k, v)
+    if new == t:
+        return
+    runs = p.runs
+    runs[0].text = new
+    for r in runs[1:]:
+        r.text = ""
+
+
+def build_report_docx(st, number, year, note, dest, lang=None):
+    import docx
+    from docx.shared import Pt, RGBColor
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml.ns import qn
+    from docx.oxml import OxmlElement
+    w = rpt_words(lang)
+    vals = _report_values(st, w, number, year, note)
+    tpl = ensure_report_template()
+    doc = docx.Document(tpl)
+    s = core.get_settings()
+    if s.get("report_header", True) and not has_header(tpl):
+        apply_header(doc)
+    anchor = None
+    for p in list(doc.paragraphs):
+        if "[TABELAS]" in p.text:
+            anchor = p
+            continue
+        if "[NOTAS]" in p.text and not note:
+            p._element.getparent().remove(p._element)
+            continue
+        _fill_para(p, vals)
+    for t in doc.tables:
+        for row in t.rows:
+            for cell in row.cells:
+                for p in cell.paragraphs:
+                    _fill_para(p, vals)
+    if anchor is None:
+        anchor = doc.add_paragraph()
+
+    def shade(cell, hexcolor):
+        tcPr = cell._tc.get_or_add_tcPr()
+        sh = OxmlElement("w:shd")
+        sh.set(qn("w:val"), "clear")
+        sh.set(qn("w:color"), "auto")
+        sh.set(qn("w:fill"), hexcolor)
+        tcPr.append(sh)
+
+    def borders(tbl):
+        tblPr = tbl._tbl.tblPr
+        b = OxmlElement("w:tblBorders")
+        for edge in ("top", "bottom", "insideH"):
+            e = OxmlElement(f"w:{edge}")
+            e.set(qn("w:val"), "single")
+            e.set(qn("w:sz"), "4")
+            e.set(qn("w:color"), "B8B8B8")
+            b.append(e)
+        for edge in ("left", "right", "insideV"):
+            e = OxmlElement(f"w:{edge}")
+            e.set(qn("w:val"), "nil")
+            b.append(e)
+        tblPr.append(b)
+
+    sec = doc.sections[-1]
+    width = sec.page_width - sec.left_margin - sec.right_margin
+    for b in report_blocks(st, w):
+        if b[0] in ("h", "p", "sub", "gap"):
+            p = doc.add_paragraph()
+            if b[0] != "gap":
+                r = p.add_run(b[1])
+                if b[0] == "h":
+                    r.bold = True
+                    r.font.size = Pt(12)
+                    p.paragraph_format.space_before = Pt(8)
+                    p.paragraph_format.keep_with_next = True
+                elif b[0] == "sub":
+                    r.bold = True
+                    r.font.size = Pt(10)
+                    p.paragraph_format.space_before = Pt(6)
+                    p.paragraph_format.space_after = Pt(2)
+                    p.paragraph_format.keep_with_next = True
+                else:
+                    r.font.size = Pt(9.5)
+                    r.font.color.rgb = RGBColor(0x4D, 0x4D, 0x4D)
+                    p.paragraph_format.keep_with_next = True
+            anchor._p.addprevious(p._p)
+            continue
+        _, head, body, widths, aligns, bold_last = b
+        n = len(widths)
+        keep_all = len(body) <= 12            # a short table (the summary) never splits across two pages
+        tbl = doc.add_table(rows=(1 if head else 0) + len(body), cols=n)
+        tbl.autofit = False
+        borders(tbl)
+        tblPr = tbl._tbl.tblPr
+        lay = OxmlElement("w:tblLayout")
+        lay.set(qn("w:type"), "fixed")
+        tblPr.append(lay)
+        tw = OxmlElement("w:tblW")
+        tw.set(qn("w:w"), str(int(width / 635)))
+        tw.set(qn("w:type"), "dxa")
+        for old_w in tblPr.findall(qn("w:tblW")):
+            tblPr.remove(old_w)
+        tblPr.append(tw)
+        mar = OxmlElement("w:tblCellMar")
+        for side, v in (("top", 45), ("bottom", 45), ("left", 80), ("right", 80)):
+            e = OxmlElement(f"w:{side}")
+            e.set(qn("w:w"), str(v))
+            e.set(qn("w:type"), "dxa")
+            mar.append(e)
+        tblPr.append(mar)
+        grid = tbl._tbl.tblGrid
+        for j, gc in enumerate(grid.findall(qn("w:gridCol"))):
+            gc.set(qn("w:w"), str(int(width * widths[j] / 635)))
+        for j, col in enumerate(tbl.columns):
+            col.width = int(width * widths[j])
+        all_rows = ([head] if head else []) + body
+        for i, vals_row in enumerate(all_rows):
+            is_head = head and i == 0
+            last = bold_last and i == len(all_rows) - 1
+            tr = tbl.rows[i]
+            trPr = tr._tr.get_or_add_trPr()
+            cs = OxmlElement("w:cantSplit")
+            trPr.append(cs)
+            if is_head:
+                th = OxmlElement("w:tblHeader")
+                trPr.append(th)
+            for j, v in enumerate(vals_row):
+                cell = tr.cells[j]
+                cell.width = int(width * widths[j])
+                p = cell.paragraphs[0]
+                p.alignment = {"R": WD_ALIGN_PARAGRAPH.RIGHT, "C": WD_ALIGN_PARAGRAPH.CENTER}.get(aligns[j], WD_ALIGN_PARAGRAPH.LEFT)
+                if keep_all or is_head:
+                    p.paragraph_format.keep_with_next = True
+                r = p.add_run(str(v))
+                r.font.size = Pt(9)
+                if is_head:
+                    r.bold = True
+                    r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+                    shade(cell, "000000")
+                if last:
+                    r.bold = True
+                    r.font.size = Pt(10)
+                    shade(cell, "EDEDED")
+        anchor._p.addprevious(tbl._tbl)
+    anchor._element.getparent().remove(anchor._element)
+    doc.save(dest)
+    return doc
+
+
+# ---- a small PDF writer: Helvetica, lines, filled boxes and one picture (the logo). Enough for a report, no extra library.
+
+HELV_W = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,350,556,350,222,556,333,1000,556,556,333,1000,667,333,1000,350,611,350,350,222,222,333,333,350,556,1000,333,1000,500,333,944,350,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500]
+HELVB_W = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,350,556,350,278,556,500,1000,556,556,333,1000,667,333,1000,350,611,350,350,278,278,500,500,350,556,1000,333,1000,556,333,944,350,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556]
+
+
+
+class MiniPDF:
+    W, H = 595.28, 841.89
+
+    def __init__(self, margin=56.7):
+        self.m = margin
+        self.pages = []
+        self.cur = None
+        self.images = {}
+        self.new_page()
+
+    def new_page(self):
+        self.cur = []
+        self.pages.append(self.cur)
+        self.y = self.H - self.m
+
+    @staticmethod
+    def enc(t):
+        return str(t).encode("cp1252", "replace")
+
+    def width(self, t, size, bold=False):
+        tab = HELVB_W if bold else HELV_W
+        return sum(tab[c] if c < len(tab) else 556 for c in self.enc(t)) * size / 1000.0
+
+    def text(self, x, y, t, size=10, bold=False, color=(0, 0, 0)):
+        s = self.enc(t).replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+        self.cur.append(b"BT %.3f %.3f %.3f rg /%s %.2f Tf %.2f %.2f Td (" % (color[0], color[1], color[2], b"F2" if bold else b"F1", size, x, y)
+                        + s + b") Tj ET")
+
+    def line(self, x1, y1, x2, y2, gray=0.72, w=0.5):
+        self.cur.append(b"%.3f G %.2f w %.2f %.2f m %.2f %.2f l S" % (gray, w, x1, y1, x2, y2))
+
+    def rect(self, x, y, w, h, fill=(0, 0, 0)):
+        self.cur.append(b"%.3f %.3f %.3f rg %.2f %.2f %.2f %.2f re f" % (fill[0], fill[1], fill[2], x, y, w, h))
+
+    def image(self, path, x, y, w, h):
+        from PIL import Image
+        key = path
+        if key not in self.images:
+            im = Image.open(path).convert("RGBA")
+            bg = Image.new("RGB", im.size, (255, 255, 255))
+            bg.paste(im, mask=im.split()[3])
+            buf = io.BytesIO()
+            bg.save(buf, "JPEG", quality=92)
+            self.images[key] = ("Im%d" % (len(self.images) + 1), bg.size, buf.getvalue())
+        name = self.images[key][0]
+        self.cur.append(b"q %.2f 0 0 %.2f %.2f %.2f cm /%s Do Q" % (w, h, x, y, name.encode()))
+
+    def wrap(self, t, size, maxw, bold=False):
+        out = []
+        for para in str(t).split("\n"):
+            words, line = para.split(" "), ""
+            for wd in words:
+                test = (line + " " + wd).strip() if line else wd
+                if self.width(test, size, bold) <= maxw or not line:
+                    line = test
+                else:
+                    out.append(line)
+                    line = wd
+            out.append(line)
+        return out
+
+    def save(self, dest, header=None):
+        objs = []
+
+        def add(b):
+            objs.append(b)
+            return len(objs)
+        f1 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+        f2 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
+        imgs = {}
+        for key, (name, (iw, ih), data) in self.images.items():
+            n = add(b"<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n"
+                    % (iw, ih, len(data)) + data + b"\nendstream")
+            imgs[name] = n
+        xo = b" ".join(b"/%s %d 0 R" % (k.encode(), v) for k, v in imgs.items())
+        res = add(b"<< /Font << /F1 %d 0 R /F2 %d 0 R >> /XObject << %s >> >>" % (f1, f2, xo))
+        pages_n = len(objs) + 2 * len(self.pages) + 1
+        kids = []
+        for pg in self.pages:
+            import zlib
+            body = zlib.compress(b"\n".join(pg))
+            c = add(b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(body) + body + b"\nendstream")
+            kids.append(add(b"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 %.2f %.2f] /Resources %d 0 R /Contents %d 0 R >>"
+                            % (pages_n, self.W, self.H, res, c)))
+        pn = add(b"<< /Type /Pages /Kids [%s] /Count %d >>" % (b" ".join(b"%d 0 R" % k for k in kids), len(kids)))
+        assert pn == pages_n
+        cat = add(b"<< /Type /Catalog /Pages %d 0 R >>" % pn)
+        out = io.BytesIO()
+        out.write(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+        offs = []
+        for i, o in enumerate(objs, 1):
+            offs.append(out.tell())
+            out.write(b"%d 0 obj\n" % i + o + b"\nendobj\n")
+        x = out.tell()
+        out.write(b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1))
+        for o in offs:
+            out.write(b"%010d 00000 n \n" % o)
+        out.write(b"trailer\n<< /Size %d /Root %d 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, cat, x))
+        with open(dest, "wb") as fh:
+            fh.write(out.getvalue())
+
+
+def build_report_pdf(st, number, year, note, dest, lang=None):
+    """The same report as a PDF: the agency's header, the words of the template, the tables."""
+    import docx
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    w = rpt_words(lang)
+    vals = _report_values(st, w, number, year, note)
+    s = core.get_settings()
+    c = s.get("company") or {}
+    pdf = MiniPDF()
+    L, R = pdf.m, pdf.W - pdf.m
+    gray = (0.30, 0.30, 0.30)
+
+    def header():
+        top = pdf.H - 34
+        logo = logo_path(s)
+        hh = 1.6 * 28.35
+        if os.path.exists(logo):
+            wcm, hcm = logo_size_cm(logo)
+            if wcm:
+                pdf.image(logo, L, top - hcm * 28.35, wcm * 28.35, hcm * 28.35)
+                hh = hcm * 28.35
+        elif c.get("name"):
+            pdf.text(L, top - 14, c["name"], 12, True)
+        lines = [(c.get("name") or "", 9.5, True)]
+        for ln in (c.get("hq") or c.get("address"),
+                   " | ".join(x for x in (("Tel. " + c["phone"]) if c.get("phone") else "", c.get("email") or "") if x),
+                   " | ".join(x for x in (c.get("website") or "", ("AMI " + c["ami"]) if c.get("ami") else "") if x)):
+            if ln:
+                lines.append((ln, 8, False))
+        yy = top - 9
+        for t, sz, bd in lines:
+            if t:
+                pdf.text(R - pdf.width(t, sz, bd), yy, t, sz, bd, (0, 0, 0) if bd else gray)
+            yy -= sz + 3
+        pdf.y = min(top - hh, yy) - 18
+
+    def need(h):
+        if pdf.y - h < pdf.m:
+            pdf.new_page()
+            header()
+
+    def para(t, size=10.5, bold=False, align="L", color=(0, 0, 0), gap=3):
+        if not t.strip():
+            need(size)
+            pdf.y -= size * 0.8
+            return
+        for ln in pdf.wrap(t, size, R - L, bold):
+            need(size + gap)
+            x = L if align == "L" else (R - pdf.width(ln, size, bold) if align == "R" else (L + R - pdf.width(ln, size, bold)) / 2)
+            pdf.y -= size
+            pdf.text(x, pdf.y, ln, size, bold, color)
+            pdf.y -= gap
+
+    def table(head, body, widths, aligns, bold_last):
+        size, pad = 8.8, 3.5
+        xs = [L]
+        for wd in widths:
+            xs.append(xs[-1] + (R - L) * wd)
+
+        def draw_row(cells, is_head=False, last=False):
+            bold = is_head or last
+            sz = size + (0.7 if last else 0)
+            wrapped = [pdf.wrap(str(v), sz, xs[j + 1] - xs[j] - 2 * pad, bold) for j, v in enumerate(cells)]
+            h = max(len(x) for x in wrapped) * (sz + 2) + 2 * pad
+            need(h + (0 if is_head else 0))
+            top = pdf.y
+            if is_head:
+                pdf.rect(L, top - h, R - L, h, (0, 0, 0))
+            elif last:
+                pdf.rect(L, top - h, R - L, h, (0.93, 0.93, 0.93))
+            for j, lines in enumerate(wrapped):
+                yy = top - pad - sz + 1
+                for ln in lines:
+                    lw = pdf.width(ln, sz, bold)
+                    x = {"L": xs[j] + pad, "R": xs[j + 1] - pad - lw}.get(aligns[j], (xs[j] + xs[j + 1] - lw) / 2)
+                    pdf.text(x, yy, ln, sz, bold, (1, 1, 1) if is_head else (0, 0, 0))
+                    yy -= sz + 2
+            pdf.y = top - h
+            pdf.line(L, pdf.y, R, pdf.y)
+        rough = (len(body) + (1 if head else 0)) * (size + 2 + 2 * pad)
+        if len(body) <= 12:
+            need(rough)                      # a short table (the summary) stays on one page
+        if head:
+            need((size + 2) * 2 + 4 * pad)
+            draw_row(head, True)
+        for i, row in enumerate(body):
+            if head and pdf.y - (size + 2 + 2 * pad) < pdf.m:
+                pdf.new_page()
+                header()
+                draw_row(head, True)
+            draw_row(row, False, bold_last and i == len(body) - 1)
+        pdf.y -= 4
+
+    header()
+    tpl = ensure_report_template()
+    d = docx.Document(tpl)
+    for p in d.paragraphs:
+        t = p.text
+        if "[TABELAS]" in t:
+            for b in report_blocks(st, w):
+                if b[0] == "h":
+                    need(40)
+                    pdf.y -= 8
+                    para(b[1], 12, True)
+                elif b[0] == "sub":
+                    need(40)
+                    pdf.y -= 4
+                    para(b[1], 10, True)
+                elif b[0] == "p":
+                    para(b[1], 9.5, False, color=gray)
+                elif b[0] == "gap":
+                    pdf.y -= 6
+                else:
+                    table(*b[1:])
+            continue
+        if "[NOTAS]" in t and not note:
+            continue
+        for k, v in vals.items():
+            t = t.replace(k, v)
+        size, bold = 10.5, False
+        for r in p.runs:
+            if r.text.strip():
+                if r.font.size:
+                    size = r.font.size.pt
+                bold = bool(r.bold)
+                break
+        al = {WD_ALIGN_PARAGRAPH.CENTER: "C", WD_ALIGN_PARAGRAPH.RIGHT: "R"}.get(p.alignment, "L")
+        para(t, size, bold, al)
+    pdf.save(dest)
+
+
+def make_owner_report(owner_id, date_from, date_to, note="", attach=False, lang=None):
+    """Makes the owner's report: numbered, Word and PDF, kept (locked) in Arrendamentos geridos/Relatórios/<owner>."""
+    s = core.fix_folder_lang(core.get_settings())
+    st = core.owner_statement(owner_id, date_from, date_to)
+    if not st["rentals"]:
+        raise ValueError("err_no_rentals")
+    w = rpt_words(lang)
+    with core.lock:
+        con = core.db(s)
+        try:
+            number, year = core.next_report_number(con)
+            folder = core.owner_reports_folder(s, st["owner"]["name"])
+            os.makedirs(folder, exist_ok=True)
+            base = core.clean_part(f"{w['title'].capitalize()} {number:03d}-{year} {st['owner']['name']} "
+                                   f"{period_label(date_from, date_to, w)}", " ")[:150]
+            docx_path = core.unique_path(folder, base, ".docx")
+            pdf_path = os.path.splitext(docx_path)[0] + ".pdf"
+            build_report_docx(st, number, year, note, docx_path, lang)
+            build_report_pdf(st, number, year, note, pdf_path, lang)
+            if attach:
+                from pypdf import PdfReader, PdfWriter
+                wr = PdfWriter()
+                wr.append(PdfReader(pdf_path))
+                for r in st["rentals"]:
+                    for m in r["moves"]:
+                        if not m.get("doc_id"):
+                            continue
+                        d = con.execute("SELECT rel_path FROM documents WHERE id=? AND removed=0", (m["doc_id"],)).fetchone()
+                        if d and d[0] and d[0].lower().endswith(".pdf"):
+                            fp = os.path.join(core.library(s), d[0].replace("/", os.sep))
+                            if os.path.exists(fp):
+                                try:
+                                    wr.append(PdfReader(fp))
+                                except Exception:
+                                    pass
+                with open(pdf_path, "wb") as fh:
+                    wr.write(fh)
+            for f in (docx_path, pdf_path):
+                core.make_readonly(f)
+            rid = con.execute("INSERT INTO rental_reports(number, year, owner_id, date_from, date_to, rel_docx, rel_pdf, totals, created, user) "
+                              "VALUES(?,?,?,?,?,?,?,?,?,?)", (number, year, owner_id, date_from, date_to, core._rel(s, docx_path),
+                                                              core._rel(s, pdf_path), json.dumps(st["totals"]), core.now(),
+                                                              core.current_user(s))).lastrowid
+            core.log(con, None, "owner_report", {"report": rid, "owner": owner_id, "number": f"{number:03d}/{year}"})
+            con.commit()
+            return {"id": rid, "number": f"{number:03d}/{year}", "docx": core._rel(s, docx_path), "pdf": core._rel(s, pdf_path)}
+        finally:
+            con.close()

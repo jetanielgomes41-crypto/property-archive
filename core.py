@@ -117,6 +117,8 @@ DEFAULT_SETTINGS = {
     "company": {},                   # V3.1: the agency's own data, entered once, used by every contract and form
     "ref_prefix": "",                # letters of the process reference (SMI-VENDA-2026-001); empty: initials of the company name
     "biz_codes": {},                 # V3.2: the word of each kind of process in the reference ({"rent": "ARRENDAMENTO"})
+    "report_header": True,           # V4.1: the agency header on the owner report (when the template has none of its own)
+    "rental_code": "GESTAO",         # V4.1: the word in a managed rental reference (SMI-GESTAO-2026-001)
     "biz_custom": [],                # V3.2: kinds of process added in Settings: [{key, name, code, base}]
     "listing_portals": ["Idealista", "Imovirtual", "Casa Sapo", "Supercasa", "OLX", "Site próprio"],
     "video_warn_gb": 2,
@@ -241,6 +243,16 @@ CREATE TABLE IF NOT EXISTS listings(id INTEGER PRIMARY KEY, property_id INTEGER,
   active INTEGER DEFAULT 1, note TEXT, created TEXT, user TEXT, removed INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS media_batches(id INTEGER PRIMARY KEY, property_id INTEGER, author TEXT, hired INTEGER DEFAULT 0,
   expense_id INTEGER, note TEXT, created TEXT);
+CREATE TABLE IF NOT EXISTS rentals(id INTEGER PRIMARY KEY, ref TEXT, property_id INTEGER, owner_id INTEGER, tenant_id INTEGER,
+  address TEXT, place TEXT, rent TEXT, due_day INTEGER DEFAULT 8, start TEXT, end_date TEXT, notice_days INTEGER DEFAULT 120,
+  deposit TEXT, fee_kind TEXT DEFAULT 'pct', fee_value TEXT, fee_vat TEXT DEFAULT '23', rent_to_me INTEGER DEFAULT 1,
+  active INTEGER DEFAULT 1, note TEXT, folder TEXT, created TEXT, ended TEXT);
+CREATE TABLE IF NOT EXISTS rental_months(rental_id INTEGER, period TEXT, due TEXT, paid TEXT, paid_date TEXT,
+  receipt INTEGER DEFAULT 0, note TEXT, PRIMARY KEY(rental_id, period));
+CREATE TABLE IF NOT EXISTS rental_moves(id INTEGER PRIMARY KEY, rental_id INTEGER, mdate TEXT, kind TEXT, category TEXT,
+  description TEXT, amount TEXT, doc_id INTEGER, created TEXT, user TEXT, removed INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS rental_reports(id INTEGER PRIMARY KEY, number INTEGER, year INTEGER, owner_id INTEGER,
+  date_from TEXT, date_to TEXT, rel_docx TEXT, rel_pdf TEXT, totals TEXT, created TEXT, user TEXT);
 CREATE TABLE IF NOT EXISTS expenses(id INTEGER PRIMARY KEY, property_id INTEGER, exp_date TEXT, category TEXT, supplier TEXT,
   supplier_tax TEXT, amount TEXT, note TEXT, doc_id INTEGER, sent_ia TEXT DEFAULT '', created TEXT, user TEXT, removed INTEGER DEFAULT 0);
 """
@@ -294,6 +306,8 @@ def db(s=None):
     dcols = [r[1] for r in con.execute("PRAGMA table_info(documents)")]
     if "body" not in dcols:                           # V2.2: the words of the document, for searching
         con.execute("ALTER TABLE documents ADD COLUMN body TEXT DEFAULT NULL")
+    if "rental_id" not in dcols:                      # V4.1: a document or invoice of a managed rental
+        con.execute("ALTER TABLE documents ADD COLUMN rental_id INTEGER")
     ccols = [r[1] for r in con.execute("PRAGMA table_info(contracts)")]
     if "rel_path" not in ccols:                       # V3.4: a contract made without a process lives in Contratos
         con.execute("ALTER TABLE contracts ADD COLUMN rel_path TEXT DEFAULT ''")
@@ -935,6 +949,9 @@ def file_document(src_path, f, force=False):
     """Files one inbox file twice: in the accounting tree (by month) and in the supplier or client tree (by name).
     Both copies are checked against the original, locked and recorded; then the inbox file is removed.
     A document of a property (family "property") goes to that property's folder instead (file_property_doc)."""
+    rid = _int(f.get("rental_id"))
+    if rid and f.get("family") == "property" and f.get("doc_type") != "fatura_comissao":
+        return file_rental_doc(src_path, f, force)          # V4.1: a document of a managed rental (owner's money, not the agency's)
     if f.get("family") == "property" and f.get("doc_type") in INVOICE_PROP_TYPES:
         f = as_invoice(f)
     if f.get("family") == "property":
@@ -992,6 +1009,8 @@ def file_document(src_path, f, force=False):
                  str(f.get("note", "")).strip(), rel, digest, os.path.basename(src_path), f.get("source", "manual"),
                  f.get("atcud", ""), now(), now(), rel2, doc_type_of(f.get("doc_type")), "invoice", pid))
             doc_id = cur.lastrowid
+            if rid:                                        # the management fee invoice of a rental
+                con.execute("UPDATE documents SET rental_id=? WHERE id=?", (rid, doc_id))
             log(con, doc_id, "filed", {"file": rel, "file2": rel2, "sha256": digest, "from": os.path.basename(src_path), "forced_duplicate": bool(dups)})
             if pid and f["kind"] == "income":                # the commission invoice of a process
                 tick_tasks(con, pid, "fatura_comissao")
@@ -2136,6 +2155,8 @@ def list_people(con, q=""):
     for x in out:
         x["processes"] = rows(con.execute("SELECT pp.role, p.id, p.ref, p.address FROM process_people pp JOIN properties p ON p.id=pp.property_id "
                                           "WHERE pp.person_id=? ORDER BY p.ref", (x["id"],)))
+        x["rentals"] = rows(con.execute("SELECT id, ref, address, active, CASE WHEN owner_id=? THEN 'owner' ELSE 'tenant' END AS role FROM rentals "
+                                        "WHERE owner_id=? OR tenant_id=? ORDER BY ref", (x["id"], x["id"], x["id"])))
     return out
 
 
@@ -3890,3 +3911,607 @@ def import_ia():
         IMPORT_JOB["running"] = False
     threading.Thread(target=work, daemon=True).start()
     return dict(IMPORT_JOB)
+
+
+# ---------------------------------------------------------------- managed rentals (V4.1)
+# The agency looks after rentals for owners: rent month by month, expenses paid for the owner, its own fee, and a report
+# to the owner. The rent and the owner's expenses are the owner's money: they never count as the agency's income or costs.
+# Only the agency's fee is its income, and that comes from the fee invoices it issues (filed in Faturas).
+
+RENT_WORDS = {
+    "pt": {"root": "Arrendamentos geridos", "docs": "Documentos", "expenses": "Despesas", "reports": "Relatórios", "code": "GESTAO"},
+    "en": {"root": "Managed rentals", "docs": "Documents", "expenses": "Expenses", "reports": "Reports", "code": "GESTAO"},
+    "fr": {"root": "Locations gérées", "docs": "Documents", "expenses": "Dépenses", "reports": "Rapports", "code": "GESTAO"},
+    "es": {"root": "Alquileres gestionados", "docs": "Documentos", "expenses": "Gastos", "reports": "Informes", "code": "GESTAO"},
+}
+RENT_MOVE_CATS = ["condominium", "repairs", "insurance", "imi", "utilities", "fees", "other_exp", "other_inc", "deposit"]
+
+
+def _int(v):
+    try:
+        return int(v or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def rent_words(s):
+    return RENT_WORDS.get(flang(s), RENT_WORDS["pt"])
+
+
+def rental_root(s):
+    return os.path.join(library(s), rent_words(s)["root"])
+
+
+def rental_folder(s, r, sub=""):
+    name = clean_part(f"{r.get('ref') or ''} - {r.get('address') or ''}"[:60], " ").strip(" -") or f"Rental {r.get('id')}"
+    base = os.path.join(rental_root(s), name)
+    return os.path.join(base, rent_words(s)[sub]) if sub else base
+
+
+def owner_reports_folder(s, owner_name):
+    return os.path.join(rental_root(s), rent_words(s)["reports"], clean_part(owner_name or "", " ")[:50] or "-")
+
+
+def next_rental_ref(con, s=None):
+    s = s or get_settings()
+    pre, year = ref_prefix(s), date.today().year
+    code = (s.get("rental_code") or "GESTAO").strip().upper() or "GESTAO"
+    n = 0
+    for (r,) in con.execute("SELECT ref FROM rentals"):
+        m = re.fullmatch(re.escape(pre) + "-" + re.escape(code) + "-" + str(year) + r"-(\d+)", str(r or ""), re.I)
+        if m:
+            n = max(n, int(m.group(1)))
+    return f"{pre}-{code}-{year}-{n + 1:03d}"
+
+
+def _month(iso):
+    return (iso or "")[:7] if re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", iso or "") else ""
+
+
+def _months_between(a, b):
+    """'2026-03', '2026-06' -> ['2026-03', '2026-04', '2026-05', '2026-06']"""
+    out = []
+    if not a or not b or a > b:
+        return out
+    y, m = int(a[:4]), int(a[5:7])
+    while True:
+        p = f"{y:04d}-{m:02d}"
+        if p > b:
+            break
+        out.append(p)
+        m += 1
+        if m > 12:
+            y, m = y + 1, 1
+        if len(out) > 600:
+            break
+    return out
+
+
+def _clean_rental(d):
+    r = {}
+    r["address"] = str(d.get("address") or "").strip()[:200]
+    r["place"] = str(d.get("place") or "").strip()[:100]
+    for k in ("rent", "deposit", "fee_value", "fee_vat"):
+        v = str(d.get(k) or "").strip()
+        if v:
+            t = parse_amount(v)
+            if t is None:
+                raise ValueError("err_amount")
+            v = t
+        r[k] = v
+    if not r["rent"]:
+        raise ValueError("err_rent")
+    if not r["address"]:
+        raise ValueError("err_rent_address")
+    r["due_day"] = min(28, max(1, _int(d.get("due_day")) or 8))
+    r["notice_days"] = max(0, _int(d.get("notice_days")) if str(d.get("notice_days") or "") != "" else 120)
+    for k in ("start", "end_date"):
+        v = str(d.get(k) or "").strip()
+        if v and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+            raise ValueError("err_date")
+        r[k] = v
+    if not r["start"]:
+        raise ValueError("err_rent_start")
+    if r["end_date"] and r["end_date"] < r["start"]:
+        raise ValueError("err_rent_end")
+    r["fee_kind"] = d.get("fee_kind") if d.get("fee_kind") in ("pct", "fixed", "none") else "pct"
+    r["rent_to_me"] = 1 if d.get("rent_to_me") in (1, True, "1", "true", "on") else 0
+    r["note"] = str(d.get("note") or "").strip()[:2000]
+    r["owner_id"] = _int(d.get("owner_id")) or None
+    r["tenant_id"] = _int(d.get("tenant_id")) or None
+    r["property_id"] = _int(d.get("property_id")) or None
+    if r["fee_vat"] == "":
+        r["fee_vat"] = "0"
+    return r
+
+
+def save_rental(d):
+    """Creates or changes a managed rental. Its folder follows its reference and address."""
+    s = fix_folder_lang(get_settings())
+    r = _clean_rental(d)
+    if not r["owner_id"]:
+        raise ValueError("err_rent_owner")
+    with lock:
+        con = db(s)
+        try:
+            for k in ("owner_id", "tenant_id"):
+                if r[k] and not con.execute("SELECT 1 FROM people WHERE id=?", (r[k],)).fetchone():
+                    raise ValueError("err_not_found")
+            rid = _int(d.get("id"))
+            if rid:
+                old = con.execute("SELECT * FROM rentals WHERE id=?", (rid,)).fetchone()
+                if not old:
+                    raise ValueError("err_not_found")
+                old = dict(old)
+                con.execute("UPDATE rentals SET property_id=?, owner_id=?, tenant_id=?, address=?, place=?, rent=?, due_day=?, start=?, "
+                            "end_date=?, notice_days=?, deposit=?, fee_kind=?, fee_value=?, fee_vat=?, rent_to_me=?, note=? WHERE id=?",
+                            (r["property_id"], r["owner_id"], r["tenant_id"], r["address"], r["place"], r["rent"], r["due_day"], r["start"],
+                             r["end_date"], r["notice_days"], r["deposit"], r["fee_kind"], r["fee_value"], r["fee_vat"], r["rent_to_me"],
+                             r["note"], rid))
+                new = dict(old, **r)
+                if old.get("folder"):                   # the address changed: the folder follows
+                    src = os.path.join(library(s), old["folder"].replace("/", os.sep))
+                    dst = rental_folder(s, new)
+                    if os.path.isdir(src) and os.path.normcase(src) != os.path.normcase(dst) and not os.path.exists(dst):
+                        _move_tree(con, s, src, dst)
+                    con.execute("UPDATE rentals SET folder=? WHERE id=?", (_rel(s, dst), rid))
+                # rent not yet paid follows the new rent
+                con.execute("UPDATE rental_months SET due=? WHERE rental_id=? AND (paid IS NULL OR paid='') AND period>=?",
+                            (r["rent"], rid, date.today().isoformat()[:7]))
+                log(con, None, "rental_changed", {"rental": rid, "user": current_user(s)})
+            else:
+                ref = str(d.get("ref") or "").strip() or next_rental_ref(con, s)
+                rid = con.execute("INSERT INTO rentals(ref, property_id, owner_id, tenant_id, address, place, rent, due_day, start, end_date, "
+                                  "notice_days, deposit, fee_kind, fee_value, fee_vat, rent_to_me, note, created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                                  (ref, r["property_id"], r["owner_id"], r["tenant_id"], r["address"], r["place"], r["rent"], r["due_day"],
+                                   r["start"], r["end_date"], r["notice_days"], r["deposit"], r["fee_kind"], r["fee_value"], r["fee_vat"],
+                                   r["rent_to_me"], r["note"], now())).lastrowid
+                row = dict(con.execute("SELECT * FROM rentals WHERE id=?", (rid,)).fetchone())
+                folder = rental_folder(s, row)
+                for sub in ("docs", "expenses"):
+                    os.makedirs(rental_folder(s, row, sub), exist_ok=True)
+                con.execute("UPDATE rentals SET folder=? WHERE id=?", (_rel(s, folder), rid))
+                if r["property_id"]:
+                    plog(con, r["property_id"], "rental_started", {"ref": ref})
+                log(con, None, "rental_created", {"rental": rid, "ref": ref, "user": current_user(s)})
+            con.commit()
+            return rid
+        finally:
+            con.close()
+
+
+def _move_tree(con, s, src, dst):
+    """Moves a rental folder and keeps every recorded path right (the files stay locked)."""
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    for root, dirs, files in os.walk(src):
+        for fn in files:
+            make_writable(os.path.join(root, fn))
+    shutil.move(src, dst)
+    old_rel, new_rel = _rel(s, src) + "/", _rel(s, dst) + "/"
+    for d in rows(con.execute("SELECT id, rel_path FROM documents WHERE rel_path LIKE ?", (old_rel + "%",))):
+        con.execute("UPDATE documents SET rel_path=? WHERE id=?", (new_rel + d["rel_path"][len(old_rel):], d["id"]))
+    for root, dirs, files in os.walk(dst):
+        for fn in files:
+            make_readonly(os.path.join(root, fn))
+
+
+def end_rental(rid, on=True):
+    with lock:
+        con = db()
+        try:
+            con.execute("UPDATE rentals SET active=?, ended=? WHERE id=?", (0 if on else 1, now() if on else None, rid))
+            log(con, None, "rental_ended" if on else "rental_reopened", {"rental": rid, "user": current_user()})
+            con.commit()
+        finally:
+            con.close()
+
+
+def rental_from_process(pid):
+    """What a new managed rental takes from a rental process: address, place, owner, tenant, rent."""
+    con = db()
+    try:
+        p = get_property(con, pid)
+        if not p:
+            raise ValueError("err_not_found")
+        ppl = process_people(con, pid)
+        owner = next((x for x in ppl if x["role"] == "owner"), None)
+        tenant = next((x for x in ppl if x["role"] == "tenant"), None)
+        return {"property_id": pid, "address": p.get("address") or "", "place": p.get("place") or "", "rent": p.get("price") or "",
+                "owner_id": owner["id"] if owner else None, "tenant_id": tenant["id"] if tenant else None,
+                "start": (p.get("deed_date") or p.get("cpcv_date") or "")[:10]}
+    finally:
+        con.close()
+
+
+def _sync_months(con, r):
+    """One line per month from the start of the lease up to this month (or the end of the lease)."""
+    start = _month(r.get("start"))
+    last = date.today().isoformat()[:7]
+    if r.get("end_date"):
+        last = min(last, _month(r["end_date"]))
+    have = {x[0] for x in con.execute("SELECT period FROM rental_months WHERE rental_id=?", (r["id"],))}
+    for p in _months_between(start, last):
+        if p not in have:
+            con.execute("INSERT INTO rental_months(rental_id, period, due, paid, paid_date, receipt, note) VALUES(?,?,?,?,?,?,?)",
+                        (r["id"], p, r.get("rent") or "", "", "", 0, ""))
+
+
+def _month_state(m, due_day, today=None):
+    today = today or date.today()
+    due, paid = _num(m.get("due")) or 0, _num(m.get("paid")) or 0
+    if due <= 0 or paid >= due - 0.005:
+        return "paid" if paid > 0 or due <= 0 else "due"
+    cur = today.isoformat()[:7]
+    late = m["period"] < cur or (m["period"] == cur and today.day > (due_day or 8))
+    if paid > 0:
+        return "partial_late" if late else "partial"
+    return "late" if late else "due"
+
+
+def _lease_alert(r, today=None):
+    """'' or 'end' (the lease ends within 60 days) or 'notice' (the last day to give notice is within 30 days)."""
+    today = today or date.today()
+    if not r.get("end_date"):
+        return ""
+    try:
+        end = date.fromisoformat(r["end_date"])
+    except ValueError:
+        return ""
+    if end < today:
+        return "ended"
+    from datetime import timedelta
+    notice = end - timedelta(days=_int(r.get("notice_days")))
+    if today <= notice <= today + timedelta(days=30):
+        return "notice"
+    if (end - today).days <= 60:
+        return "end"
+    return ""
+
+
+def list_rentals(q="", owner_id=None, include_ended=False):
+    s = get_settings()
+    with lock:
+        con = db(s)
+        try:
+            out = []
+            for r in rows(con.execute("SELECT * FROM rentals ORDER BY ref")):
+                if not include_ended and not r["active"]:
+                    continue
+                if owner_id and r["owner_id"] != owner_id:
+                    continue
+                if r["active"]:
+                    _sync_months(con, r)
+                r["owner"] = (con.execute("SELECT name FROM people WHERE id=?", (r["owner_id"],)).fetchone() or [""])[0]
+                r["tenant"] = (con.execute("SELECT name FROM people WHERE id=?", (r["tenant_id"],)).fetchone() or [""])[0]
+                if q and plain(q) not in plain(" ".join(str(r.get(k) or "") for k in ("ref", "address", "place", "owner", "tenant"))):
+                    continue
+                months = rows(con.execute("SELECT * FROM rental_months WHERE rental_id=? ORDER BY period", (r["id"],)))
+                states = [_month_state(m, r["due_day"]) for m in months]
+                r["late"] = sum(1 for x in states if x in ("late", "partial_late"))
+                r["owed"] = round(sum((_num(m["due"]) or 0) - (_num(m["paid"]) or 0) for m, st in zip(months, states)
+                                      if st in ("late", "partial_late")), 2)
+                cur = date.today().isoformat()[:7]
+                r["this_month"] = next((st for m, st in zip(months, states) if m["period"] == cur), "")
+                r["lease_alert"] = _lease_alert(r) if r["active"] else ""
+                r["no_receipt"] = sum(1 for m in months if (_num(m["paid"]) or 0) > 0 and not m["receipt"])
+                if r.get("property_id"):
+                    pr = con.execute("SELECT ref FROM properties WHERE id=?", (r["property_id"],)).fetchone()
+                    r["process_ref"] = pr[0] if pr else ""
+                out.append(r)
+            con.commit()
+            return out
+        finally:
+            con.close()
+
+
+def rental_alerts():
+    try:
+        rs = list_rentals()
+    except Exception:
+        return {"late": 0, "lease": 0}
+    return {"late": sum(1 for r in rs if r["late"]), "lease": sum(1 for r in rs if r["lease_alert"] in ("end", "notice"))}
+
+
+def get_rental(rid):
+    s = get_settings()
+    with lock:
+        con = db(s)
+        try:
+            r = con.execute("SELECT * FROM rentals WHERE id=?", (rid,)).fetchone()
+            if not r:
+                raise ValueError("err_not_found")
+            r = dict(r)
+            if r["active"]:
+                _sync_months(con, r)
+                con.commit()
+            for k in ("owner", "tenant"):
+                x = con.execute("SELECT * FROM people WHERE id=?", (r[k + "_id"],)).fetchone()
+                r[k] = dict(x) if x else None
+            months = rows(con.execute("SELECT * FROM rental_months WHERE rental_id=? ORDER BY period DESC", (rid,)))
+            for m in months:
+                m["state"] = _month_state(m, r["due_day"])
+            r["months"] = months
+            r["moves"] = rows(con.execute("SELECT m.*, d.rel_path FROM rental_moves m LEFT JOIN documents d ON d.id=m.doc_id "
+                                          "WHERE m.rental_id=? AND m.removed=0 ORDER BY m.mdate DESC, m.id DESC", (rid,)))
+            r["docs"] = rows(con.execute("SELECT id, doc_type, doc_date, party_name, total, rel_path, family, kind FROM documents "
+                                         "WHERE rental_id=? AND removed=0 ORDER BY doc_date DESC, id DESC", (rid,)))
+            r["reports"] = rows(con.execute("SELECT * FROM rental_reports WHERE owner_id=? ORDER BY id DESC", (r["owner_id"],))) if r["owner_id"] else []
+            r["lease_alert"] = _lease_alert(r) if r["active"] else ""
+            if r.get("property_id"):
+                pr = con.execute("SELECT ref, address FROM properties WHERE id=?", (r["property_id"],)).fetchone()
+                r["process"] = {"id": r["property_id"], "ref": pr[0], "address": pr[1]} if pr else None
+            return r
+        finally:
+            con.close()
+
+
+def set_rent_month(rid, period, d):
+    if not re.fullmatch(r"\d{4}-\d{2}", period or ""):
+        raise ValueError("err_date")
+    vals = {}
+    for k in ("due", "paid"):
+        if k in d:
+            v = str(d.get(k) or "").strip()
+            if v:
+                t = parse_amount(v)
+                if t is None:
+                    raise ValueError("err_amount")
+                v = t
+            vals[k] = v
+    if "paid_date" in d:
+        v = str(d.get("paid_date") or "").strip()
+        if v and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+            raise ValueError("err_date")
+        vals["paid_date"] = v
+    if "receipt" in d:
+        vals["receipt"] = 1 if d.get("receipt") in (1, True, "1", "true", "on") else 0
+    if "note" in d:
+        vals["note"] = str(d.get("note") or "").strip()[:300]
+    with lock:
+        con = db()
+        try:
+            r = con.execute("SELECT * FROM rentals WHERE id=?", (rid,)).fetchone()
+            if not r:
+                raise ValueError("err_not_found")
+            if not con.execute("SELECT 1 FROM rental_months WHERE rental_id=? AND period=?", (rid, period)).fetchone():
+                con.execute("INSERT INTO rental_months(rental_id, period, due, paid, paid_date, receipt, note) VALUES(?,?,?,?,?,?,?)",
+                            (rid, period, r["rent"], "", "", 0, ""))
+            if vals.get("paid") and not vals.get("paid_date") and "paid_date" not in d:
+                old = con.execute("SELECT paid_date FROM rental_months WHERE rental_id=? AND period=?", (rid, period)).fetchone()
+                if not (old and old[0]):
+                    vals["paid_date"] = date.today().isoformat()
+            for k, v in vals.items():
+                con.execute(f"UPDATE rental_months SET {k}=? WHERE rental_id=? AND period=?", (v, rid, period))
+            log(con, None, "rent_month", {"rental": rid, "period": period, "values": vals, "user": current_user()})
+            con.commit()
+        finally:
+            con.close()
+
+
+def add_rental_move(rid, d, con=None):
+    kind = d.get("kind") if d.get("kind") in ("income", "expense") else "expense"
+    mdate = str(d.get("mdate") or "").strip() or date.today().isoformat()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", mdate):
+        raise ValueError("err_date")
+    amt = parse_amount(str(d.get("amount") or ""))
+    if amt is None or float(amt) == 0:
+        raise ValueError("err_amount")
+    cat = d.get("category") if d.get("category") in RENT_MOVE_CATS else ("other_inc" if kind == "income" else "other_exp")
+    desc = str(d.get("description") or "").strip()[:200]
+    own = con is None
+    if own:
+        lock.acquire()
+        con = db()
+    try:
+        if not con.execute("SELECT 1 FROM rentals WHERE id=?", (rid,)).fetchone():
+            raise ValueError("err_not_found")
+        mid = con.execute("INSERT INTO rental_moves(rental_id, mdate, kind, category, description, amount, doc_id, created, user) "
+                          "VALUES(?,?,?,?,?,?,?,?,?)", (rid, mdate, kind, cat, desc, "%.2f" % abs(float(amt)),
+                                                       _int(d.get("doc_id")) or None, now(), current_user())).lastrowid
+        log(con, d.get("doc_id"), "rental_move", {"rental": rid, "kind": kind, "amount": amt, "user": current_user()})
+        if own:
+            con.commit()
+        return mid
+    finally:
+        if own:
+            con.close()
+            lock.release()
+
+
+def update_rental_move(mid, d):
+    with lock:
+        con = db()
+        try:
+            m = con.execute("SELECT * FROM rental_moves WHERE id=? AND removed=0", (mid,)).fetchone()
+            if not m:
+                raise ValueError("err_not_found")
+            if d.get("remove"):
+                con.execute("UPDATE rental_moves SET removed=1 WHERE id=?", (mid,))
+                log(con, m["doc_id"], "rental_move_removed", {"move": mid, "user": current_user()})
+            else:
+                vals = {}
+                if "amount" in d:
+                    a = parse_amount(str(d["amount"] or ""))
+                    if a is None or float(a) == 0:
+                        raise ValueError("err_amount")
+                    vals["amount"] = "%.2f" % abs(float(a))
+                if "mdate" in d:
+                    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d["mdate"] or "")):
+                        raise ValueError("err_date")
+                    vals["mdate"] = d["mdate"]
+                if "description" in d:
+                    vals["description"] = str(d["description"] or "").strip()[:200]
+                if d.get("category") in RENT_MOVE_CATS:
+                    vals["category"] = d["category"]
+                for k, v in vals.items():
+                    con.execute(f"UPDATE rental_moves SET {k}=? WHERE id=?", (v, mid))
+            con.commit()
+        finally:
+            con.close()
+
+
+RENT_DOC_EXPENSE = ("despesa",)
+
+
+def file_rental_doc(src_path, f, force=False):
+    """A document of a managed rental: one locked copy in the rental's folder. An expense (condominium, a repair...)
+    goes to its Despesas folder and becomes an expense of the rental, with its amount, for the owner's report.
+    These are the owner's costs: they are not the agency's invoices and never go to the agency's accountant."""
+    s = fix_folder_lang(get_settings())
+    rid = _int(f.get("rental_id"))
+    with lock:
+        con = db(s)
+        made, tmp_pdf = None, None
+        try:
+            r = con.execute("SELECT * FROM rentals WHERE id=?", (rid,)).fetchone()
+            if not r:
+                raise ValueError("err_not_found")
+            r = dict(r)
+            dt = f.get("doc_type") or "prop_other"
+            ddate = f.get("doc_date") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", f.get("doc_date") or "") else date.today().isoformat()
+            is_exp = dt in RENT_DOC_EXPENSE
+            amt = parse_amount(str(f.get("total") or "")) if f.get("total") else None
+            if is_exp and amt is None:
+                raise ValueError("err_total")
+            ext = os.path.splitext(src_path)[1].lower()
+            keep = ext in (".docx",) or (dt == "photos" and ext in IMAGE_EXT)
+            if ext != ".pdf" and not keep:
+                tmp_pdf = src_path + ".converting.pdf"
+                image_to_pdf(src_path, tmp_pdf)
+                source_file = tmp_pdf
+            else:
+                source_file = src_path
+            digest = sha256_file(source_file)
+            dups = rows(con.execute("SELECT id, rel_path FROM documents WHERE removed=0 AND sha256=?", (digest,)))
+            if dups and not force:
+                return {"duplicate": dups}
+            folder = rental_folder(s, r, "expenses" if is_exp else "docs")
+            party = str(f.get("party_short") or f.get("party_name") or "").strip()
+            lang = flang(s)
+            parts = [prop_type_name(dt, lang), r["ref"], ddate, party, str(f.get("number") or "")]
+            base = clean_part("_".join(x for x in parts if x), s.get("replace_char") or " ")[:140] or "document"
+            made = _place_copy(source_file, folder, base, digest, ext=(".jpg" if ext == ".jpeg" else ext) if keep else ".pdf")
+            rel = _rel(s, made)
+            doc_id = con.execute(
+                "INSERT INTO documents(company_id, kind, doc_date, number, party_tax, party_name, total, currency, vat, category, paid, note, "
+                "rel_path, sha256, original_name, source, atcud, filed_at, updated_at, rel_path2, doc_type, family, property_id, rental_id) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (first_company_id(con), "doc", ddate, str(f.get("number") or "").strip(), str(f.get("party_tax") or ""), party,
+                 amt or "", "EUR" if amt else "", str(f.get("vat") or "").replace(",", "."), "", 0, str(f.get("note") or "").strip(),
+                 rel, digest, os.path.basename(src_path), f.get("source", "manual"), f.get("atcud", ""), now(), now(), "", dt,
+                 "rental", r.get("property_id"), rid)).lastrowid
+            try:
+                import readers
+                con.execute("UPDATE documents SET body=? WHERE id=?", (readers.pdf_text(made), doc_id))
+            except Exception:
+                pass
+            log(con, doc_id, "filed", {"file": rel, "sha256": digest, "from": os.path.basename(src_path), "rental": rid,
+                                       "user": current_user(s), "forced_duplicate": bool(dups)})
+            if is_exp:
+                cat = f.get("rent_cat") if f.get("rent_cat") in RENT_MOVE_CATS else guess_rent_cat(f)
+                add_rental_move(rid, {"kind": "expense", "mdate": ddate, "category": cat, "amount": amt,
+                                      "description": party + (" " + str(f.get("number")) if f.get("number") else ""), "doc_id": doc_id}, con)
+            con.commit()
+        except Exception:
+            if made:
+                try:
+                    make_writable(made)
+                    os.remove(made)
+                except OSError:
+                    pass
+            raise
+        finally:
+            con.close()
+            if tmp_pdf and os.path.exists(tmp_pdf):
+                os.remove(tmp_pdf)
+        try:
+            os.remove(src_path)
+        except OSError:
+            pass
+        return {"id": doc_id, "rel_path": rel, "rental_id": rid}
+
+
+def guess_rent_cat(f):
+    t = plain(" ".join(str(f.get(k) or "") for k in ("party_name", "party_short", "note", "category")))
+    for cat, pat in (("condominium", r"condominio|administracao de condominios"), ("insurance", r"seguro|fidelidade|tranquilidade|allianz|ageas|generali"),
+                     ("imi", r"\bimi\b|autoridade tributaria|financas"), ("utilities", r"edp|agua|smas|epal|gas|galp|endesa|iberdrola|meo|nos\b|vodafone"),
+                     ("repairs", r"repara|canaliz|eletric|obras|pintura|serralh|manuten")):
+        if re.search(pat, t):
+            return cat
+    return "other_exp"
+
+
+def rental_fee(r, received, months_count):
+    """The agency's fee on rent received: a % of it, or a fixed amount per month with rent, plus VAT."""
+    v = _num(r.get("fee_value")) or 0
+    if r.get("fee_kind") == "none" or v <= 0:
+        net = 0.0
+    elif r.get("fee_kind") == "fixed":
+        net = v * months_count
+    else:
+        net = received * v / 100
+    vat = net * (_num(r.get("fee_vat")) or 0) / 100
+    return round(net, 2), round(vat, 2)
+
+
+def owner_statement(owner_id, date_from, date_to):
+    """Everything for an owner's report over a period: per rental, the rent of each month in the period, other income,
+    expenses, the agency's fee and the result."""
+    a, b = _month(date_from), _month(date_to)
+    if not a or not b or a > b:
+        raise ValueError("err_period")
+    with lock:
+        con = db()
+        try:
+            owner = con.execute("SELECT * FROM people WHERE id=?", (owner_id,)).fetchone()
+            if not owner:
+                raise ValueError("err_not_found")
+            out = {"owner": dict(owner), "date_from": date_from, "date_to": date_to, "rentals": []}
+            for r in rows(con.execute("SELECT * FROM rentals WHERE owner_id=? ORDER BY ref", (owner_id,))):
+                if r["start"] and _month(r["start"]) > b:
+                    continue
+                if r["end_date"] and _month(r["end_date"]) < a and not r["active"]:
+                    continue
+                if r["active"]:
+                    _sync_months(con, r)
+                tenant = con.execute("SELECT name FROM people WHERE id=?", (r["tenant_id"],)).fetchone()
+                months = rows(con.execute("SELECT * FROM rental_months WHERE rental_id=? AND period>=? AND period<=? ORDER BY period",
+                                          (r["id"], a, b)))
+                for m in months:
+                    m["state"] = _month_state(m, r["due_day"])
+                moves = rows(con.execute("SELECT * FROM rental_moves WHERE rental_id=? AND removed=0 AND substr(mdate,1,7)>=? "
+                                         "AND substr(mdate,1,7)<=? ORDER BY mdate, id", (r["id"], a, b)))
+                received = round(sum(_num(m["paid"]) or 0 for m in months), 2)
+                due = round(sum(_num(m["due"]) or 0 for m in months), 2)
+                with_rent = sum(1 for m in months if (_num(m["paid"]) or 0) > 0)
+                other_in = round(sum(_num(x["amount"]) or 0 for x in moves if x["kind"] == "income"), 2)
+                exp = round(sum(_num(x["amount"]) or 0 for x in moves if x["kind"] == "expense"), 2)
+                fee, fee_vat = rental_fee(r, received, with_rent)
+                if r["rent_to_me"]:
+                    result = round(received + other_in - exp - fee - fee_vat, 2)
+                else:                   # the tenant pays the owner: the owner owes the agency its expenses and fee
+                    result = round(-(exp + fee + fee_vat) + other_in, 2)
+                out["rentals"].append(dict(r, fee_vat_rate=r["fee_vat"], tenant=tenant[0] if tenant else "", months=months, moves=moves, received=received,
+                                           due=due, owed=round(due - received, 2), other_in=other_in, expenses=exp, fee=fee,
+                                           fee_vat=fee_vat, result=result))
+            con.commit()
+            rs = out["rentals"]
+            out["totals"] = {k: round(sum(x[k] for x in rs), 2) for k in ("received", "due", "owed", "other_in", "expenses", "fee", "fee_vat", "result")}
+            out["rent_to_me"] = all(x["rent_to_me"] for x in rs) if rs else True
+            return out
+        finally:
+            con.close()
+
+
+def owners_with_rentals():
+    con = db()
+    try:
+        return rows(con.execute("SELECT DISTINCT p.id, p.name FROM rentals r JOIN people p ON p.id=r.owner_id ORDER BY p.name COLLATE NOCASE"))
+    finally:
+        con.close()
+
+
+def next_report_number(con):
+    y = date.today().year
+    n = con.execute("SELECT MAX(number) FROM rental_reports WHERE year=?", (y,)).fetchone()[0] or 0
+    return n + 1, y
