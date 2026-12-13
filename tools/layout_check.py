@@ -169,7 +169,8 @@ def seed(base, run, lib):
     ids = {}
     for key, biz, addr, place, price, comm in (("sale", "sale", "Rua Doutor Francisco Barbosa de Magalhães, 1234, 3.º Direito", "Rio Maior", "285000", "5%"),
                                               ("rent", "rent", "Rua Serpa Pinto, 12, 2.º Esquerdo", "Rio Maior", "750", ""),
-                                              ("buy", "buy", "Quinta da Ribeira de São João, Lote 7", "Santarém", "190000", "3%")):
+                                              ("buy", "buy", "Quinta da Ribeira de São João, Lote 7", "Santarém", "190000", "3%"),
+                                              ("transfer", "transfer", "Praça da República, 8, Café Central", "Rio Maior", "45000", "5%")):
         r = call(base, "/api/properties", {"ref": refs.get(biz) or "", "address": addr, "place": place, "business": biz, "price": price, "commission": comm,
                                           "artigo": "4567", "descricao": "1234"})
         ids[key] = r.get("saved_id")
@@ -178,6 +179,7 @@ def seed(base, run, lib):
                                     "link_property": ids["rent"], "role": "owner"})["id"]
     call(base, "/api/people", {"name": "João Pedro Gonçalves Pires", "phone": "913 222 111", "link_property": ids["rent"], "role": "tenant"})
     call(base, "/api/people", {"name": "Ana Maria Costa", "tax": "213456780", "link_property": ids["sale"], "role": "owner"})
+    call(base, "/api/people", {"name": "Rui Manuel Teixeira", "tax": "245678901", "link_property": ids["sale"], "role": "buyer"})
     tenant = [p for p in call(base, "/api/people") if p["name"].startswith("João")][0]["id"]
     y = date.today().year
     rid = call(base, "/api/rentals", {"owner_id": o, "tenant_id": tenant, "property_id": ids["rent"], "address": "Rua Serpa Pinto, 12, 2.º Esquerdo",
@@ -261,6 +263,19 @@ async def run(shots, sizes):
                 await check("form-process", "propForm({}, false)", 800)
                 await check("form-company", "companyForm(false)", 800)
                 await check("form-person-add", f"addPersonTo({ids['sale']})", 800)
+                await check("contract-picker", "agPick({})", 700)
+                await check("contract-picker-rental", f"closeModal(); agPick({{rid: {ids['rental']}}})", 700)
+                await check("cpcv", f"closeModal(); agStart('cpcv', {{pid: {ids['sale']}}})", 1700)
+                await check("cpcv-clause-open", "agOpen(1)", 900)
+                await check("lease", f"openAgreement('lease', {{rid: {ids['rental']}}})", 1700)
+                await check("lease-parking", "agSet('unit_kind', 'parking', true)", 1300)
+                await check("gestao", f"openAgreement('gestao', {{rid: {ids['rental']}}})", 1700)
+                await check("lease-end", f"openAgreement('end', {{rid: {ids['rental']}}})", 1700)
+                await check("trespasse", f"agStart('trespasse_p', {{pid: {ids['transfer']}}})", 1700)
+                await check("trespasse-new-clause", "agAdd()", 900)
+                await check("proc-contracts-sale", f"openProc({ids['sale']}, 'contracts')", 1400)
+                await check("proc-contracts-transfer", f"openProc({ids['transfer']}, 'contracts')", 1400)
+                await check("contracts-page", "show('contracts')", 1200)
                 await pg.evaluate("closeModal()")
                 await ctx.close()
             await br.close()

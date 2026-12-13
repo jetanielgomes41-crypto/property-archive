@@ -16,6 +16,7 @@ from flask import Flask, Response, jsonify, render_template, request, send_file
 
 import core
 import contracts
+import agreements
 import lookup as lk
 import readers
 
@@ -63,7 +64,7 @@ app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024 * 1024     # V3.2: videos dro
 WINDOW = {"w": None}
 # The version people see: V<major>.<minor>.<fix>. Major: a new generation of the program. Minor: new features.
 # Fix: corrections only. Raised by hand for every release; the build date below it is set automatically.
-APP_VERSION = "4.1.1"
+APP_VERSION = "4.2.0"
 read_cache = {}
 uploads_for = {}       # inbox file name -> process it was dropped into (a drop inside a process screen)
 
@@ -867,7 +868,7 @@ def inbox_api():
 
 # ---------------------------------------------------------------- installing an update file from inside the program
 
-UPDATE_FILES = ("core.py", "lookup.py", "readers.py", "contracts.py", "archive.py", "BUILD.txt")
+UPDATE_FILES = ("core.py", "lookup.py", "readers.py", "contracts.py", "agreements.py", "archive.py", "BUILD.txt")
 
 
 def _update_members(files):
@@ -1598,6 +1599,80 @@ def company_logo():
 @app.route("/api/contracts")
 def contracts_list():
     return jsonify(contracts.register(int(request.args["property"]) if request.args.get("property") else None))
+
+
+@app.route("/api/agreements/spec")
+def agreements_spec():
+    return jsonify(dict(agreements.spec(core.get_settings().get("ui_lang") or "pt"), library=agreements.library()))
+
+
+@app.route("/api/agreements/prefill", methods=["POST"])
+def agreements_prefill():
+    b = request.get_json(force=True) or {}
+    if b.get("from_contract"):
+        try:
+            d = agreements.saved_data(int(b["from_contract"]))
+        except (ValueError, TypeError):
+            return err("err_not_found", 404)
+        for k in ("sign_date",):
+            d[k] = date.today().isoformat()
+        return jsonify(d)
+    kind = b.get("kind") if b.get("kind") in agreements.KINDS else "lease"
+    return jsonify(agreements.prefill(kind, core._int(b.get("property_id")) or None, core._int(b.get("rental_id")) or None,
+                                      core._int(b.get("person_id")) or None))
+
+
+@app.route("/api/agreements/person/<int:person_id>")
+def agreements_person(person_id):
+    con = core.db()
+    try:
+        x = con.execute("SELECT * FROM people WHERE id=?", (person_id,)).fetchone()
+    finally:
+        con.close()
+    if not x:
+        return err("err_not_found", 404)
+    return jsonify(agreements.person_fields(dict(x), request.args.get("prefix") or "t_"))
+
+
+@app.route("/api/agreements/clauses", methods=["POST"])
+def agreements_clauses():
+    b = request.get_json(force=True) or {}
+    return jsonify(clauses=agreements.default_clauses(b.get("kind") or "lease", b))
+
+
+@app.route("/api/agreements/preview", methods=["POST"])
+def agreements_preview():
+    b = request.get_json(force=True) or {}
+    labels = {f["key"]: f["label"] for sec in agreements.spec(core.get_settings().get("ui_lang") or "pt")[b.get("kind") or "lease"] for f in sec["fields"]}
+    r = agreements.render(b)
+    return jsonify(html=agreements.preview_html(r, labels), missing=[{"key": k, "label": labels.get(k, k)} for k in r["missing"]],
+                   warnings=r["warnings"], refs=[x[2] for x in r["refs"]])
+
+
+@app.route("/api/agreements/generate", methods=["POST"])
+def agreements_generate():
+    b = request.get_json(force=True) or {}
+    try:
+        r = agreements.generate(b)
+    except ValueError as e:
+        return err(str(e))
+    except PermissionError:
+        return err("err_file_locked")
+    return jsonify(r)
+
+
+@app.route("/api/agreements/library", methods=["POST"])
+def agreements_library_add():
+    b = request.get_json(force=True) or {}
+    try:
+        return jsonify(library=agreements.library_add(b.get("kind"), b.get("title"), b.get("text")))
+    except ValueError as e:
+        return err(str(e))
+
+
+@app.route("/api/agreements/library/<lid>", methods=["DELETE"])
+def agreements_library_del(lid):
+    return jsonify(library=agreements.library_remove(lid))
 
 
 @app.route("/api/contracts.xlsx", methods=["POST"])

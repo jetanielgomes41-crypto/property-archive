@@ -4,6 +4,18 @@ Each version says how to get it:
 - Update file: computers that already have the program can drop the UPDATE file onto the window.
 - Full install: the FULL download is needed (new outside component or a change to the launcher).
 
+## V4.2.0
+Main: The contracts of each process, written by the program
+Install: Full install (Windows Setup file, Mac FULL zip). It adds a new program file, so an Update file is not enough. Archive and data stay
+- Six contracts written from the program's own clauses: CPCV, lease (with a choice of kind of property and use), lease management between owner and agency, lease termination (CC art. 1082), promissory business transfer and business transfer (CC art. 1112)
+- Each process's Contracts tab shows the ones it needs: Sale and Purchase the CPCV, Rental the management contract and the lease, Trespasse the promise and the transfer. A managed rental writes its lease, management contract and termination, filled from the owner, tenant, rent, deposit and fee. The Contracts page has a picker with all six
+- Every clause can be switched off, edited, moved and new ones added; clauses refer to each other by number. Agency clause library. Live preview with blanks marked, legal warnings that never block
+- Numbered CPV, ARR, GES, REV, PTR, TRP per year, filed in the process or the rental, recorded in the register with its data; "Use as base" starts a new contract from an old one
+- Clauses are never cut in the middle: no paragraph breaks across two pages, a clause up to about a page moves whole to the next page, its title stays with its text, table rows never split. Applies to the Word models and the owner report too
+- Every Excel file the program makes starts with the agency header: logo on the left, name, address and contacts on the right, landscape and fitted to the page width
+- Fixed: after making a contract inside a process, the program went back to the process's first tab instead of Contracts
+- Fixed: "Data do contrato-promessa" wrapped in the dates of a trespasse process
+
 ## V4.1.1
 Main: One company, asked once
 Install: Windows: double-click the Setup file, or drop the UPDATE zip onto the window. Mac: update file. Archive and data stay

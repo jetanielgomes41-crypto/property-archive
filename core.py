@@ -114,6 +114,7 @@ DEFAULT_SETTINGS = {
     "prop_name_pattern": "{type}_{ref}_{date}",
     "auto_file": True,               # V3: a document the program is sure about is filed at once
     "custom_types": [],
+    "clause_library": [],            # V4.2: the agency's own clauses, offered when writing a contract (agreements.py)
     "company": {},                   # V3.1: the agency's own data, entered once, used by every contract and form
     "ref_prefix": "",                # letters of the process reference (SMI-VENDA-2026-001); empty: initials of the company name
     "biz_codes": {},                 # V3.2: the word of each kind of process in the reference ({"rent": "ARRENDAMENTO"})
@@ -312,6 +313,9 @@ def db(s=None):
     if "rel_path" not in ccols:                       # V3.4: a contract made without a process lives in Contratos
         con.execute("ALTER TABLE contracts ADD COLUMN rel_path TEXT DEFAULT ''")
         con.execute("ALTER TABLE contracts ADD COLUMN title TEXT DEFAULT ''")
+    if "data" not in ccols:                           # V4.2: contracts written from the clause library
+        con.execute("ALTER TABLE contracts ADD COLUMN data TEXT DEFAULT ''")
+        con.execute("ALTER TABLE contracts ADD COLUMN rental_id INTEGER")
     if "sent_ia" not in dcols:                        # V3.2: a commission invoice copied to Invoice Archive; the batch of a photo or video
         con.execute("ALTER TABLE documents ADD COLUMN sent_ia TEXT DEFAULT ''")
         con.execute("ALTER TABLE documents ADD COLUMN media_id INTEGER")
@@ -1380,6 +1384,7 @@ PROP_TYPES = [
     ("escritura", "escritura", 0, ""), ("distrate", "escritura", 0, ""),
     ("contrato_arrendamento", "arrendamento", 0, ""), ("caucao", "arrendamento", 0, ""),
     ("licenca_atividade", "prep_t", 0, ""), ("contas_inventario", "prep_t", 0, ""),
+    ("contrato_gestao", "", 0, ""), ("revogacao_arrendamento", "", 0, ""),
     ("promessa_trespasse", "promessa_t", 0, ""), ("contrato_trespasse", "trespasse", 0, ""), ("comunicacao_senhorio", "comunicacao", 0, ""),
     ("videos", "", 0, "videos"),
     ("fatura_comissao", "fecho", 0, ""), ("despesa", "", 0, "expenses"),
@@ -1476,7 +1481,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Contrato de mediação", "ficha_angariacao": "Ficha de angariação", "ficha_visita": "Ficha de visita",
            "avaliacao": "Avaliação", "proposta": "Proposta", "cpcv": "CPCV", "sinal": "Comprovativo de sinal", "credito": "Crédito e avaliação bancária",
            "escritura": "Escritura ou DPA", "contrato_arrendamento": "Contrato de arrendamento", "caucao": "Caução e rendas",
-           "licenca_atividade": "Licença de atividade", "contas_inventario": "Contas e inventário", "promessa_trespasse": "Contrato-promessa de trespasse", "contrato_trespasse": "Contrato de trespasse", "comunicacao_senhorio": "Comunicação ao senhorio", "videos": "Vídeos", "id_client": "Identificação do cliente", "photos": "Fotografias", "prop_other": "Outro documento", "fatura_comissao": "Fatura emitida (comissão)", "despesa": "Despesa (fatura ou recibo)"},
+           "licenca_atividade": "Licença de atividade", "contas_inventario": "Contas e inventário", "contrato_gestao": "Contrato de gestão do arrendamento", "revogacao_arrendamento": "Revogação do arrendamento", "promessa_trespasse": "Contrato-promessa de trespasse", "contrato_trespasse": "Contrato de trespasse", "comunicacao_senhorio": "Comunicação ao senhorio", "videos": "Vídeos", "id_client": "Identificação do cliente", "photos": "Fotografias", "prop_other": "Outro documento", "fatura_comissao": "Fatura emitida (comissão)", "despesa": "Despesa (fatura ou recibo)"},
     "en": {"caderneta": "Property tax record (caderneta)", "certidao_permanente": "Land registry certificate", "licenca_utilizacao": "Use licence",
            "certificado_energetico": "Energy certificate", "ficha_tecnica": "Housing technical sheet", "plantas": "Floor plans",
            "condominio": "Condominium statement", "imi": "Property tax (IMI)", "distrate": "Mortgage and release",
@@ -1484,7 +1489,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Mediation contract", "ficha_angariacao": "Listing sheet", "ficha_visita": "Visit sheet",
            "avaliacao": "Valuation", "proposta": "Offer", "cpcv": "Promissory contract (CPCV)", "sinal": "Deposit receipt", "credito": "Loan and bank valuation",
            "escritura": "Deed", "contrato_arrendamento": "Lease contract", "caucao": "Deposit and rents",
-           "licenca_atividade": "Activity licence", "contas_inventario": "Accounts and inventory", "promessa_trespasse": "Promissory transfer contract", "contrato_trespasse": "Business transfer contract", "comunicacao_senhorio": "Notice to the landlord", "videos": "Videos", "id_client": "Client identification", "photos": "Photos", "prop_other": "Other document", "fatura_comissao": "Invoice issued (commission)", "despesa": "Expense (invoice or receipt)"},
+           "licenca_atividade": "Activity licence", "contas_inventario": "Accounts and inventory", "contrato_gestao": "Lease management contract", "revogacao_arrendamento": "Lease termination agreement", "promessa_trespasse": "Promissory transfer contract", "contrato_trespasse": "Business transfer contract", "comunicacao_senhorio": "Notice to the landlord", "videos": "Videos", "id_client": "Client identification", "photos": "Photos", "prop_other": "Other document", "fatura_comissao": "Invoice issued (commission)", "despesa": "Expense (invoice or receipt)"},
     "es": {"caderneta": "Ficha catastral (caderneta)", "certidao_permanente": "Nota del registro (certidão)", "licenca_utilizacao": "Licencia de uso",
            "certificado_energetico": "Certificado energético", "ficha_tecnica": "Ficha técnica de la vivienda", "plantas": "Planos",
            "condominio": "Certificado de la comunidad", "imi": "IMI e impuestos", "distrate": "Hipoteca y cancelación",
@@ -1492,7 +1497,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Contrato de mediación", "ficha_angariacao": "Ficha de captación", "ficha_visita": "Ficha de visita",
            "avaliacao": "Valoración", "proposta": "Oferta", "cpcv": "Contrato de arras (CPCV)", "sinal": "Justificante de arras", "credito": "Préstamo y tasación",
            "escritura": "Escritura", "contrato_arrendamento": "Contrato de alquiler", "caucao": "Fianza y rentas",
-           "licenca_atividade": "Licencia de actividad", "contas_inventario": "Cuentas e inventario", "promessa_trespasse": "Promesa de traspaso", "contrato_trespasse": "Contrato de traspaso", "comunicacao_senhorio": "Comunicación al arrendador", "videos": "Vídeos", "id_client": "Identificación del cliente", "photos": "Fotos", "prop_other": "Otro documento", "fatura_comissao": "Factura emitida (comisión)", "despesa": "Gasto (factura o recibo)"},
+           "licenca_atividade": "Licencia de actividad", "contas_inventario": "Cuentas e inventario", "contrato_gestao": "Contrato de gestión del alquiler", "revogacao_arrendamento": "Resolución del alquiler", "promessa_trespasse": "Promesa de traspaso", "contrato_trespasse": "Contrato de traspaso", "comunicacao_senhorio": "Comunicación al arrendador", "videos": "Vídeos", "id_client": "Identificación del cliente", "photos": "Fotos", "prop_other": "Otro documento", "fatura_comissao": "Factura emitida (comisión)", "despesa": "Gasto (factura o recibo)"},
     "fr": {"caderneta": "Fiche fiscale (caderneta)", "certidao_permanente": "Extrait du registre foncier", "licenca_utilizacao": "Permis d'habiter",
            "certificado_energetico": "Certificat énergétique", "ficha_tecnica": "Fiche technique du logement", "plantas": "Plans",
            "condominio": "Attestation de copropriété", "imi": "Impôt foncier (IMI)", "distrate": "Hypothèque et mainlevée",
@@ -1500,7 +1505,7 @@ PROP_TYPE_NAMES = {
            "contrato_mediacao": "Mandat de vente", "ficha_angariacao": "Fiche de rentrée", "ficha_visita": "Bon de visite",
            "avaliacao": "Estimation", "proposta": "Offre", "cpcv": "Promesse de vente (CPCV)", "sinal": "Reçu d'acompte", "credito": "Prêt et estimation bancaire",
            "escritura": "Acte de vente", "contrato_arrendamento": "Bail", "caucao": "Caution et loyers",
-           "licenca_atividade": "Licence d'activité", "contas_inventario": "Comptes et inventaire", "promessa_trespasse": "Promesse de cession", "contrato_trespasse": "Acte de cession", "comunicacao_senhorio": "Notification au bailleur", "videos": "Vidéos", "id_client": "Identité du client", "photos": "Photos", "prop_other": "Autre document", "fatura_comissao": "Facture émise (commission)", "despesa": "Dépense (facture ou reçu)"},
+           "licenca_atividade": "Licence d'activité", "contas_inventario": "Comptes et inventaire", "contrato_gestao": "Contrat de gestion locative", "revogacao_arrendamento": "Résiliation du bail", "promessa_trespasse": "Promesse de cession", "contrato_trespasse": "Acte de cession", "comunicacao_senhorio": "Notification au bailleur", "videos": "Vidéos", "id_client": "Identité du client", "photos": "Photos", "prop_other": "Autre document", "fatura_comissao": "Facture émise (commission)", "despesa": "Dépense (facture ou reçu)"},
 }
 STAGE_NAMES = {
     "pt": {"cliente": "Angariação do cliente", "pesquisa": "Pesquisa e visitas", "angariacao_t": "Angariação", "prep_t": "Preparação", "promessa_t": "Contrato-promessa", "trespasse": "Trespasse", "comunicacao": "Comunicação ao senhorio", "angariacao": "Angariação", "mediacao": "Contrato de mediação", "preparacao": "Preparação", "comercializacao": "Comercialização",
@@ -2673,6 +2678,7 @@ def build_checklist_xlsx(s, p, cl, docs, invoices, lang):
         for col, w in zip("ABCDEFGHI", (12, 11, 20, 34, 18, 22, 12, 9, 10)):
             ws2.column_dimensions[col].width = w
     bio = io.BytesIO()
+    brand_xlsx(wb)
     wb.save(bio)
     return bio.getvalue()
 
@@ -2882,6 +2888,7 @@ def build_summary_xlsx(docs, lang, s):
         ws.column_dimensions[chr(65 + i)].width = w
     ws.freeze_panes = "A2"
     bio = io.BytesIO()
+    brand_xlsx(wb)
     wb.save(bio)
     return bio.getvalue()
 
@@ -3245,6 +3252,7 @@ def expenses_xlsx(pid, lang="pt"):
     for col, w in zip("ABCDEFG", (12, 20, 32, 14, 14, 30, 40)):
         ws.column_dimensions[col].width = w
     bio = io.BytesIO()
+    brand_xlsx(wb)
     wb.save(bio)
     return bio.getvalue(), p
 
@@ -3838,6 +3846,7 @@ def report_xlsx(year, date_from=None, date_to=None, lang="pt"):
         ws3.append([c["category"], c["amount"]])
     ws3.column_dimensions["A"].width = 30
     bio = io.BytesIO()
+    brand_xlsx(wb)
     wb.save(bio)
     return bio.getvalue()
 
@@ -4542,3 +4551,50 @@ def next_report_number(con):
     y = date.today().year
     n = con.execute("SELECT MAX(number) FROM rental_reports WHERE year=?", (y,)).fetchone()[0] or 0
     return n + 1, y
+
+
+def brand_xlsx(wb, s=None):
+    """Every Excel file the program makes opens with the company's header: the logo on the left (or the name when there
+    is no logo yet) and the name, address and contacts on the right, like the Word documents. The table starts on row 5."""
+    try:
+        from openpyxl.styles import Font, Alignment
+        s = s or get_settings()
+        c = s.get("company") or {}
+        logo = os.path.join(library(s), "_archive", "logo.png")
+        has_logo = os.path.exists(logo)
+        info = [x for x in (c.get("name") or "", c.get("hq") or c.get("address") or "",
+                            " | ".join(x for x in (("Tel. " + c["phone"]) if c.get("phone") else "", c.get("email") or "") if x)) if x]
+        if not has_logo and not info:
+            return
+        for ws in wb.worksheets:
+            freeze = ws.freeze_panes
+            ws.insert_rows(1, 4)
+            if freeze:
+                col = re.match(r"([A-Z]+)(\d+)", freeze)
+                ws.freeze_panes = f"{col.group(1)}{int(col.group(2)) + 4}" if col else None
+            for r in (1, 2, 3):
+                ws.row_dimensions[r].height = 17
+            last = max(ws.max_column, 3)
+            if has_logo:
+                from openpyxl.drawing.image import Image as XLImage
+                img = XLImage(logo)
+                h = 48
+                img.width, img.height = int(img.width * h / max(img.height, 1)), h
+                if img.width > 200:
+                    img.height, img.width = int(img.height * 200 / img.width), 200
+                ws.add_image(img, "A1")
+                rows = info
+                for i, txt in enumerate(rows[:3], start=1):
+                    cell = ws.cell(i, last, txt)
+                    cell.alignment = Alignment(horizontal="right")
+                    cell.font = Font(bold=(i == 1), size=10 if i == 1 else 8, color="000000" if i == 1 else "4D4D4D")
+            else:
+                ws.cell(1, 1, info[0]).font = Font(bold=True, size=13)
+                for i, txt in enumerate(info[1:3], start=2):
+                    ws.cell(i, 1, txt).font = Font(size=8, color="4D4D4D")
+            ws.oddHeader.left.text = (c.get("name") or "").replace("&", "&&")
+            ws.page_setup.orientation = "landscape"
+            ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
+            ws.sheet_properties.pageSetUpPr.fitToPage = True
+    except Exception as e:
+        print("brand_xlsx:", repr(e), flush=True)

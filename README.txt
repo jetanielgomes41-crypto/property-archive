@@ -250,7 +250,7 @@ process's folder with its number (001/2026...), and opens it. The register
 (Contracts in the process, and Settings > Contract models > Register) lists
 every contract made, with export to Excel.
 The format of the model (fonts, bold, tables, logo) is kept: only the blanks
-change. The official mediation contract model (Portaria 228/2018) comes from
+change.
 The official mediation contract (CMI, Portaria 228/2018) is included since
 V3.3, word for word from Diário da República, with its blanks mapped. The
 agency must have sent it, filled with its data, to IMPIC (cmi@impic.pt) at
@@ -259,3 +259,31 @@ trespasse; a buyer's mediation needs the agency's own approved model.
 Each model says which kinds of process it is for; the Contracts tab shows
 only those. A second model, Ficha de visita, is included and can be changed
 in Word.
+
+CONTRACTS WRITTEN BY THE PROGRAM (V4.2)
+Besides the Word models, the program writes six contracts from its own
+clauses, between the agency's clients:
+- CPCV (contrato-promessa de compra e venda), seller and buyer from the
+  process; mediation clause with the agency's name and AMI licence.
+- Lease (arrendamento) between owner and tenant: pick the kind of property
+  (room, flat, house, parking space, shop, storage, other) and the use; the
+  clauses change. A management clause when the rent is paid to the agency.
+- Lease management (gestão do arrendamento) between owner and agency: fee from
+  the managed rental, rent transfers, repairs limit, reports.
+- Lease termination (revogação, CC art. 1082): keys, rent owed, deposit.
+- Promissory business transfer and business transfer (trespasse): deposit,
+  landlord's notice and preference (CC art. 1112), staff, non-compete.
+Each process shows the ones it needs in its Contracts tab: Sale and Purchase
+the CPCV, Rental the management contract and the lease, Trespasse the promise
+and the transfer. A managed rental has "Write contract" for the lease, the
+management contract and the termination. The Contracts page has all six.
+Every clause can be switched off, edited, moved, added, or saved to the
+agency's clause library. A clause is never cut across two pages. The Word file
+is numbered (CPV, ARR, GES, REV, PTR, TRP - 001/2026), filed in the process
+or the rental (or Contratos), and "Use as base" starts the next one from it.
+Warnings never block: missing use licence, CPCV signatures to certify in person
+(CC art. 410(3)), deposit above 2 rents, landlord to notify in a trespasse.
+The texts are a careful starting point, not legal advice: have a lawyer read
+the first contract of each kind once.
+Every Word, PDF and Excel document the program makes carries the agency's
+logo on the left of the header (Settings > Your company > logo).

@@ -175,6 +175,19 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .docpv .focus{outline:3px solid #FF0000;outline-offset:1px}
 .cgrid{display:grid;grid-template-columns:minmax(320px,440px) minmax(0,1fr);gap:16px;flex:1;min-height:0}
 .cform{overflow:auto;padding-right:6px}
+.agquick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.agpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.agopt{display:flex;flex-direction:column;gap:3px;text-align:left;background:#161616;border:1px solid #333;border-radius:6px;padding:10px 12px;color:#fff;cursor:pointer;font:inherit}
+.agopt:hover{border-color:var(--red)}
+.agcl{border:1px solid #333;border-radius:6px;padding:6px 8px;margin-bottom:6px;background:#161616}
+.agcl.off{opacity:.5}
+.agclh{display:flex;align-items:center;gap:4px;min-width:0}
+.agct{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:0;font-weight:600}
+.agclh .chk{text-transform:none;letter-spacing:0;font-family:inherit;color:#fff;font-size:13px;display:flex;align-items:center;gap:6px}
+.agcl textarea{width:100%;margin-top:6px;font-size:13px}
+.agcl input[type=text]{margin-top:6px}
+.planrow{display:grid;grid-template-columns:minmax(0,1fr) 60px auto;gap:6px;margin-bottom:4px;align-items:center}
+.agwarn{background:#3a2a00;border:1px solid #6b5000;color:#ffd27a;border-radius:6px;padding:8px 10px;margin-bottom:12px;font-size:13px;line-height:1.4}
 .cform .sec{font-family:var(--sub);font-weight:700;font-size:12px;text-transform:uppercase;color:var(--glacier);margin:14px 0 4px;letter-spacing:.5px}
 .cform .fld{margin-bottom:6px}
 .cform .fld label{font-size:11.5px}
@@ -502,6 +515,7 @@ header.compact .brand>div{display:none}
 
   <!-- A CONTRACT OF A PROCESS: the form and the live preview -->
   <section class="view" id="v-contract"><div class="qpage" id="contractPage"></div></section>
+  <section class="view" id="v-agreement"><div class="qpage" id="agreementPage"></div></section>
 
   <!-- FILES WITHOUT A PROCESS -->
   <section class="view" id="v-orph"><div class="ppage" id="orphPage"></div></section>
@@ -763,7 +777,7 @@ let curView = "board";
 function show(v) {
   curView = v;
   if (v === "sort" || v === "orph") { openQueue(v === "sort" ? sortPid : "none"); return; }
-  const tab = {proc: "board", closed: "board", personpage: "people", inbox: "queue", tmpl: "settings", contract: ctr.pid ? "board" : "contracts", export: "invoices", rental: "rentals"}[v] || v;
+  const tab = {proc: "board", closed: "board", personpage: "people", inbox: "queue", tmpl: "settings", contract: ctr.pid ? "board" : "contracts", agreement: AG && AG.back && AG.back.rid ? "rentals" : AG && AG.back && AG.back.pid ? "board" : "contracts", export: "invoices", rental: "rentals"}[v] || v;
   if (v === "closed") { boardClosed = true; v = "board"; }
   curView = v;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === tab));
@@ -776,6 +790,7 @@ function show(v) {
   if (v === "queue") renderQueue();
   if (v === "tmpl") renderTmpl();
   if (v === "contract") renderContract();
+  if (v === "agreement") renderAgreement();
   if (v === "personpage") renderPersonPage();
   if (v === "people") renderPeople();
   if (v === "contracts") renderContractsPage();
@@ -2229,6 +2244,7 @@ function renderProc() {
   } else if (procTab === "contracts") {
     const Tall = S.settings.templates || [], T = Tall.filter(x => tmplFits(x, p)), hidden = Tall.length - T.length, made = propData.contracts || [];
     main = `<div class="card"><div class="chead"><h2>${t("tab_contracts")}</h2></div>
+      <h3>${t("ag_write")}</h3><div class="agquick">${agKindsFor(p.business).map(k => `<button class="btn ghost small" ${open ? "" : "disabled"} onclick="agStart('${k}', {pid: ${p.id}})">${t("agk_" + k)}</button>`).join("")}</div>
       <h3>${t("ct_new")}</h3>
       ${T.length ? T.map(x => `<div class="tmpl"><div style="flex:1"><b>${esc(x.name)}</b> <span class="muted small">${esc(propTypeName(x.doc_type))}</span>
           ${x.checked ? "" : ` <span class="state soon">${t("tp_to_check")}</span>`}</div>
@@ -2236,7 +2252,7 @@ function renderProc() {
         : `<p class="muted small">${t("ct_no_templates")}</p>`}
       ${hidden ? `<p class="muted small">${t("ct_hidden").replace("{n}", hidden).replace("{b}", esc(bizName(p.business)))}</p>` : ""}
       <h3>${t("ct_made")}</h3>
-      ${made.length ? `<table><tbody>${made.map(c => `<tr class="r" onclick="previewDoc(${c.doc_id})"><td>${c.number ? `<b>${String(c.number).padStart(3, "0")}/${c.year}</b>` : ""}</td>
+      ${made.length ? `<table><tbody>${made.map(c => `<tr class="r" onclick="${c.doc_id ? `previewDoc(${c.doc_id})` : `viewContract(${c.id})`}"><td>${c.number ? `<b>${ctrNo(c)}</b>` : ""}</td>
           <td>${esc(c.template_name)}</td><td class="muted small">${esc(c.parties || "")}</td><td class="muted small">${esc(fmtD((c.created || "").slice(0, 10)))}</td></tr>`).join("")}</tbody></table>`
         : `<p class="muted small">${t("ct_none_made")}</p>`}
       <p class="muted small" style="margin-top:10px">${t("ct_tab_help")}</p></div>`;
@@ -4008,7 +4024,7 @@ async function renderContract() {
     try { const r = await api("/api/templates/" + tp.id + "/generate", {property_id: ctr.pid, values: ctr.values});
       toast(t("ct_done") + (r.number ? " n.º " + r.number : "")); await loadState();
       if (!ctr.pid) { show("contracts"); setTimeout(() => viewContract(r.contract_id), 600); return; }
-      procTab = "contracts"; openProc(ctr.pid);
+      openProc(ctr.pid, "contracts");
       setTimeout(() => previewDoc(r.id), 900); } catch (e) { fail(e); }
   };
 }
@@ -4196,6 +4212,7 @@ async function renderRental() {
       ${r.active ? "" : `<span class="chip">${t("rt_ended")}</span>`}${r.lease_alert === "notice" ? `<span class="ms late">${t("rt_notice_soon")}</span>` : r.lease_alert === "end" ? `<span class="ms partial">${t("rt_end_soon")}</span>` : ""}
       <span style="flex:1"></span>
       <button class="btn" onclick="ownerReport(${r.owner_id || 0})">${t("rt_report")}</button>
+      <button class="btn ghost" onclick="agPick({rid: ${r.id}})">${t("ag_write")}</button>
       <button class="btn ghost" onclick="rentalForm(rentalData)">${t("edit")}</button>
       <button class="btn ghost" onclick="rentalDocs(${r.id})">+ ${t("rt_add_docs")}</button></div>
     <div class="money"><div><label>${t("rt_rent")}</label><b>${fmtMoney(r.rent)} €</b></div>
@@ -4372,20 +4389,23 @@ async function renderContractsPage() {
   const T = S.settings.templates || [];
   const q = plainTxt(cpQ);
   const rows = list.filter(c => cpF === "all" || (cpF === "free" ? !c.property_id : c.template_id === cpF))
-    .filter(c => !q || plainTxt([c.number ? String(c.number).padStart(3, "0") + "/" + c.year : "", c.template_name, c.parties, c.ref, c.address, c.title].join(" ")).includes(q));
+    .filter(c => !q || plainTxt([ctrNo(c), c.template_name, c.parties, c.ref, c.address, c.title].join(" ")).includes(q));
   const free = list.filter(c => !c.property_id).length;
   $("contractsPage").innerHTML = `<div class="card"><div class="chead"><h2>${t("contracts")} <span class="muted">${list.length}</span></h2>
-      <button class="btn" onclick="makeDocPick()">+ ${t("make_doc")}</button></div>
+      <span class="hrow"><button class="btn" onclick="agPick({})">+ ${t("ag_write")}</button>
+      <button class="btn ghost" onclick="makeDocPick()">+ ${t("make_doc")}</button></span></div>
     <div class="filters" style="margin-bottom:10px"><input type="text" id="cpQ" value="${esc(cpQ)}" placeholder="${esc(t("cp_search"))}" style="flex:1">
       <select id="cpF"><option value="all">${t("cp_all")}</option><option value="free" ${cpF === "free" ? "selected" : ""}>${t("ct_no_process")} (${free})</option>
+        ${AG_ALL.map(k => `<option value="${k}" ${cpF === k ? "selected" : ""}>${t("agk_" + k)}</option>`).join("")}
         ${T.map(x => `<option value="${x.id}" ${cpF === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
       <button class="btn ghost small" onclick="registerXlsx()">${t("tp_register")}</button></div>
     ${rows.length ? `<table class="list"><thead><tr><th>${t("cp_no")}</th><th>${t("md_model")}</th><th>${t("cp_parties")}</th><th>${t("md_process")}</th><th>${t("col_date")}</th><th></th></tr></thead><tbody>
-      ${rows.map(c => `<tr><td><b>${c.number ? String(c.number).padStart(3, "0") + "/" + c.year : "-"}</b></td><td>${esc(c.template_name)}</td><td>${esc(c.parties || "")}</td>
+      ${rows.map(c => `<tr><td><b>${ctrNo(c)}</b></td><td>${esc(c.template_name)}</td><td>${esc(c.parties || "")}</td>
         <td>${c.property_id ? `<a href="#" onclick="openProc(${c.property_id});return false">${esc(c.ref || "")}</a> <span class="muted small">${esc(c.address || "")}</span>`
           : `<span class="muted">${t("ct_no_process")}</span>${c.title ? ` <span class="muted small">${esc(c.title)}</span>` : ""} <button class="btn ghost small" onclick="linkContract(${c.id})">${t("ct_link")}</button>`}</td>
         <td class="muted small">${esc(fmtD((c.created || "").slice(0, 10)))}</td>
-        <td><button class="btn ghost small" onclick="${c.doc_id ? `previewDoc(${c.doc_id})` : `viewContract(${c.id})`}">${t("view")}</button></td></tr>`).join("")}</tbody></table>`
+        <td style="white-space:nowrap"><button class="btn ghost small" onclick="${c.doc_id ? `previewDoc(${c.doc_id})` : `viewContract(${c.id})`}">${t("view")}</button>
+          ${c.has_data ? `<button class="btn ghost small" title="${esc(t("ag_dup_help"))}" onclick="openAgreement('${AG_BASE[c.template_id] || "cpcv"}', {from: ${c.id}})">${t("ag_dup")}</button>` : ""}</td></tr>`).join("")}</tbody></table>`
       : `<p class="muted small">${t(list.length ? "cp_none_match" : "cp_none")}</p>`}
     <p class="muted small" style="margin-top:10px">${t("cp_help")}</p></div>`;
   $("cpQ").oninput = e => { cpQ = e.target.value; const pos = e.target.selectionStart; renderContractsPage().then(() => { const i = $("cpQ"); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }); };
@@ -4425,6 +4445,220 @@ async function pickPerson(done) {
   $("pp_new").onclick = async () => { closeModal(); const id = await personForm(null); if (id) { await loadState(); done(id); } };
 }
 /* "Fazer documento" from the process list: the model, then the process (search by reference, address, person). */
+/* ---------------------------------------------------------------- contracts written from the clause library
+   Lease of a unit (room, flat, house, parking space, shop, storage) and works or service contracts with contractors.
+   Fields fill the clauses; every clause can be switched off, edited, moved; new ones can be added or taken from the
+   company's library. The Word file is numbered and filed in the unit, the property or Contratos. */
+let AG = null, AGSPEC = null;
+const AG_CODES = {lease: "ARR", end: "REV", cpcv: "CPV", gestao: "GES", trespasse_p: "PTR", trespasse_d: "TRP"};
+const AG_BASE = {lease: "lease", end: "end", cpcv: "cpcv", gestao: "gestao", trespasse_p: "trespasse", trespasse_d: "trespasse"};
+const AG_ALL = ["cpcv", "lease", "gestao", "end", "trespasse_p", "trespasse_d"];
+// the contracts each kind of process needs, in the order they happen
+function agKindsFor(biz) {
+  const b = bizBase(biz);
+  return {sale: ["cpcv"], buy: ["cpcv"], rent: ["gestao", "lease"], transfer: ["trespasse_p", "trespasse_d"]}[b] || ["cpcv"];
+}
+function agStart(k, opts) {
+  opts = Object.assign({}, opts || {});
+  if (k === "trespasse_p" || k === "trespasse_d") { opts.set = {variant: k === "trespasse_p" ? "promessa" : "definitivo"}; return openAgreement("trespasse", opts); }
+  return openAgreement(k, opts);
+}
+function agPick(o) {
+  const ks = o.rid ? ["lease", "gestao", "end"] : o.biz ? agKindsFor(o.biz) : AG_ALL;
+  const arg = o.rid ? `{rid: ${o.rid}}` : o.pid ? `{pid: ${o.pid}}` : "{}";
+  modal(`<h2>${t("ag_write")}</h2><div class="agpick">${ks.map(k => `<div class="agopt" role="button" tabindex="0" onclick="closeModal();agStart('${k}', ${arg})">
+      <b>${t("agk_" + k)}</b><span class="muted small">${t("agk_" + k + "_h")}</span></div>`).join("")}</div>
+    ${o.biz || o.rid ? "" : `<p class="muted small">${t("ag_pick_help")}</p>`}<div class="actions"><button class="btn ghost" onclick="closeModal()">${t("cancel")}</button></div>`);
+}
+function ctrNo(c) { return c.number ? (AG_CODES[c.template_id] ? AG_CODES[c.template_id] + "-" : "") + String(c.number).padStart(3, "0") + "/" + c.year : "-"; }
+async function openAgreement(kind, opts) {
+  opts = opts || {};
+  try {
+    if (!AGSPEC) AGSPEC = await api("/api/agreements/spec");
+    const d = await api("/api/agreements/prefill", {kind, property_id: opts.pid || null, rental_id: opts.rid || null, from_contract: opts.from || null});
+    if (opts.set && Object.keys(opts.set).some(k => d[k] !== opts.set[k])) {
+      Object.assign(d, opts.set);
+      try { d.clauses = (await api("/api/agreements/clauses", d)).clauses; } catch (e) {}
+    }
+    AG = {d, touched: !!opts.from, back: opts.back || (opts.rid ? {rid: opts.rid} : opts.pid ? {pid: opts.pid} : {}), people: []};
+    try { const pl = await api("/api/people"); AG.people = pl.people || pl; } catch (e) {}
+  } catch (e) { fail(e); return; }
+  show("agreement");
+}
+function agBack() {
+  const b = (AG && AG.back) || {};
+  if (b.rid) openRental(b.rid); else if (b.pid) { openProc(b.pid, "contracts"); } else show("contracts");
+}
+function agVisible(f) {
+  const d = AG.d, test = rule => { const [k, v] = rule.split("="); return v === undefined ? !!d[k] : String(d[k] ?? "") === v; };
+  if (f.show && !test(f.show)) return false;
+  if (f.hide && test(f.hide)) return false;
+  return true;
+}
+function agField(f) {
+  const d = AG.d, v = d[f.key] ?? "", id = "ag_" + f.key;
+  if (f.type === "check") return `<label class="chk"><input type="checkbox" data-k="${f.key}" ${v ? "checked" : ""}> ${esc(f.label)}</label>`;
+  if (f.type === "select") return `<div class="fld"><label>${esc(f.label)}</label><select data-k="${f.key}">${f.options.map(o => `<option value="${o.v}" ${String(v) === o.v ? "selected" : ""}>${esc(o.t)}</option>`).join("")}</select></div>`;
+  if (f.type === "long") return `<div class="fld"><label>${esc(f.label)}</label><textarea data-k="${f.key}" rows="4">${esc(v)}</textarea></div>`;
+  if (f.type === "date") return `<div class="fld"><label>${esc(f.label)}</label><input type="text" data-k="${f.key}" data-date="1" placeholder="${datePh()}" value="${esc(fmtD(v))}"></div>`;
+  if (f.type === "person") {
+    const sel = d[f.prefix + "person"] || "";
+    return `<div class="fld"><div class="pathrow"><select data-person="${f.prefix}"><option value="">${t("ag_pick_person")}</option>
+      ${AG.people.map(x => `<option value="${x.id}" ${String(sel) === String(x.id) ? "selected" : ""}>${esc(x.name.length > 28 ? x.name.slice(0, 27) + "…" : x.name)}</option>`).join("")}</select>
+      <button class="btn ghost small" onclick="agNewPerson('${f.prefix}')">+ ${t("person_new")}</button></div></div>`;
+  }
+  if (f.type === "plan") {
+    const rows = d.plan || [];
+    return `<div class="fld"><label>${esc(f.label)}</label>${rows.map((r, i) => `<div class="planrow"><input type="text" data-plan="${i}" data-pk="desc" value="${esc(r.desc || "")}" placeholder="${esc(t("ag_plan_desc"))}">
+        <input type="text" data-plan="${i}" data-pk="pct" value="${esc(r.pct || "")}" placeholder="%"><button class="btn link" onclick="agPlan(${i})">&times;</button></div>`).join("")}
+      <button class="btn ghost small" onclick="agPlan(-1)">+ ${t("ag_plan_add")}</button></div>`;
+  }
+  return `<div class="fld"><label>${esc(f.label)}</label><input type="text" data-k="${f.key}" value="${esc(v)}"></div>`;
+}
+function agClauseHtml(c, i, n) {
+  return `<div class="agcl ${c.on ? "" : "off"}" data-i="${i}">
+    <div class="agclh"><label class="chk" style="margin:0;flex:1;min-width:0"><input type="checkbox" data-on="${i}" ${c.on ? "checked" : ""}> <span class="agct">${esc(c.title || t("ag_untitled"))}</span></label>
+      <button class="btn link" title="${esc(t("ag_up"))}" onclick="agMove(${i}, -1)" ${i ? "" : "disabled"}>&uarr;</button>
+      <button class="btn link" title="${esc(t("ag_down"))}" onclick="agMove(${i}, 1)" ${i < n - 1 ? "" : "disabled"}>&darr;</button>
+      <button class="btn link" onclick="agOpen(${i})">${t(c._open ? "ag_close" : "ag_edit")}</button>
+      ${c.custom ? `<button class="btn link" title="${esc(t("remove"))}" onclick="agDel(${i})">&times;</button>` : ""}</div>
+    ${c._open ? `<input type="text" data-ct="${i}" value="${esc(c.title || "")}" placeholder="${esc(t("ag_cl_title"))}">
+      <textarea data-cx="${i}" rows="6">${esc(c.text || "")}</textarea>
+      <div class="actions" style="margin-top:4px"><button class="btn ghost small" onclick="agToLib(${i})">${t("ag_to_lib")}</button>
+        <span class="muted small">${t("ag_markers")}</span></div>` : ""}</div>`;
+}
+async function renderAgreement() {
+  if (!AG) { show("contracts"); return; }
+  const d = AG.d, kind = d.kind, sp = AGSPEC[kind] || [];
+  const P = (S.properties || []).filter(p => isOpen(p) || String(p.id) === String(d.property_id || ""));
+  const units = (S.rentals_brief || []).filter(u => !d.property_id || String(u.property_id) === String(d.property_id));
+  const lib = (AGSPEC.library || []).filter(c => c.kind === kind);
+  const keepY = $("agForm") ? $("agForm").scrollTop : 0;
+  $("agreementPage").innerHTML = `
+    <div class="qhead"><button class="btn ghost small" onclick="agBack()">&larr; ${t(AG.back.rid ? "rentals" : AG.back.pid ? "process" : "contracts")}</button>
+      <h1 class="ptitle" style="margin:0">${t({lease: "ag_lease", cpcv: "ag_cpcv", end: "agk_end", gestao: "agk_gestao", trespasse: "ag_trespasse"}[kind])}</h1><span style="flex:1"></span>
+      <span class="muted small" id="agMiss"></span>
+      <button class="btn" id="agGo">${t("ct_generate")}</button></div>
+    <div class="cgrid">
+      <div class="cform" id="agForm">
+        <div class="sec">${t("ag_where")}</div>
+        <div class="fld"><label>${t("process")}</label><select id="agProp"><option value="">${t("ct_no_process")}</option>${P.map(p => `<option value="${p.id}" ${String(d.property_id || "") === String(p.id) ? "selected" : ""}>${esc(p.ref)}${p.address ? " | " + esc(p.address.length > 26 ? p.address.slice(0, 25) + "…" : p.address) : ""}</option>`).join("")}</select></div>
+        ${["lease", "end", "gestao"].includes(kind) ? `<div class="fld"><label>${t("ag_rental")}</label><select id="agUnit"><option value="">-</option>${units.map(u => `<option value="${u.id}" ${String(d.rental_id || "") === String(u.id) ? "selected" : ""}>${esc(u.ref)}${u.owner ? " | " + esc(u.owner) : ""}</option>`).join("")}</select></div>` : ""}
+        ${sp.map(sec => { const h = sec.fields.filter(agVisible).map(agField).join(""); return h ? `<div class="sec">${esc(sec.name)}</div>${h}` : ""; }).join("")}
+        <div class="sec">${t("ag_clauses")} <span class="muted">${(d.clauses || []).filter(c => c.on).length}</span></div>
+        <div id="agCl">${(d.clauses || []).map((c, i, a) => agClauseHtml(c, i, a.length)).join("")}</div>
+        <div class="actions" style="margin-top:6px"><button class="btn ghost small" onclick="agAdd()">+ ${t("ag_new_clause")}</button>
+          ${lib.length ? `<select id="agLib" style="width:auto"><option value="">+ ${t("ag_from_lib")}</option>${lib.map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join("")}</select>` : ""}
+          <button class="btn link" onclick="agReset()">${t("ag_reset")}</button></div>
+        ${lib.length ? `<div class="muted small" style="margin-top:6px">${t("ag_lib_n").replace("{n}", lib.length)} <a href="#" onclick="agLibManage();return false">${t("ag_lib_manage")}</a></div>` : ""}
+        <p class="muted small" style="margin-top:12px">${t("ag_help_" + kind)}</p>
+      </div>
+      <div class="cprev"><div id="agWarn"></div><div class="docpv" id="agPv"></div></div>
+    </div>`;
+  $("agForm").scrollTop = keepY;
+  const F = $("agreementPage");
+  F.querySelectorAll("[data-k]").forEach(el => {
+    const ev = el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input";
+    el.addEventListener(ev, () => agSet(el.dataset.k, el.type === "checkbox" ? el.checked : el.dataset.date ? (el.value.trim() ? parseD(el.value) || "" : "") : el.value, ev === "change"));
+  });
+  F.querySelectorAll("[data-person]").forEach(el => el.onchange = async () => {
+    if (!el.value) return;
+    try { Object.assign(AG.d, await api(`/api/agreements/person/${el.value}?prefix=${el.dataset.person}`)); renderAgreement(); } catch (e) { fail(e); } });
+  F.querySelectorAll("[data-plan]").forEach(el => el.oninput = () => { AG.d.plan[+el.dataset.plan][el.dataset.pk] = el.value; agPreview(); });
+  F.querySelectorAll("[data-on]").forEach(el => el.onchange = () => { d.clauses[+el.dataset.on].on = el.checked; AG.touched = true; el.closest(".agcl").classList.toggle("off", !el.checked); agPreview(); });
+  F.querySelectorAll("[data-ct]").forEach(el => el.oninput = () => { d.clauses[+el.dataset.ct].title = el.value; AG.touched = true; agPreview(); });
+  F.querySelectorAll("[data-cx]").forEach(el => el.oninput = () => { d.clauses[+el.dataset.cx].text = el.value; AG.touched = true; agPreview(); });
+  $("agProp").onchange = async e => {
+    const pid = +e.target.value || null;
+    if (pid && !AG.d.rental_id) { try { const x = await api("/api/agreements/prefill", {kind, property_id: pid});
+      ["address", "artigo", "descricao", "municipality", "court", "place"].forEach(k => { if (x[k]) AG.d[k] = x[k]; }); } catch (er) {} }
+    AG.d.property_id = pid; if (!pid) AG.d.rental_id = null; renderAgreement(); };
+  if ($("agUnit")) $("agUnit").onchange = async e => {
+    const rid = +e.target.value || null; AG.d.rental_id = rid;
+    if (rid) { try { const x = await api("/api/agreements/prefill", {kind, rental_id: rid});
+      Object.keys(x).forEach(k => { if (k !== "clauses" && x[k] !== "" && x[k] !== null && x[k] !== undefined) AG.d[k] = x[k]; });
+      if (!AG.touched) AG.d.clauses = x.clauses; } catch (er) {} }
+    renderAgreement(); };
+  if ($("agLib")) $("agLib").onchange = e => { const c = lib.find(x => x.id === e.target.value); if (!c) return;
+    d.clauses.push({id: c.id + "_" + Date.now(), title: c.title, text: c.text, on: true, custom: true}); AG.touched = true; renderAgreement(); };
+  $("agGo").onclick = agGenerate;
+  $("agPv").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; const el = F.querySelector(`[data-k="${b.dataset.k}"]`);
+    if (el) { el.scrollIntoView({block: "center"}); el.focus(); } };
+  agPreview(true);
+}
+const AG_REDEF = ["unit_kind", "purpose", "variant", "g_on", "furnished", "side", "loan", "access", "managed", "mediation", "staff", "landlord"];
+const AG_FLIP = ["mediator"];       // a text field whose clause appears when it is filled in
+async function agSet(k, v, structural) {
+  const d = AG.d, was = d[k];
+  d[k] = v;
+  if (AG_FLIP.includes(k) && !!String(was || "").trim() !== !!String(v || "").trim()) {
+    const c = (d.clauses || []).find(x => x.id === "mediacao");
+    if (c) { c.on = !!String(v || "").trim(); if (!structural) { renderAgreement(); return; } }
+  }
+  if (k === "unit_kind") {
+    if (["parking", "shop", "storage"].includes(v)) { d.purpose = "nonhab"; if (d.renewal === "renew" && (+d.renew_years || 0) > 1) d.renew_years = 1; }
+    else if (d.purpose === "nonhab" && v !== "other") d.purpose = "perm";
+  }
+  if (AG_REDEF.includes(k)) {
+    if (AG.touched) { toast(t("ag_reset_hint")); }
+    else { try { d.clauses = (await api("/api/agreements/clauses", d)).clauses; } catch (e) {} }
+  }
+  if (structural) renderAgreement(); else agPreview();
+}
+let agTm = null;
+function agPreview(now) {
+  clearTimeout(agTm);
+  agTm = setTimeout(async () => {
+    let r; try { r = await api("/api/agreements/preview", AG.d); } catch (e) { return; }
+    const box = $("agPv"); if (!box) return;
+    const y = box.parentElement.scrollTop; box.innerHTML = r.html; box.parentElement.scrollTop = y;
+    AG.missing = r.missing;
+    $("agMiss").textContent = r.missing.length ? t("ag_blank_n").replace("{n}", r.missing.length) : t("ct_complete");
+    $("agWarn").innerHTML = (r.warnings.length || r.refs.length) ? `<div class="agwarn">${r.warnings.map(w => `<div>&#9888; ${esc(t(w))}</div>`).join("")}
+      ${r.refs.map(x => `<div>&#9888; ${esc(t("ag_ref_missing").replace("{c}", x))}</div>`).join("")}</div>` : "";
+  }, now ? 0 : 300);
+}
+function agPlan(i) { const p = AG.d.plan = AG.d.plan || []; if (i < 0) p.push({desc: "", pct: ""}); else p.splice(i, 1); renderAgreement(); }
+function agMove(i, k) { const c = AG.d.clauses, j = i + k; if (j < 0 || j >= c.length) return; [c[i], c[j]] = [c[j], c[i]]; AG.touched = true; renderAgreement(); }
+function agOpen(i) { const c = AG.d.clauses[i]; c._open = !c._open; renderAgreement(); }
+async function agDel(i) { if (!await confirmBox(t("ag_del_q"), t("remove"))) return; AG.d.clauses.splice(i, 1); AG.touched = true; renderAgreement(); }
+function agAdd() { AG.d.clauses.push({id: "c" + Date.now(), title: "", text: "", on: true, custom: true, _open: true}); AG.touched = true; renderAgreement();
+  setTimeout(() => { const el = $("agreementPage").querySelector(`[data-ct="${AG.d.clauses.length - 1}"]`); if (el) { el.scrollIntoView({block: "center"}); el.focus(); } }, 50); }
+async function agReset() {
+  if (!await confirmBox(t("ag_reset_q"), t("ag_reset"))) return;
+  try { AG.d.clauses = (await api("/api/agreements/clauses", AG.d)).clauses; AG.touched = false; renderAgreement(); } catch (e) { fail(e); }
+}
+async function agToLib(i) {
+  const c = AG.d.clauses[i];
+  if (!(c.title || "").trim() || !(c.text || "").trim()) { toast(t("ag_lib_need"), true); return; }
+  try { AGSPEC.library = (await api("/api/agreements/library", {kind: AG.d.kind, title: c.title, text: c.text})).library; toast(t("ag_lib_saved")); renderAgreement(); } catch (e) { fail(e); }
+}
+function agLibManage() {
+  const lib = (AGSPEC.library || []).filter(c => c.kind === AG.d.kind);
+  modal(`<h2>${t("ag_lib_title")}</h2>${lib.map(c => `<div class="person"><div><b>${esc(c.title)}</b><div class="muted small">${esc((c.text || "").slice(0, 140))}</div></div>
+      <button class="btn link" onclick="agLibDel('${esc(c.id)}')">&times;</button></div>`).join("") || `<p class="muted small">${t("ag_lib_empty")}</p>`}
+    <div class="actions"><button class="btn ghost" onclick="closeModal()">OK</button></div>`, "wide");
+}
+async function agLibDel(id) { try { AGSPEC.library = (await api("/api/agreements/library/" + encodeURIComponent(id), undefined, "DELETE")).library; agLibManage(); renderAgreement(); } catch (e) { fail(e); } }
+async function agNewPerson(prefix) {
+  const id = await personForm(null);
+  if (!id) return;
+  try { const pl = await api("/api/people"); AG.people = pl.people || pl;
+    Object.assign(AG.d, await api(`/api/agreements/person/${id}?prefix=${prefix}`)); } catch (e) {}
+  renderAgreement();
+}
+async function agGenerate() {
+  const n = (AG.missing || []).length;
+  if (n && !await confirmBox(t("ag_blank_q").replace("{n}", n), t("ct_generate"))) return;
+  const body = Object.assign({}, AG.d, {clauses: (AG.d.clauses || []).map(({_open, ...c}) => c)});
+  try {
+    const r = await api("/api/agreements/generate", body);
+    toast(t("ct_done") + " " + r.number); await loadState();
+    if (r.rental_id) { openRental(r.rental_id); setTimeout(() => r.id && previewDoc(r.id), 900); }
+    else if (r.property_id) { openProc(r.property_id, "contracts"); setTimeout(() => r.id && previewDoc(r.id), 900); }
+    else { show("contracts"); setTimeout(() => viewContract(r.contract_id), 600); }
+  } catch (e) { fail(e); }
+}
 function makeDocPick() {
   const tps = (S.settings.templates || []).filter(x => x.checked !== false);
   if (!tps.length) { toast(t("md_no_models"), true); show("settings"); return; }

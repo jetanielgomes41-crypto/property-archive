@@ -561,13 +561,28 @@ def apply_header(doc):
         sec.header_distance = Cm(1.0)
 
 
-KEEP_WHOLE_CHARS = 1800      # about half a page: a clause up to this moves whole to the next page rather than split
+KEEP_WHOLE_CHARS = 3200      # about a full page: a clause up to this moves whole to the next page rather than split
+
+
+def no_split_rows(doc):
+    """Table rows never break across two pages (a signature block, a line of a payment table)."""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    for tbl in doc.tables:
+        for row in tbl.rows:
+            trPr = row._tr.get_or_add_trPr()
+            if trPr.find(qn("w:cantSplit")) is None:
+                trPr.append(OxmlElement("w:cantSplit"))
 
 
 def keep_clauses(doc):
     """Word's own rules, written into the file, so a clause is never cut in a bad place whatever is typed in it:
     its heading always goes with its text; a short or medium clause stays whole on one page; a long one may break only
     between its paragraphs, and never leaves one or two lines alone. Word applies them each time it lays out the pages."""
+    try:
+        no_split_rows(doc)
+    except Exception:
+        pass
     groups, cur = [], None
     for p in doc.paragraphs:
         if _is_heading(p):
@@ -588,8 +603,7 @@ def keep_clauses(doc):
         for i, p in enumerate(g["body"]):
             pf = p.paragraph_format
             pf.widow_control = True
-            if len(p.text) < 700:
-                pf.keep_together = True
+            pf.keep_together = True                        # a paragraph is never cut in the middle of a sentence
             last = i == len(g["body"]) - 1
             short_link = len(p.text.strip()) < 12          # "OU", "e": always with what follows
             if not last and (whole or short_link or i == 0 and len(p.text) < 250):
@@ -968,7 +982,7 @@ def make_cmi_again():
 def register(pid=None):
     con = core.db()
     try:
-        q = ("SELECT c.*, p.ref, p.address, p.business FROM contracts c LEFT JOIN properties p ON p.id=c.property_id"
+        q = ("SELECT c.*, (c.data IS NOT NULL AND c.data<>'') AS has_data, p.ref, p.address, p.business FROM contracts c LEFT JOIN properties p ON p.id=c.property_id"
              + (" WHERE c.property_id=?" if pid else "") + " ORDER BY c.year DESC, c.id DESC")
         return core.rows(con.execute(q, (pid,) if pid else ()))
     finally:
@@ -985,10 +999,12 @@ def register_xlsx():
     for c in ws[1]:
         c.font = Font(bold=True)
     for r in register():
-        ws.append([f"{r['number']:03d}/{r['year']}" if r.get("number") else "", r["year"], r["template_name"], r.get("ref") or "",
+        code = {"lease": "ARR-", "end": "REV-", "cpcv": "CPV-", "gestao": "GES-", "trespasse_p": "PTR-", "trespasse_d": "TRP-"}.get(r.get("template_id"), "")
+        ws.append([f"{code}{r['number']:03d}/{r['year']}" if r.get("number") else "", r["year"], r["template_name"], r.get("ref") or "",
                    r.get("address") or "", r.get("parties") or "", (r.get("created") or "")[:10], r.get("user") or ""])
-    for col, w in zip("ABCDEFGH", (10, 8, 34, 16, 34, 40, 12, 14)):
+    for col, w in zip("ABCDEFGH", (14, 8, 40, 26, 34, 40, 12, 14)):
         ws.column_dimensions[col].width = w
+    core.brand_xlsx(wb)
     bio = io.BytesIO()
     wb.save(bio)
     return bio.getvalue()
@@ -1642,6 +1658,10 @@ def build_report_docx(st, number, year, note, dest, lang=None):
                     shade(cell, "EDEDED")
         anchor._p.addprevious(tbl._tbl)
     anchor._element.getparent().remove(anchor._element)
+    try:
+        no_split_rows(doc)
+    except Exception:
+        pass
     doc.save(dest)
     return doc
 
