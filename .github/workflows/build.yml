@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write        # the tidy job deletes older runs
 concurrency:
   group: build
   cancel-in-progress: false      # a new push waits; it never cancels the version being built
@@ -236,3 +237,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh release delete "staging-run${{ github.run_id }}" --yes --cleanup-tag || true
+  tidy:
+    # Actions keeps only the newest stable build: once this version is published, every older run (and its files) is
+    # deleted. The programs themselves stay on the Releases page, which never expires.
+    needs: [publish]
+    if: ${{ needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete older runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/$GH_REPO/actions/runs?per_page=100" -q '.workflow_runs[] | select(.id != ${{ github.run_id }}) | select(.status == "completed") | .id' |
+          while read id; do gh api -X DELETE "repos/$GH_REPO/actions/runs/$id" >/dev/null && echo "deleted run $id" || true; done
